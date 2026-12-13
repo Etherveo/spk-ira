@@ -249,6 +249,7 @@ class DecisionMatrixValidator
      * @param  array<string, array<string, mixed>>  $matriksX
      * @param  array<string, array<string, mixed>>  $ringkasanEstimasi
      * @param  array<int, array<string, mixed>>  $skenarioList
+     * @param  array<string, mixed>|null  $hasilTopsis
      * @return array{status_keseluruhan: string, dapat_hitung: bool, items: array<int, array<string, mixed>>}
      */
     public function validasiKelengkapanSesi(
@@ -256,7 +257,8 @@ class DecisionMatrixValidator
         array $kriteria,
         array $matriksX,
         array $ringkasanEstimasi = [],
-        array $skenarioList = []
+        array $skenarioList = [],
+        ?array $hasilTopsis = null
     ): array {
         $items = [];
         $dapatHitung = true;
@@ -423,7 +425,74 @@ class DecisionMatrixValidator
             'rute' => 'skor.index',
         ];
 
-        // 7. Skenario sensitivitas total = 100
+        // 7. Bobot ternormalisasi berjumlah 1 (ROUND(SUM(w_j), 6) = 1)
+        $bobotTernormalisasiValid = false;
+        if ($cekBobot['valid'] && $cekBobot['total'] > 0.0) {
+            $jumlahW = 0.0;
+            foreach ($bobotList as $val) {
+                $jumlahW += ((float) $val) / $cekBobot['total'];
+            }
+            if (abs(round($jumlahW, 6) - 1.0) <= self::EPSILON) {
+                $bobotTernormalisasiValid = true;
+            }
+        }
+        if (! $bobotTernormalisasiValid) {
+            $dapatHitung = false;
+            $adaPeriksa = true;
+        }
+        $items[] = [
+            'no' => 7,
+            'pemeriksaan' => 'Bobot ternormalisasi berjumlah 1',
+            'status' => $bobotTernormalisasiValid ? 'OK' : 'PERIKSA',
+            'keterangan' => $bobotTernormalisasiValid
+                ? 'Jumlah bobot ternormalisasi = 1,000000.'
+                : 'Bobot ternormalisasi belum berjumlah 1 karena bobot kriteria belum valid.',
+            'rute' => 'kriteria-bobot.index',
+        ];
+
+        // 8. Nilai V semua alternatif di antara 0 dan 1
+        if ($hasilTopsis === null) {
+            $adaPeriksa = true;
+            $statusNilaiV = 'PERIKSA';
+            $ketNilaiV = 'Nilai V belum dapat diverifikasi karena perhitungan TOPSIS belum berjalan.';
+        } else {
+            $nilaiVValid = ($hasilTopsis['valid'] ?? false)
+                && count($hasilTopsis['v'] ?? []) === count($alternatif)
+                && count($alternatif) > 0;
+
+            if ($nilaiVValid) {
+                foreach ($hasilTopsis['v'] as $valV) {
+                    if (! $this->isNumericStrict($valV) || ! is_finite((float) $valV)) {
+                        $nilaiVValid = false;
+                        break;
+                    }
+                    $fV = (float) $valV;
+                    if ($fV < -1e-12 || $fV > 1.0 + 1e-12) {
+                        $nilaiVValid = false;
+                        break;
+                    }
+                }
+            }
+
+            if (! $nilaiVValid) {
+                $dapatHitung = false;
+                $adaPeriksa = true;
+                $statusNilaiV = 'PERIKSA';
+                $ketNilaiV = 'Ditemukan nilai preferensi V di luar rentang 0 sampai 1 atau perhitungan TOPSIS gagal.';
+            } else {
+                $statusNilaiV = 'OK';
+                $ketNilaiV = 'Seluruh nilai preferensi V berada pada rentang 0 sampai 1.';
+            }
+        }
+        $items[] = [
+            'no' => 8,
+            'pemeriksaan' => 'Nilai V semua alternatif di antara 0 dan 1',
+            'status' => $statusNilaiV,
+            'keterangan' => $ketNilaiV,
+            'rute' => 'hasil.index',
+        ];
+
+        // 9. Skenario sensitivitas total = 100 (baris 15 workbook; baris 13 & 14 butuh log Fase 2)
         $skenarioValid = true;
         foreach ($skenarioList as $sk) {
             $map = $sk['bobot_map'] ?? [];
@@ -441,7 +510,7 @@ class DecisionMatrixValidator
             $adaPeriksa = true;
         }
         $items[] = [
-            'no' => 7,
+            'no' => 9,
             'pemeriksaan' => 'Semua baris skenario sensitivitas: total bobot = 100',
             'status' => $skenarioValid ? 'OK' : 'PERIKSA',
             'keterangan' => $skenarioValid ? 'Seluruh skenario bobot berjumlah 100.' : 'Ada skenario bobot sensitivitas yang totalnya tidak 100.',

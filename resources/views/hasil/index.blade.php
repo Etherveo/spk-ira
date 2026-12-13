@@ -173,7 +173,7 @@
                         $persenBar = max(0, min(100, round(((float) $row['v']) * 100, 2)));
                         $isTop1 = (int) $row['urutan_unik'] === 1;
                     @endphp
-                    <article class="rounded-xl border {{ $isTop1 ? 'border-blue-300 bg-blue-50/40' : 'border-slate-200 bg-white' }} p-4 space-y-3">
+                    <article class="rounded-xl border {{ $isTop1 ? 'border-blue-300 bg-blue-50' : 'border-slate-200 bg-white' }} p-4 space-y-3">
                         <div class="flex items-start justify-between gap-2">
                             <div class="space-y-0.5">
                                 <div class="flex flex-wrap items-center gap-1.5">
@@ -203,19 +203,19 @@
 
                         <dl class="grid grid-cols-2 gap-2 text-xs text-slate-700 pt-1 border-t border-slate-200">
                             <div>
-                                <dt class="text-slate-500">Biaya (C4)</dt>
+                                <dt class="text-slate-600">Biaya (C4)</dt>
                                 <dd class="font-semibold text-slate-900 tabular-nums">{{ FormatIndonesia::rupiah($row['biaya']) }}</dd>
                             </div>
                             <div>
-                                <dt class="text-slate-500">Waktu (C5)</dt>
+                                <dt class="text-slate-600">Waktu (C5)</dt>
                                 <dd class="font-semibold text-slate-900 tabular-nums">{{ FormatIndonesia::bulat($row['waktu']) }} minggu</dd>
                             </div>
                             <div>
-                                <dt class="text-slate-500">Biaya Kumulatif</dt>
+                                <dt class="text-slate-600">Biaya Kumulatif</dt>
                                 <dd class="font-bold text-slate-900 tabular-nums">{{ FormatIndonesia::rupiah($row['biaya_kumulatif']) }}</dd>
                             </div>
                             <div>
-                                <dt class="text-slate-500">Jarak D+ / D-</dt>
+                                <dt class="text-slate-600">Jarak D+ / D-</dt>
                                 <dd class="font-medium text-slate-900 tabular-nums">{{ FormatIndonesia::desimal($row['d_plus'], 4) }} / {{ FormatIndonesia::desimal($row['d_minus'], 4) }}</dd>
                             </div>
                         </dl>

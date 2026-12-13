@@ -143,7 +143,7 @@ class DecisionSessionAssembler
             ];
         }
 
-        $validasi = $this->validator->validasiKelengkapanSesi(
+        $validasiAwal = $this->validator->validasiKelengkapanSesi(
             $alternatifArray,
             $kriteriaArray,
             $matriksX,
@@ -152,7 +152,7 @@ class DecisionSessionAssembler
         );
 
         $hasilTopsis = null;
-        if ($validasi['dapat_hitung']) {
+        if ($validasiAwal['dapat_hitung']) {
             $hasil = $this->topsisEngine->hitung(
                 $alternatifArray,
                 $kriteriaArray,
@@ -163,6 +163,15 @@ class DecisionSessionAssembler
                 $hasilTopsis = $hasil;
             }
         }
+
+        $validasi = $this->validator->validasiKelengkapanSesi(
+            $alternatifArray,
+            $kriteriaArray,
+            $matriksX,
+            $ringkasanEstimasi,
+            $skenarioArray,
+            $hasilTopsis
+        );
 
         $prioritasUtama = $hasilTopsis['urutan_prioritas'][0] ?? null;
         $steps = $this->bangunSteps($alternatifArray, $validasi, $hasilTopsis);
@@ -199,9 +208,10 @@ class DecisionSessionAssembler
 
         $item1 = $itemsByNo[1] ?? 'PERIKSA';
         $item5 = $itemsByNo[5] ?? 'PERIKSA';
-        if ($item1 === 'OK' && $item5 === 'OK') {
+        $item7 = $itemsByNo[7] ?? 'PERIKSA';
+        if ($item1 === 'OK' && $item5 === 'OK' && $item7 === 'OK') {
             $step2Status = 'selesai';
-        } elseif ($item1 === 'PERHATIAN' && $item5 === 'OK') {
+        } elseif ($item1 === 'PERHATIAN' && $item5 === 'OK' && $item7 === 'OK') {
             $step2Status = 'perhatian';
         } else {
             $step2Status = 'belum_lengkap';
@@ -215,10 +225,11 @@ class DecisionSessionAssembler
         $step4Status = $item4 === 'OK' ? 'selesai' : 'belum_lengkap';
 
         $topsisValid = $hasilTopsis !== null && ($hasilTopsis['valid'] ?? false);
-        $step5Status = $topsisValid ? 'selesai' : 'belum_lengkap';
+        $item8 = $itemsByNo[8] ?? 'PERIKSA';
+        $step5Status = ($topsisValid && $item8 === 'OK') ? 'selesai' : 'belum_lengkap';
 
-        $item7 = $itemsByNo[7] ?? 'PERIKSA';
-        $step6Status = ($topsisValid && $item7 === 'OK') ? 'selesai' : 'belum_lengkap';
+        $item9 = $itemsByNo[9] ?? 'PERIKSA';
+        $step6Status = ($topsisValid && $item9 === 'OK') ? 'selesai' : 'belum_lengkap';
 
         return [
             [

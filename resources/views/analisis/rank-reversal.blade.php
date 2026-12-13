@@ -83,7 +83,7 @@
                                         @endphp
                                         <td class="px-3 py-3 text-center whitespace-nowrap">
                                             @if ($baru === null)
-                                                <span class="text-xs text-slate-500">(dihapus)</span>
+                                                <span class="text-xs text-slate-600">(dihapus)</span>
                                             @else
                                                 <span class="font-bold {{ $bergeser ? 'text-amber-800' : 'text-slate-900' }}">
                                                     #{{ $baru }}

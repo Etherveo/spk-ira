@@ -24,6 +24,8 @@
     $borderClasses = $resolvedError
         ? 'border-red-600 bg-red-50/40 focus:border-red-700'
         : 'border-slate-400 bg-white focus:border-blue-800';
+
+    $stateClasses = $disabled ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : '';
 @endphp
 
 <div class="space-y-1.5">
@@ -44,7 +46,7 @@
         @if ($resolvedError) aria-invalid="true" @endif
         @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
         {{ $attributes->merge([
-            'class' => "block w-full min-h-[44px] rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 {$borderClasses}"
+            'class' => "block w-full min-h-[44px] rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-600 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 {$borderClasses} {$stateClasses}"
         ]) }}
     >{{ $resolvedValue }}</textarea>
 

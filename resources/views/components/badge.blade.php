@@ -9,6 +9,7 @@
         'warning' => 'bg-yellow-100 text-yellow-900 border-yellow-400',
         'danger' => 'bg-red-100 text-red-900 border-red-300',
         'benefit' => 'bg-blue-100 text-blue-900 border-blue-300',
+        'info' => 'bg-blue-100 text-blue-900 border-blue-300',
         'cost' => 'bg-pink-100 text-pink-900 border-pink-300',
         'simulasi' => 'bg-amber-100 text-amber-950 border-amber-400',
         default => 'bg-slate-100 text-slate-800 border-slate-300',

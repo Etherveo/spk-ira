@@ -76,7 +76,7 @@ Pastikan **PHP (>= 8.3)** dengan ekstensi `pdo_sqlite`/`sqlite3`, **Composer**, 
 3. **Langkah 2 - Kriteria & Bobot (`/kriteria-bobot`):** Ubah bobot kriteria (`total = 100`, live counter, bobot `0` diizinkan dengan catatan `PERHATIAN`), serta edit nama, sumber penilai, alasan bobot, dan pedoman skor 1 sampai 5. *(Keputusan Fase 1: kode/atribut benefit-cost `C1`-`C6` tidak ditambah/hapus dari UI agar aturan `C3`, `C4`, `C5`, dan skenario bawaan tetap utuh.)*
 4. **Langkah 3 - Input Skor (`/skor`):** Pengisian skor bulat 1 sampai 5 untuk kriteria `C1`, `C2`, `C3`, `C6` lengkap dengan pedoman skor, sumber penilai, dan alasan.
 5. **Langkah 4 - Estimasi Biaya & Waktu (`/estimasi`):** Pengaturan parameter global (`tarif_per_jam`, `kapasitas_tim_per_minggu`, `ump_referensi`, `jam_kerja_per_bulan`, `anggaran_ilustrasi`), referensi tarif UMP otomatis, `biaya_non_sdm`, dan CRUD rincian tugas kerja untuk menghitung `C4` (biaya) dan `C5 = ROUNDUP(total_jam / kapasitas)` (waktu minggu).
-6. **Langkah 5 - Hasil & Validasi (`/hasil`, `/validasi`):** Urutan prioritas TOPSIS lengkap dengan nilai preferensi `V`, bar proporsional, simulasi biaya kumulatif vs anggaran ilustrasi (dapat diubah langsung via `PUT /hasil/anggaran`), panel `Lihat langkah perhitungan` (7 tahap), mode cetak `@media print`, serta checklist 7 pemeriksaan di `/validasi`.
+6. **Langkah 5 - Hasil & Validasi (`/hasil`, `/validasi`):** Urutan prioritas TOPSIS lengkap dengan nilai preferensi `V`, bar proporsional, simulasi biaya kumulatif vs anggaran ilustrasi (dapat diubah langsung via `PUT /hasil/anggaran`), panel `Lihat langkah perhitungan` (7 tahap), mode cetak `@media print`, serta checklist 9 pemeriksaan aktif di `/validasi` (dari total 11 pemeriksaan workbook, 2 pemeriksaan log ditunda ke Fase 2).
 7. **Langkah 6 - Analisis Lanjutan (`/analisis/sensitivitas`, `/analisis/rank-reversal`, `/analisis/banding-saw`):** Perbandingan 7 skenario bobot + tambah/hapus skenario kustom *(keputusan Fase 1: tanpa fitur edit skenario kustom)* + 36 uji OAT, uji rank reversal penghapusan alternatif (normalisasi & ideal dihitung ulang tiap penghapusan), serta pembandingan metode SAW vs TOPSIS.
 
 ---
@@ -101,5 +101,24 @@ Pastikan **PHP (>= 8.3)** dengan ekstensi `pdo_sqlite`/`sqlite3`, **Composer**, 
 | 14 | `Sensitivitas` | Skenario bobot bawaan/kustom dan 36 uji OAT (`/analisis/sensitivitas`) | Selesai |
 | 15 | `Rank_Reversal` | Ringkasan dan 5 blok hitung ulang penghapusan alternatif (`/analisis/rank-reversal`) | Selesai |
 | 16 | `Banding_SAW` | Pembandingan SAW vs TOPSIS & matriks normalisasi SAW (`/analisis/banding-saw`) | Selesai |
-| 17 | `Validasi` | Halaman `/validasi` & `DecisionMatrixValidator` (7 pemeriksaan aktif) | Selesai |
+| 17 | `Validasi` | Halaman `/validasi` & `DecisionMatrixValidator` (9 pemeriksaan aktif; 2 pemeriksaan log ditunda ke Fase 2) | Selesai |
 | 18 | `Data_Uji_Validasi` | Fixture JSON & pengujian otomatis (`ValidasiDataUjiTest`, `TopsisEngineTest`, dll.) | Selesai |
+
+---
+
+## Catatan Produksi
+
+Sebelum menjalankan aplikasi pada lingkungan produksi atau server publik:
+
+1. **Nonaktifkan mode debug dan tetapkan lingkungan produksi di `.env`:**
+   ```env
+   APP_ENV=production
+   APP_DEBUG=false
+   ```
+2. **Aktifkan cookie sesi aman (HTTPS):**
+   ```env
+   SESSION_SECURE_COOKIE=true
+   ```
+   Pastikan `SESSION_SECURE_COOKIE=true` diaktifkan ketika aplikasi disajikan melalui HTTPS (`APP_URL=https://...`).
+3. **Gunakan kata sandi kuat pada akun pengambil keputusan:** pastikan `SEED_DIREKTUR_PASSWORD` pada `.env` memakai kata sandi yang panjang, acak, dan berbeda dari nilai contoh pengembangan lokal.
+4. **Pengamanan autentikasi bawaan:** sistem menerapkan pembatasan percobaan masuk (`RateLimiter` maksimal 5 percobaan gagal per kombinasi `username` dan IP dalam 60 detik), regenerasi ID sesi setelah login berhasil (`session()->regenerate()`), serta proses keluar khusus metode `POST /logout` dengan verifikasi token CSRF dan invalidasi sesi.

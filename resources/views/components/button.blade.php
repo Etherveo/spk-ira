@@ -23,7 +23,7 @@
         'secondary' => 'bg-slate-100 text-slate-900 border-slate-400 hover:bg-slate-200 hover:border-slate-500 active:bg-slate-300 active:scale-[0.99]',
         'danger' => 'bg-red-700 text-white border-red-800 hover:bg-red-800 active:bg-red-900 active:scale-[0.99]',
         'ghost' => 'bg-white text-blue-900 border-slate-300 hover:bg-slate-100 hover:border-slate-400 active:bg-slate-200 active:scale-[0.99]',
-        'nav-ghost' => 'bg-blue-800/80 text-white border-blue-300/60 hover:bg-blue-700 hover:border-white active:bg-blue-950 active:scale-[0.99]',
+        'nav-ghost' => 'bg-blue-800 text-white border-blue-300/60 hover:bg-blue-700 hover:border-white active:bg-blue-950 active:scale-[0.99]',
         default => 'bg-blue-900 text-white border-blue-950 hover:bg-blue-700 active:bg-blue-800 active:scale-[0.99]',
     };
 

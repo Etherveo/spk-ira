@@ -51,7 +51,7 @@
                         <div class="mt-1.5">
                             <div class="text-sm font-semibold leading-snug">{{ $label }}</div>
                             @if (! empty($step['keterangan_status']))
-                                <div class="text-[11px] font-medium text-slate-500 mt-0.5">{{ $step['keterangan_status'] }}</div>
+                                <div class="text-[11px] font-medium text-slate-600 mt-0.5">{{ $step['keterangan_status'] }}</div>
                             @endif
                         </div>
                     </div>

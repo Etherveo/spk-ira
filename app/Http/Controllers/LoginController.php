@@ -7,10 +7,16 @@ use App\Services\DecisionSessionAssembler;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class LoginController extends Controller
 {
+    private const MAX_LOGIN_ATTEMPTS = 5;
+
+    private const LOCKOUT_DECAY_SECONDS = 60;
+
     /**
      * Tampilkan halaman masuk sistem.
      */
@@ -32,17 +38,37 @@ class LoginController extends Controller
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
+        $throttleKey = $this->throttleKey($request, $credentials['username']);
+
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_LOGIN_ATTEMPTS)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()
+                ->withErrors([
+                    'username' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik.",
+                ])
+                ->onlyInput('username');
+        }
+
         if (Auth::attempt($credentials)) {
+            RateLimiter::clear($throttleKey);
             $request->session()->regenerate();
 
             return redirect()->intended(route('dashboard'));
         }
+
+        RateLimiter::hit($throttleKey, self::LOCKOUT_DECAY_SECONDS);
 
         return back()
             ->withErrors([
                 'username' => 'Username atau kata sandi tidak sesuai.',
             ])
             ->onlyInput('username');
+    }
+
+    private function throttleKey(Request $request, string $username): string
+    {
+        return Str::transliterate(Str::lower(trim($username))) . '|' . $request->ip();
     }
 
     /**

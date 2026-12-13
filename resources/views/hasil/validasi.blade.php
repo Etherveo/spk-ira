@@ -115,7 +115,9 @@
         <li><strong>Skor penilaian (C1, C2, C3, C6):</strong> wajib bilangan bulat pada skala 1 sampai 5 untuk seluruh alternatif.</li>
         <li><strong>Aturan khusus C3:</strong> alternatif yang ditandai sebagai fitur khusus admin wajib bernilai 1 pada kriteria Jumlah pengguna terdampak (C3).</li>
         <li><strong>Estimasi biaya (C4) &amp; waktu (C5):</strong> setiap alternatif wajib memiliki minimal 1 rincian tugas dengan jam &gt; 0 sehingga biaya dan waktu bernilai &gt; 0.</li>
-        <li><strong>Normalisasi TOPSIS:</strong> tidak boleh ada kolom matriks keputusan yang seluruh nilainya nol (pembagi normalisasi vektor harus &gt; 0).</li>
+        <li><strong>Normalisasi TOPSIS:</strong> tidak boleh ada kolom matriks keputusan yang seluruh nilainya nol (pembagi normalisasi vektor harus &gt; 0), dan jumlah bobot ternormalisasi wajib bernilai 1.</li>
+        <li><strong>Rentang nilai preferensi:</strong> seluruh nilai preferensi akhir V hasil TOPSIS wajib berada pada rentang 0 sampai 1.</li>
+        <li><strong>Cakupan Fase 1:</strong> dari 11 pemeriksaan pada sheet Validasi workbook, 9 pemeriksaan aktif di halaman ini sedangkan 2 pemeriksaan log transaksi (<em>Log_Pesanan</em> dan <em>Log_Pelanggan</em>) ditunda ke Fase 2.</li>
     </ul>
 </x-card>
 @endsection

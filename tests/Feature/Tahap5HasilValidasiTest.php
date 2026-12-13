@@ -158,24 +158,31 @@ class Tahap5HasilValidasiTest extends TestCase
             ->assertSee('Lihat langkah perhitungan');
     }
 
-    public function test_halaman_validasi_menampilkan_7_pemeriksaan_dan_bereaksi_terhadap_perubahan_data(): void
+    public function test_halaman_validasi_menampilkan_9_pemeriksaan_dan_bereaksi_terhadap_perubahan_data(): void
     {
         $this->loginDirektur();
 
         $respOk = $this->get('/validasi');
         $respOk->assertOk()
             ->assertSee('SEMUA OK')
+            ->assertSee('9 pemeriksaan aktif')
             ->assertSee('Siap Dihitung')
             ->assertSee('Total bobot = 100, semua angka, tidak negatif')
-            ->assertSee('Semua baris skenario sensitivitas: total bobot = 100');
+            ->assertSee('Bobot ternormalisasi berjumlah 1')
+            ->assertSee('Nilai V semua alternatif di antara 0 dan 1')
+            ->assertSee('Semua baris skenario sensitivitas: total bobot = 100')
+            ->assertDontSee('PERIKSA');
 
-        // Ubah bobot langsung di DB menjadi total != 100 untuk menguji deteksi PERIKSA
+        // Ubah bobot langsung di DB menjadi total != 100 untuk menguji deteksi PERIKSA (#1, #7, #8)
         Kriteria::where('kode', 'C1')->update(['bobot' => 10]);
 
         $this->get('/validasi')
             ->assertOk()
             ->assertSee('ADA YANG PERIKSA')
+            ->assertSee('9 pemeriksaan aktif')
             ->assertSee('Terblokir')
-            ->assertSee('DITOLAK: total != 100');
+            ->assertSee('DITOLAK: total != 100')
+            ->assertSee('Bobot ternormalisasi belum berjumlah 1 karena bobot kriteria belum valid.')
+            ->assertSee('Nilai V belum dapat diverifikasi karena perhitungan TOPSIS belum berjalan.');
     }
 }
