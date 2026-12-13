@@ -24,7 +24,7 @@
                     Alternatif
                 </x-nav-link>
                 <x-nav-link :href="route('kriteria-bobot.index')" :active="request()->routeIs('kriteria-bobot.*')">
-                    Kriteria &amp; Bobot
+                    Bobot
                 </x-nav-link>
                 <x-nav-link :href="route('skor.index')" :active="request()->routeIs('skor.*')">
                     Skor
@@ -33,7 +33,10 @@
                     Biaya &amp; Waktu
                 </x-nav-link>
                 <x-nav-link :href="route('hasil.index')" :active="request()->routeIs('hasil.*') || request()->routeIs('validasi.*')">
-                    Hasil &amp; Validasi
+                    Hasil
+                </x-nav-link>
+                <x-nav-link :href="route('analisis.sensitivitas')" :active="request()->routeIs('analisis.*')">
+                    Analisis
                 </x-nav-link>
             </nav>
 
@@ -91,9 +94,8 @@
             <x-nav-link :href="route('validasi.index')" :active="request()->routeIs('validasi.*')" :mobile="true">
                 Validasi Data
             </x-nav-link>
-            <x-nav-link :disabled="true" :mobile="true">
-                <span>6. Analisis Lanjutan</span>
-                <span class="text-xs">Segera hadir</span>
+            <x-nav-link :href="route('analisis.sensitivitas')" :active="request()->routeIs('analisis.*')" :mobile="true">
+                6. Analisis Lanjutan
             </x-nav-link>
 
             <form action="{{ route('logout') }}" method="POST" class="pt-2" data-loading-form>

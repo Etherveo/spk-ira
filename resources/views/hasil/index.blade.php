@@ -34,6 +34,9 @@
             <x-button variant="ghost" :href="route('validasi.index')">
                 Cek Status Validasi
             </x-button>
+            <x-button variant="secondary" :href="route('analisis.sensitivitas')">
+                Lanjut: Analisis Lanjutan
+            </x-button>
         </div>
     </x-slot:actions>
 

@@ -260,8 +260,8 @@ class DecisionSessionAssembler
                 'nomor' => 6,
                 'label' => 'Analisis Lanjutan',
                 'status' => $step6Status,
-                'href' => null,
-                'keterangan_status' => 'Segera hadir',
+                'href' => Route::has('analisis.sensitivitas') ? route('analisis.sensitivitas') : null,
+                'keterangan_status' => null,
             ],
         ];
     }

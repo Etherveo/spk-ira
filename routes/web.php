@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AlternatifController;
+use App\Http\Controllers\AnalisisController;
 use App\Http\Controllers\EstimasiController;
 use App\Http\Controllers\HasilController;
 use App\Http\Controllers\KriteriaBobotController;
@@ -64,4 +65,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/hasil', [HasilController::class, 'index'])->name('hasil.index');
     Route::put('/hasil/anggaran', [HasilController::class, 'updateAnggaran'])->name('hasil.updateAnggaran');
     Route::get('/validasi', [HasilController::class, 'validasi'])->name('validasi.index');
+
+    // Langkah 6: Analisis Lanjutan (Sensitivitas, Rank Reversal, Banding SAW)
+    Route::get('/analisis', fn () => redirect()->route('analisis.sensitivitas'))->name('analisis.index');
+    Route::get('/analisis/sensitivitas', [AnalisisController::class, 'sensitivitas'])->name('analisis.sensitivitas');
+    Route::post('/analisis/skenario', [AnalisisController::class, 'storeSkenario'])->name('analisis.skenario.store');
+    Route::delete('/analisis/skenario/{skenario}', [AnalisisController::class, 'destroySkenario'])->name('analisis.skenario.destroy');
+    Route::get('/analisis/rank-reversal', [AnalisisController::class, 'rankReversal'])->name('analisis.rankReversal');
+    Route::get('/analisis/banding-saw', [AnalisisController::class, 'bandingSaw'])->name('analisis.bandingSaw');
 });
