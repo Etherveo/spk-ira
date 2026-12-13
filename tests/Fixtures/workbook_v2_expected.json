@@ -1,0 +1,3052 @@
+{
+  "sumber_workbook": "Perhitungan_TOPSIS_Ira_Stationery_v2.xlsx",
+  "alternatif": [
+    {
+      "kode": "A1",
+      "nama": "Pengingat jadwal pengambilan",
+      "masalah_dasar": "Pembeli tidak diingatkan jadwal pengambilan; pesanan \"Siap Diambil\" otomatis batal 1 jam setelah jam ambil.",
+      "pengguna_utama": "Pelanggan website",
+      "khusus_admin": false,
+      "catatan": "Asumsi: pengiriman memakai ulang mekanisme WhatsApp (OTP); cek di kode legacy.",
+      "urutan": 1
+    },
+    {
+      "kode": "A2",
+      "nama": "Notifikasi stok menipis untuk admin",
+      "masalah_dasar": "Admin baru tahu stok menipis saat ada yang memesan atau saat memeriksa manual.",
+      "pengguna_utama": "Admin toko",
+      "khusus_admin": true,
+      "catatan": null,
+      "urutan": 2
+    },
+    {
+      "kode": "A3",
+      "nama": "Harga grosir (rim dan karton)",
+      "masalah_dasar": "Produk hanya punya harga eceran dan harga diskon, tanpa tingkatan harga grosir.",
+      "pengguna_utama": "Pelanggan dan admin",
+      "khusus_admin": false,
+      "catatan": null,
+      "urutan": 3
+    },
+    {
+      "kode": "A4",
+      "nama": "Laporan penjualan otomatis",
+      "masalah_dasar": "Laporan penjualan masih dibuat manual (buka, filter, ekspor sendiri). Diusulkan: rekap otomatis dan produk terlaris.",
+      "pengguna_utama": "Admin toko",
+      "khusus_admin": true,
+      "catatan": "Kemampuan baru, bukan perbaikan laporan lama.",
+      "urutan": 4
+    },
+    {
+      "kode": "A5",
+      "nama": "Rating dan ulasan produk",
+      "masalah_dasar": "Pembeli tidak bisa melihat atau memberi penilaian/ulasan, sehingga sulit menilai kualitas produk sebelum booking.",
+      "pengguna_utama": "Pelanggan website",
+      "khusus_admin": false,
+      "catatan": "[Konfirmasi] usulan baru, belum diputuskan.",
+      "urutan": 5
+    }
+  ],
+  "kriteria": [
+    {
+      "kode": "C1",
+      "nama": "Manfaat",
+      "atribut": "benefit",
+      "bentuk_data": "Skor 1–5 dengan pedoman",
+      "sumber_penilai": "Manajer toko (simulasi)",
+      "bobot": 20.0,
+      "alasan_bobot": "Fitur harus membawa manfaat nyata bagi operasional dan penjualan, tetapi bukan satu-satunya pertimbangan.",
+      "pedoman_skor": {
+        "1": "Hampir tidak membantu admin maupun pelanggan.",
+        "2": "Manfaat kecil; pekerjaan tetap sama.",
+        "3": "Membantu sebagian pekerjaan admin atau pengalaman pelanggan.",
+        "4": "Jelas mengurangi pekerjaan manual atau mempermudah booking.",
+        "5": "Berdampak langsung pada operasional dan/atau jumlah booking/omzet."
+      },
+      "urutan": 1
+    },
+    {
+      "kode": "C2",
+      "nama": "Urgensi kebutuhan",
+      "atribut": "benefit",
+      "bentuk_data": "Skor 1–5 dengan pedoman",
+      "sumber_penilai": "Admin dan manajer toko, berdasarkan Data_Pendukung",
+      "bobot": 25.0,
+      "alasan_bobot": "Bobot terbesar: toko kecil perlu menyelesaikan masalah yang sudah mengganggu lebih dulu.",
+      "pedoman_skor": {
+        "1": "Dapat ditunda lebih dari 1 tahun.",
+        "2": "Dapat ditunda 6–12 bulan.",
+        "3": "Dibutuhkan dalam 3–6 bulan.",
+        "4": "Dibutuhkan dalam 1–3 bulan; kendala sering muncul.",
+        "5": "Dibutuhkan segera (<1 bulan); kendala hampir setiap hari."
+      },
+      "urutan": 2
+    },
+    {
+      "kode": "C3",
+      "nama": "Jumlah pengguna terdampak",
+      "atribut": "benefit",
+      "bentuk_data": "Skor 1–5 (persentase pelanggan → pedoman)",
+      "sumber_penilai": "Data_Pendukung (otomatis)",
+      "bobot": 15.0,
+      "alasan_bobot": "Pelanggan website masih sedikit dan fitur untuk admin tetap bernilai, sehingga bobot tidak dibuat besar.",
+      "pedoman_skor": {
+        "1": "Hanya admin toko yang terdampak.",
+        "2": "Kurang dari 10% pelanggan.",
+        "3": "10–30% pelanggan.",
+        "4": "31–60% pelanggan.",
+        "5": "Lebih dari 60% pelanggan."
+      },
+      "urutan": 3
+    },
+    {
+      "kode": "C4",
+      "nama": "Biaya pengembangan",
+      "atribut": "cost",
+      "bentuk_data": "Rupiah",
+      "sumber_penilai": "Pengembang: Estimasi_Biaya_Waktu",
+      "bobot": 20.0,
+      "alasan_bobot": "Anggaran pengembangan terbatas dan ditanggung langsung pemilik.",
+      "pedoman_skor": null,
+      "urutan": 4
+    },
+    {
+      "kode": "C5",
+      "nama": "Waktu pengembangan",
+      "atribut": "cost",
+      "bentuk_data": "Minggu",
+      "sumber_penilai": "Pengembang: Estimasi_Biaya_Waktu",
+      "bobot": 10.0,
+      "alasan_bobot": "Waktu penting, tetapi tidak ada tenggat peluncuran yang ketat.",
+      "pedoman_skor": null,
+      "urutan": 5
+    },
+    {
+      "kode": "C6",
+      "nama": "Risiko teknis",
+      "atribut": "cost",
+      "bentuk_data": "Skor 1–5 (5 = risiko tertinggi)",
+      "sumber_penilai": "Pengembang (kelompok)",
+      "bobot": 10.0,
+      "alasan_bobot": "Risiko gagal perlu dihindari, tetapi dapat diuji bertahap.",
+      "pedoman_skor": {
+        "1": "Fitur sederhana, tanpa perubahan struktur basis data.",
+        "2": "Perubahan kecil pada basis data; teknologi dikuasai tim.",
+        "3": "Ada tabel/logika baru; perlu pengujian cukup.",
+        "4": "Logika kompleks atau bergantung data modul lain; pengujian ekstensif.",
+        "5": "Teknologi baru/belum dikuasai atau sangat rentan gagal."
+      },
+      "urutan": 6
+    }
+  ],
+  "estimasi": {
+    "parameter": {
+      "tarif_per_jam": 50000.0,
+      "kapasitas_tim_per_minggu": 45.0,
+      "ump_referensi": 3405144.0,
+      "jam_kerja_per_bulan": 173,
+      "tarif_setara_ump": 19682.9132947977,
+      "rasio_ump": 2.54027436137796
+    },
+    "tugas": [
+      {
+        "kode_alternatif": "A1",
+        "nama_tugas": "Tabel log pengingat",
+        "jam": 5.0,
+        "urutan": 1
+      },
+      {
+        "kode_alternatif": "A1",
+        "nama_tugas": "Penjadwal pengiriman pengingat (H-1 dan 1 jam sebelum ambil)",
+        "jam": 14.0,
+        "urutan": 2
+      },
+      {
+        "kode_alternatif": "A1",
+        "nama_tugas": "Integrasi pengiriman WhatsApp (memakai ulang modul OTP)",
+        "jam": 16.0,
+        "urutan": 3
+      },
+      {
+        "kode_alternatif": "A1",
+        "nama_tugas": "Template pesan dan pengaturan waktu oleh admin",
+        "jam": 9.0,
+        "urutan": 4
+      },
+      {
+        "kode_alternatif": "A1",
+        "nama_tugas": "Pengujian dan perbaikan",
+        "jam": 16.0,
+        "urutan": 5
+      },
+      {
+        "kode_alternatif": "A2",
+        "nama_tugas": "Kolom batas minimum stok per produk",
+        "jam": 6.0,
+        "urutan": 1
+      },
+      {
+        "kode_alternatif": "A2",
+        "nama_tugas": "Pengecekan stok terjadwal",
+        "jam": 16.0,
+        "urutan": 2
+      },
+      {
+        "kode_alternatif": "A2",
+        "nama_tugas": "Panel notifikasi di dasbor admin",
+        "jam": 20.0,
+        "urutan": 3
+      },
+      {
+        "kode_alternatif": "A2",
+        "nama_tugas": "Pengaturan batas oleh admin",
+        "jam": 10.0,
+        "urutan": 4
+      },
+      {
+        "kode_alternatif": "A2",
+        "nama_tugas": "Pengujian dan perbaikan",
+        "jam": 18.0,
+        "urutan": 5
+      },
+      {
+        "kode_alternatif": "A3",
+        "nama_tugas": "Tabel harga bertingkat (rim, karton)",
+        "jam": 14.0,
+        "urutan": 1
+      },
+      {
+        "kode_alternatif": "A3",
+        "nama_tugas": "Halaman admin kelola tingkat harga",
+        "jam": 24.0,
+        "urutan": 2
+      },
+      {
+        "kode_alternatif": "A3",
+        "nama_tugas": "Tampilan harga grosir di katalog",
+        "jam": 22.0,
+        "urutan": 3
+      },
+      {
+        "kode_alternatif": "A3",
+        "nama_tugas": "Perhitungan otomatis saat booking",
+        "jam": 30.0,
+        "urutan": 4
+      },
+      {
+        "kode_alternatif": "A3",
+        "nama_tugas": "Pengisian data harga awal",
+        "jam": 8.0,
+        "urutan": 5
+      },
+      {
+        "kode_alternatif": "A3",
+        "nama_tugas": "Pengujian dan perbaikan",
+        "jam": 22.0,
+        "urutan": 6
+      },
+      {
+        "kode_alternatif": "A4",
+        "nama_tugas": "Query agregasi booking selesai",
+        "jam": 30.0,
+        "urutan": 1
+      },
+      {
+        "kode_alternatif": "A4",
+        "nama_tugas": "Halaman laporan harian dan bulanan",
+        "jam": 34.0,
+        "urutan": 2
+      },
+      {
+        "kode_alternatif": "A4",
+        "nama_tugas": "Produk terlaris",
+        "jam": 24.0,
+        "urutan": 3
+      },
+      {
+        "kode_alternatif": "A4",
+        "nama_tugas": "Grafik penjualan",
+        "jam": 26.0,
+        "urutan": 4
+      },
+      {
+        "kode_alternatif": "A4",
+        "nama_tugas": "Ekspor Excel/PDF",
+        "jam": 26.0,
+        "urutan": 5
+      },
+      {
+        "kode_alternatif": "A4",
+        "nama_tugas": "Pengujian dan validasi angka",
+        "jam": 30.0,
+        "urutan": 6
+      },
+      {
+        "kode_alternatif": "A5",
+        "nama_tugas": "Tabel ulasan",
+        "jam": 8.0,
+        "urutan": 1
+      },
+      {
+        "kode_alternatif": "A5",
+        "nama_tugas": "Formulir ulasan (hanya pembeli dengan pesanan selesai)",
+        "jam": 22.0,
+        "urutan": 2
+      },
+      {
+        "kode_alternatif": "A5",
+        "nama_tugas": "Tampilan bintang dan ulasan di halaman produk",
+        "jam": 20.0,
+        "urutan": 3
+      },
+      {
+        "kode_alternatif": "A5",
+        "nama_tugas": "Moderasi komentar oleh admin",
+        "jam": 24.0,
+        "urutan": 4
+      },
+      {
+        "kode_alternatif": "A5",
+        "nama_tugas": "Aturan pencegahan spam",
+        "jam": 8.0,
+        "urutan": 5
+      },
+      {
+        "kode_alternatif": "A5",
+        "nama_tugas": "Pengujian dan perbaikan",
+        "jam": 18.0,
+        "urutan": 6
+      }
+    ],
+    "ringkasan": [
+      {
+        "kode": "A1",
+        "nama": "Pengingat jadwal pengambilan",
+        "total_jam": 60.0,
+        "biaya_sdm": 3000000.0,
+        "biaya_non_sdm": 0.0,
+        "total_biaya_c4": 3000000.0,
+        "waktu_c5": 2
+      },
+      {
+        "kode": "A2",
+        "nama": "Notifikasi stok menipis untuk admin",
+        "total_jam": 70.0,
+        "biaya_sdm": 3500000.0,
+        "biaya_non_sdm": 0.0,
+        "total_biaya_c4": 3500000.0,
+        "waktu_c5": 2
+      },
+      {
+        "kode": "A3",
+        "nama": "Harga grosir (rim dan karton)",
+        "total_jam": 120.0,
+        "biaya_sdm": 6000000.0,
+        "biaya_non_sdm": 0.0,
+        "total_biaya_c4": 6000000.0,
+        "waktu_c5": 3
+      },
+      {
+        "kode": "A4",
+        "nama": "Laporan penjualan otomatis",
+        "total_jam": 170.0,
+        "biaya_sdm": 8500000.0,
+        "biaya_non_sdm": 0.0,
+        "total_biaya_c4": 8500000.0,
+        "waktu_c5": 4
+      },
+      {
+        "kode": "A5",
+        "nama": "Rating dan ulasan produk",
+        "total_jam": 100.0,
+        "biaya_sdm": 5000000.0,
+        "biaya_non_sdm": 0.0,
+        "total_biaya_c4": 5000000.0,
+        "waktu_c5": 3
+      }
+    ]
+  },
+  "input_skor": [
+    {
+      "kode_alternatif": "A1",
+      "kode_kriteria": "C1",
+      "nilai": 4,
+      "sumber_penilai": "Manajer toko (simulasi)",
+      "alasan": "Mengurangi pesanan hangus karena pembeli lupa jadwal ambil; admin tidak perlu menghubungi satu per satu."
+    },
+    {
+      "kode_alternatif": "A1",
+      "kode_kriteria": "C2",
+      "nilai": 4,
+      "sumber_penilai": "Admin dan manajer toko (simulasi)",
+      "alasan": "Pesanan auto-batal 14 kali dalam 3 bulan (4.7 per bulan, 8.0% dari pesanan); kendala sering muncul."
+    },
+    {
+      "kode_alternatif": "A1",
+      "kode_kriteria": "C3",
+      "nilai": 5,
+      "sumber_penilai": "Data_Pendukung (otomatis)",
+      "alasan": "Pelanggan yang menerima jadwal ambil = 95.8% dari 96 pelanggan (pedoman: >60% = skor 5)."
+    },
+    {
+      "kode_alternatif": "A1",
+      "kode_kriteria": "C6",
+      "nilai": 3,
+      "sumber_penilai": "Pengembang (kelompok)",
+      "alasan": "Perlu tabel log dan penjadwal baru; pengiriman WhatsApp diasumsikan memakai ulang modul OTP (perlu dicek di kode legacy)."
+    },
+    {
+      "kode_alternatif": "A2",
+      "kode_kriteria": "C1",
+      "nilai": 4,
+      "sumber_penilai": "Manajer toko (simulasi)",
+      "alasan": "Mencegah booking melebihi stok dan menghemat pengecekan manual; manfaat jelas tetapi terbatas pada sisi admin."
+    },
+    {
+      "kode_alternatif": "A2",
+      "kode_kriteria": "C2",
+      "nilai": 3,
+      "sumber_penilai": "Admin dan manajer toko (simulasi)",
+      "alasan": "Kendala stok 9 kali dalam 3 bulan (3.0 per bulan): 6 pesanan dibatalkan karena stok habis, 3 kali stok menipis terlambat diketahui."
+    },
+    {
+      "kode_alternatif": "A2",
+      "kode_kriteria": "C3",
+      "nilai": 1,
+      "sumber_penilai": "Data_Pendukung (otomatis)",
+      "alasan": "Hanya admin toko yang terdampak (pedoman: skor 1)."
+    },
+    {
+      "kode_alternatif": "A2",
+      "kode_kriteria": "C6",
+      "nilai": 2,
+      "sumber_penilai": "Pengembang (kelompok)",
+      "alasan": "Perubahan kecil: satu kolom batas stok dan pengecekan terjadwal; tidak mengubah alur booking."
+    },
+    {
+      "kode_alternatif": "A3",
+      "kode_kriteria": "C1",
+      "nilai": 5,
+      "sumber_penilai": "Manajer toko (simulasi)",
+      "alasan": "Berdampak langsung pada nilai booking: pesanan rim/karton menyumbang 49% omzet pesanan selesai."
+    },
+    {
+      "kode_alternatif": "A3",
+      "kode_kriteria": "C2",
+      "nilai": 3,
+      "sumber_penilai": "Admin dan manajer toko (simulasi)",
+      "alasan": "Admin menerima 21 pertanyaan harga grosir dalam 3 bulan (7.0 per bulan); kebutuhan ada tetapi belum menghambat operasional."
+    },
+    {
+      "kode_alternatif": "A3",
+      "kode_kriteria": "C3",
+      "nilai": 3,
+      "sumber_penilai": "Data_Pendukung (otomatis)",
+      "alasan": "Pelanggan yang pernah memesan rim/karton = 17.7% (pedoman: 10–30% = skor 3)."
+    },
+    {
+      "kode_alternatif": "A3",
+      "kode_kriteria": "C6",
+      "nilai": 4,
+      "sumber_penilai": "Pengembang (kelompok)",
+      "alasan": "Mengubah tampilan katalog dan perhitungan booking (alur inti); logika bertingkat perlu pengujian ekstensif."
+    },
+    {
+      "kode_alternatif": "A4",
+      "kode_kriteria": "C1",
+      "nilai": 3,
+      "sumber_penilai": "Manajer toko (simulasi)",
+      "alasan": "Membantu keputusan stok dan menghemat waktu rekap, tetapi tidak berdampak langsung pada pelanggan."
+    },
+    {
+      "kode_alternatif": "A4",
+      "kode_kriteria": "C2",
+      "nilai": 3,
+      "sumber_penilai": "Admin dan manajer toko (simulasi)",
+      "alasan": "Admin menghabiskan rata-rata 16 jam per bulan untuk rekap manual; rutin tetapi tidak mendesak."
+    },
+    {
+      "kode_alternatif": "A4",
+      "kode_kriteria": "C3",
+      "nilai": 1,
+      "sumber_penilai": "Data_Pendukung (otomatis)",
+      "alasan": "Hanya admin toko yang terdampak (pedoman: skor 1)."
+    },
+    {
+      "kode_alternatif": "A4",
+      "kode_kriteria": "C6",
+      "nilai": 3,
+      "sumber_penilai": "Pengembang (kelompok)",
+      "alasan": "Hanya membaca data booking, tidak mengubah alur; risiko pada akurasi angka dan kelengkapan status booking."
+    },
+    {
+      "kode_alternatif": "A5",
+      "kode_kriteria": "C1",
+      "nilai": 3,
+      "sumber_penilai": "Manajer toko (simulasi)",
+      "alasan": "Membantu pembeli menilai produk; dampak ke jumlah booking tidak langsung dan sulit diukur."
+    },
+    {
+      "kode_alternatif": "A5",
+      "kode_kriteria": "C2",
+      "nilai": 2,
+      "sumber_penilai": "Admin dan manajer toko (simulasi)",
+      "alasan": "Tidak ada kejadian masalah terukur; kebutuhan bersifat peningkatan pengalaman pembeli."
+    },
+    {
+      "kode_alternatif": "A5",
+      "kode_kriteria": "C3",
+      "nilai": 4,
+      "sumber_penilai": "Data_Pendukung (otomatis)",
+      "alasan": "Pelanggan berulang (≥2 pesanan selesai) yang berpotensi menulis dan membaca ulasan = 34.4% (pedoman: 31–60% = skor 4)."
+    },
+    {
+      "kode_alternatif": "A5",
+      "kode_kriteria": "C6",
+      "nilai": 3,
+      "sumber_penilai": "Pengembang (kelompok)",
+      "alasan": "Tabel dan formulir baru serta moderasi; teknis sederhana, tetapi perlu pencegahan spam."
+    }
+  ],
+  "matriks_keputusan": {
+    "A1": {
+      "C1": 4.0,
+      "C2": 4.0,
+      "C3": 5.0,
+      "C4": 3000000.0,
+      "C5": 2.0,
+      "C6": 3.0
+    },
+    "A2": {
+      "C1": 4.0,
+      "C2": 3.0,
+      "C3": 1.0,
+      "C4": 3500000.0,
+      "C5": 2.0,
+      "C6": 2.0
+    },
+    "A3": {
+      "C1": 5.0,
+      "C2": 3.0,
+      "C3": 3.0,
+      "C4": 6000000.0,
+      "C5": 3.0,
+      "C6": 4.0
+    },
+    "A4": {
+      "C1": 3.0,
+      "C2": 3.0,
+      "C3": 1.0,
+      "C4": 8500000.0,
+      "C5": 4.0,
+      "C6": 3.0
+    },
+    "A5": {
+      "C1": 3.0,
+      "C2": 2.0,
+      "C3": 4.0,
+      "C4": 5000000.0,
+      "C5": 3.0,
+      "C6": 3.0
+    }
+  },
+  "topsis": {
+    "bobot_w": {
+      "C1": 0.2,
+      "C2": 0.25,
+      "C3": 0.15,
+      "C4": 0.2,
+      "C5": 0.1,
+      "C6": 0.1
+    },
+    "sum_sq": {
+      "C1": 75.0,
+      "C2": 47.0,
+      "C3": 52.0,
+      "C4": 154500000000000.0,
+      "C5": 42.0,
+      "C6": 47.0
+    },
+    "divisor": {
+      "C1": 8.66025403784439,
+      "C2": 6.85565460040104,
+      "C3": 7.21110255092798,
+      "C4": 12429802.8946561,
+      "C5": 6.48074069840786,
+      "C6": 6.85565460040104
+    },
+    "r": {
+      "A1": {
+        "C1": 0.461880215351701,
+        "C2": 0.583459965991578,
+        "C3": 0.693375245281537,
+        "C4": 0.241355396012739,
+        "C5": 0.308606699924184,
+        "C6": 0.437594974493684
+      },
+      "A2": {
+        "C1": 0.461880215351701,
+        "C2": 0.437594974493684,
+        "C3": 0.138675049056307,
+        "C4": 0.281581295348195,
+        "C5": 0.308606699924184,
+        "C6": 0.291729982995789
+      },
+      "A3": {
+        "C1": 0.577350269189626,
+        "C2": 0.437594974493684,
+        "C3": 0.416025147168922,
+        "C4": 0.482710792025478,
+        "C5": 0.462910049886276,
+        "C6": 0.583459965991578
+      },
+      "A4": {
+        "C1": 0.346410161513775,
+        "C2": 0.437594974493684,
+        "C3": 0.138675049056307,
+        "C4": 0.68384028870276,
+        "C5": 0.617213399848368,
+        "C6": 0.437594974493684
+      },
+      "A5": {
+        "C1": 0.346410161513775,
+        "C2": 0.291729982995789,
+        "C3": 0.554700196225229,
+        "C4": 0.402258993354565,
+        "C5": 0.462910049886276,
+        "C6": 0.437594974493684
+      }
+    },
+    "y": {
+      "A1": {
+        "C1": 0.0923760430703401,
+        "C2": 0.145864991497895,
+        "C3": 0.10400628679223,
+        "C4": 0.0482710792025478,
+        "C5": 0.0308606699924184,
+        "C6": 0.0437594974493684
+      },
+      "A2": {
+        "C1": 0.0923760430703401,
+        "C2": 0.109398743623421,
+        "C3": 0.0208012573584461,
+        "C4": 0.0563162590696391,
+        "C5": 0.0308606699924184,
+        "C6": 0.0291729982995789
+      },
+      "A3": {
+        "C1": 0.115470053837925,
+        "C2": 0.109398743623421,
+        "C3": 0.0624037720753383,
+        "C4": 0.0965421584050956,
+        "C5": 0.0462910049886276,
+        "C6": 0.0583459965991578
+      },
+      "A4": {
+        "C1": 0.0692820323027551,
+        "C2": 0.109398743623421,
+        "C3": 0.0208012573584461,
+        "C4": 0.136768057740552,
+        "C5": 0.0617213399848368,
+        "C6": 0.0437594974493684
+      },
+      "A5": {
+        "C1": 0.0692820323027551,
+        "C2": 0.0729324957489473,
+        "C3": 0.0832050294337844,
+        "C4": 0.080451798670913,
+        "C5": 0.0462910049886276,
+        "C6": 0.0437594974493684
+      }
+    },
+    "a_plus": {
+      "C1": 0.115470053837925,
+      "C2": 0.145864991497895,
+      "C3": 0.10400628679223,
+      "C4": 0.0482710792025478,
+      "C5": 0.0308606699924184,
+      "C6": 0.0291729982995789
+    },
+    "a_minus": {
+      "C1": 0.0692820323027551,
+      "C2": 0.0729324957489473,
+      "C3": 0.0208012573584461,
+      "C4": 0.136768057740552,
+      "C5": 0.0617213399848368,
+      "C6": 0.0583459965991578
+    },
+    "sq_diff_plus": {
+      "A1": {
+        "C1": 0.000533333333333334,
+        "C2": 0.0,
+        "C3": 0.0,
+        "C4": 0.0,
+        "C5": 0.0,
+        "C6": 0.000212765957446809,
+        "total": 0.000746099290780142
+      },
+      "A2": {
+        "C1": 0.000533333333333334,
+        "C2": 0.00132978723404255,
+        "C3": 0.00692307692307692,
+        "C4": 6.47249190938512e-05,
+        "C5": 0.0,
+        "C6": 0.0,
+        "total": 0.00885092240954666
+      },
+      "A3": {
+        "C1": 0.0,
+        "C2": 0.00132978723404255,
+        "C3": 0.00173076923076923,
+        "C4": 0.00233009708737864,
+        "C5": 0.000238095238095238,
+        "C6": 0.000851063829787234,
+        "total": 0.0064798126200729
+      },
+      "A4": {
+        "C1": 0.00213333333333333,
+        "C2": 0.00132978723404255,
+        "C3": 0.00692307692307692,
+        "C4": 0.00783171521035599,
+        "C5": 0.000952380952380953,
+        "C6": 0.000212765957446809,
+        "total": 0.0193830596106366
+      },
+      "A5": {
+        "C1": 0.00213333333333333,
+        "C2": 0.00531914893617021,
+        "C3": 0.000432692307692308,
+        "C4": 0.00103559870550162,
+        "C5": 0.000238095238095238,
+        "C6": 0.000212765957446809,
+        "total": 0.00937163447823952
+      }
+    },
+    "sq_diff_minus": {
+      "A1": {
+        "C1": 0.000533333333333334,
+        "C2": 0.00531914893617021,
+        "C3": 0.00692307692307692,
+        "C4": 0.00783171521035599,
+        "C5": 0.000952380952380953,
+        "C6": 0.000212765957446808,
+        "total": 0.0217724213127642
+      },
+      "A2": {
+        "C1": 0.000533333333333334,
+        "C2": 0.00132978723404255,
+        "C3": 0.0,
+        "C4": 0.00647249190938512,
+        "C5": 0.000952380952380953,
+        "C6": 0.000851063829787234,
+        "total": 0.0101390572589292
+      },
+      "A3": {
+        "C1": 0.00213333333333333,
+        "C2": 0.00132978723404255,
+        "C3": 0.00173076923076923,
+        "C4": 0.00161812297734628,
+        "C5": 0.000238095238095238,
+        "C6": 0.0,
+        "total": 0.00705010801358664
+      },
+      "A4": {
+        "C1": 0.0,
+        "C2": 0.00132978723404255,
+        "C3": 0.0,
+        "C4": 0.0,
+        "C5": 0.0,
+        "C6": 0.000212765957446808,
+        "total": 0.00154255319148936
+      },
+      "A5": {
+        "C1": 0.0,
+        "C2": 0.0,
+        "C3": 0.00389423076923077,
+        "C4": 0.00317152103559871,
+        "C5": 0.000238095238095238,
+        "C6": 0.000212765957446808,
+        "total": 0.00751661300037152
+      }
+    },
+    "d_plus": {
+      "A1": 0.0273148181538912,
+      "A2": 0.0940793410348237,
+      "A3": 0.080497283308649,
+      "A4": 0.139223057036673,
+      "A5": 0.0968072026155054
+    },
+    "d_minus": {
+      "A1": 0.147554807826666,
+      "A2": 0.100692885840705,
+      "A3": 0.0839649213278178,
+      "A4": 0.0392753509403718,
+      "A5": 0.0866984025249112
+    },
+    "v": {
+      "A1": 0.8437989559323,
+      "A2": 0.516977638218686,
+      "A3": 0.51054235539051,
+      "A4": 0.220031939698996,
+      "A5": 0.472456426922602
+    },
+    "peringkat": {
+      "A1": 1,
+      "A2": 2,
+      "A3": 3,
+      "A4": 5,
+      "A5": 4
+    },
+    "urutan_unik": {
+      "A1": 1,
+      "A2": 2,
+      "A3": 3,
+      "A4": 5,
+      "A5": 4
+    },
+    "r_plus": {
+      "C1": 0.577350269189626,
+      "C2": 0.583459965991578,
+      "C3": 0.693375245281537,
+      "C4": 0.241355396012739,
+      "C5": 0.308606699924184,
+      "C6": 0.291729982995789
+    },
+    "r_minus": {
+      "C1": 0.346410161513775,
+      "C2": 0.291729982995789,
+      "C3": 0.138675049056307,
+      "C4": 0.68384028870276,
+      "C5": 0.617213399848368,
+      "C6": 0.583459965991578
+    }
+  },
+  "urutan_prioritas": {
+    "anggaran_ilustrasi": 15000000.0,
+    "rekomendasi": "Rekomendasi: kembangkan lebih dulu A1 – Pengingat jadwal pengambilan (V = 0.8438), diikuti A2 lalu A3.",
+    "baris": [
+      {
+        "peringkat": 1,
+        "kode": "A1",
+        "nama": "Pengingat jadwal pengambilan",
+        "d_plus": 0.0273148181538912,
+        "d_minus": 0.147554807826666,
+        "v": 0.8437989559323,
+        "biaya": 3000000.0,
+        "waktu": 2,
+        "biaya_kumulatif": 3000000.0,
+        "muat_anggaran": true
+      },
+      {
+        "peringkat": 2,
+        "kode": "A2",
+        "nama": "Notifikasi stok menipis untuk admin",
+        "d_plus": 0.0940793410348237,
+        "d_minus": 0.100692885840705,
+        "v": 0.516977638218686,
+        "biaya": 3500000.0,
+        "waktu": 2,
+        "biaya_kumulatif": 6500000.0,
+        "muat_anggaran": true
+      },
+      {
+        "peringkat": 3,
+        "kode": "A3",
+        "nama": "Harga grosir (rim dan karton)",
+        "d_plus": 0.080497283308649,
+        "d_minus": 0.0839649213278178,
+        "v": 0.51054235539051,
+        "biaya": 6000000.0,
+        "waktu": 3,
+        "biaya_kumulatif": 12500000.0,
+        "muat_anggaran": true
+      },
+      {
+        "peringkat": 4,
+        "kode": "A5",
+        "nama": "Rating dan ulasan produk",
+        "d_plus": 0.0968072026155054,
+        "d_minus": 0.0866984025249112,
+        "v": 0.472456426922602,
+        "biaya": 5000000.0,
+        "waktu": 3,
+        "biaya_kumulatif": 17500000.0,
+        "muat_anggaran": false
+      },
+      {
+        "peringkat": 5,
+        "kode": "A4",
+        "nama": "Laporan penjualan otomatis",
+        "d_plus": 0.139223057036673,
+        "d_minus": 0.0392753509403718,
+        "v": 0.220031939698996,
+        "biaya": 8500000.0,
+        "waktu": 4,
+        "biaya_kumulatif": 26000000.0,
+        "muat_anggaran": false
+      }
+    ]
+  },
+  "sensitivitas": {
+    "skenario": [
+      {
+        "kode": "Dasar",
+        "deskripsi": "Bobot direktur (Input_Bobot)",
+        "bobot_map": {
+          "C1": 20,
+          "C2": 25,
+          "C3": 15,
+          "C4": 20,
+          "C5": 10,
+          "C6": 10
+        },
+        "d_plus": {
+          "A1": 0.0273148181538912,
+          "A2": 0.0940793410348237,
+          "A3": 0.080497283308649,
+          "A4": 0.139223057036672,
+          "A5": 0.0968072026155054
+        },
+        "d_minus": {
+          "A1": 0.147554807826666,
+          "A2": 0.100692885840705,
+          "A3": 0.0839649213278178,
+          "A4": 0.0392753509403718,
+          "A5": 0.0866984025249112
+        },
+        "v": {
+          "A1": 0.8437989559323,
+          "A2": 0.516977638218686,
+          "A3": 0.51054235539051,
+          "A4": 0.220031939698996,
+          "A5": 0.472456426922602
+        },
+        "peringkat": {
+          "A1": 1,
+          "A2": 2,
+          "A3": 3,
+          "A4": 5,
+          "A5": 4
+        },
+        "peringkat_1": "A1",
+        "perubahan": null,
+        "jumlah_berubah": null
+      },
+      {
+        "kode": "SK1",
+        "deskripsi": "Sudut pandang manajer toko (responden lama R1)",
+        "bobot_map": {
+          "C1": 25,
+          "C2": 25,
+          "C3": 20,
+          "C4": 15,
+          "C5": 5,
+          "C6": 10
+        },
+        "d_plus": {
+          "A1": 0.0323434582377974,
+          "A2": 0.120445924140498,
+          "A3": 0.0814123919432856,
+          "A4": 0.147739682808768,
+          "A5": 0.101373206901773
+        },
+        "d_minus": {
+          "A1": 0.152697005794361,
+          "A2": 0.0830244321527554,
+          "A3": 0.0933261036826249,
+          "A4": 0.0392753509403718,
+          "A5": 0.0947594178568643
+        },
+        "v": {
+          "A1": 0.825208727145343,
+          "A2": 0.408041906768453,
+          "A3": 0.534090117625955,
+          "A4": 0.210011730891407,
+          "A5": 0.483139497946741
+        },
+        "peringkat": {
+          "A1": 1,
+          "A2": 4,
+          "A3": 2,
+          "A4": 5,
+          "A5": 3
+        },
+        "peringkat_1": "A1",
+        "perubahan": {
+          "A1": 0,
+          "A2": 2,
+          "A3": -1,
+          "A4": 0,
+          "A5": -1
+        },
+        "jumlah_berubah": 3
+      },
+      {
+        "kode": "SK2",
+        "deskripsi": "Sudut pandang manajer operasional (R2)",
+        "bobot_map": {
+          "C1": 20,
+          "C2": 20,
+          "C3": 15,
+          "C4": 25,
+          "C5": 15,
+          "C6": 5
+        },
+        "d_plus": {
+          "A1": 0.0242182745606502,
+          "A2": 0.0916984556701019,
+          "A3": 0.0834930536197275,
+          "A4": 0.156014671536358,
+          "A5": 0.0904284784379171
+        },
+        "d_minus": {
+          "A1": 0.159040149723142,
+          "A2": 0.117699995207471,
+          "A3": 0.0881997609503997,
+          "A4": 0.0300708383512821,
+          "A5": 0.0971526539134662
+        },
+        "v": {
+          "A1": 0.867846323271087,
+          "A2": 0.562086274822949,
+          "A3": 0.513706768516949,
+          "A4": 0.16159688290313,
+          "A5": 0.517923379050067
+        },
+        "peringkat": {
+          "A1": 1,
+          "A2": 2,
+          "A3": 4,
+          "A4": 5,
+          "A5": 3
+        },
+        "peringkat_1": "A1",
+        "perubahan": {
+          "A1": 0,
+          "A2": 0,
+          "A3": 1,
+          "A4": 0,
+          "A5": -1
+        },
+        "jumlah_berubah": 2
+      },
+      {
+        "kode": "SK3",
+        "deskripsi": "Sudut pandang admin toko (R3)",
+        "bobot_map": {
+          "C1": 15,
+          "C2": 30,
+          "C3": 10,
+          "C4": 20,
+          "C5": 10,
+          "C6": 15
+        },
+        "d_plus": {
+          "A1": 0.0279056159984925,
+          "A2": 0.0731883980767321,
+          "A3": 0.0846593782681352,
+          "A4": 0.12431667732423,
+          "A5": 0.103943732414441
+        },
+        "d_minus": {
+          "A1": 0.142475672000522,
+          "A2": 0.10749260484242,
+          "A3": 0.0757650486813911,
+          "A4": 0.0489246054790082,
+          "A5": 0.074960715769785
+        },
+        "v": {
+          "A1": 0.836216662485532,
+          "A2": 0.59493030869725,
+          "A3": 0.472278755312174,
+          "A4": 0.282407314742499,
+          "A5": 0.418998613676695
+        },
+        "peringkat": {
+          "A1": 1,
+          "A2": 2,
+          "A3": 3,
+          "A4": 5,
+          "A5": 4
+        },
+        "peringkat_1": "A1",
+        "perubahan": {
+          "A1": 0,
+          "A2": 0,
+          "A3": 0,
+          "A4": 0,
+          "A5": 0
+        },
+        "jumlah_berubah": 0
+      },
+      {
+        "kode": "S1",
+        "deskripsi": "Biaya dan waktu diprioritaskan",
+        "bobot_map": {
+          "C1": 10,
+          "C2": 15,
+          "C3": 10,
+          "C4": 35,
+          "C5": 20,
+          "C6": 10
+        },
+        "d_plus": {
+          "A1": 0.018603743998995,
+          "A2": 0.0623474127709935,
+          "A3": 0.100932260877042,
+          "A4": 0.179153279102554,
+          "A5": 0.0835296509515559
+        },
+        "d_minus": {
+          "A1": 0.182022162458211,
+          "A2": 0.158412912508392,
+          "A3": 0.0876879129488401,
+          "A4": 0.0262961853070389,
+          "A5": 0.112288464733106
+        },
+        "v": {
+          "A1": 0.907271476911866,
+          "A2": 0.717578723930176,
+          "A3": 0.464891486261622,
+          "A4": 0.127993447841819,
+          "A5": 0.573432464818174
+        },
+        "peringkat": {
+          "A1": 1,
+          "A2": 2,
+          "A3": 4,
+          "A4": 5,
+          "A5": 3
+        },
+        "peringkat_1": "A1",
+        "perubahan": {
+          "A1": 0,
+          "A2": 0,
+          "A3": 1,
+          "A4": 0,
+          "A5": -1
+        },
+        "jumlah_berubah": 2
+      },
+      {
+        "kode": "S2",
+        "deskripsi": "Manfaat dan urgensi diprioritaskan",
+        "bobot_map": {
+          "C1": 30,
+          "C2": 35,
+          "C3": 15,
+          "C4": 10,
+          "C5": 5,
+          "C6": 5
+        },
+        "d_plus": {
+          "A1": 0.0354004447622018,
+          "A2": 0.103661184305283,
+          "A3": 0.072055299932121,
+          "A4": 0.128758205299104,
+          "A5": 0.126609001251281
+        },
+        "d_minus": {
+          "A1": 0.144214508174512,
+          "A2": 0.0766509435793959,
+          "A3": 0.097985747756258,
+          "A4": 0.0515710623129397,
+          "A5": 0.0692807789146164
+        },
+        "v": {
+          "A1": 0.802909255697242,
+          "A2": 0.425101430938795,
+          "A3": 0.576247612493125,
+          "A4": 0.285982763618208,
+          "A5": 0.353672248015916
+        },
+        "peringkat": {
+          "A1": 1,
+          "A2": 3,
+          "A3": 2,
+          "A4": 5,
+          "A5": 4
+        },
+        "peringkat_1": "A1",
+        "perubahan": {
+          "A1": 0,
+          "A2": 1,
+          "A3": -1,
+          "A4": 0,
+          "A5": 0
+        },
+        "jumlah_berubah": 2
+      },
+      {
+        "kode": "S3",
+        "deskripsi": "Pengguna terdampak dan risiko rendah diprioritaskan",
+        "bobot_map": {
+          "C1": 15,
+          "C2": 15,
+          "C3": 30,
+          "C4": 10,
+          "C5": 10,
+          "C6": 20
+        },
+        "d_plus": {
+          "A1": 0.0339273316042867,
+          "A2": 0.168781552091265,
+          "A3": 0.107827061336295,
+          "A4": 0.182023088319367,
+          "A5": 0.0787002007116144
+        },
+        "d_minus": {
+          "A1": 0.183489985814175,
+          "A2": 0.0821795756446302,
+          "A3": 0.0961479397062883,
+          "A4": 0.0364662478744736,
+          "A5": 0.132132366979878
+        },
+        "v": {
+          "A1": 0.84395294723011,
+          "A2": 0.327459381403138,
+          "A3": 0.471371193601396,
+          "A4": 0.166901728522445,
+          "A5": 0.626717060019044
+        },
+        "peringkat": {
+          "A1": 1,
+          "A2": 4,
+          "A3": 3,
+          "A4": 5,
+          "A5": 2
+        },
+        "peringkat_1": "A1",
+        "perubahan": {
+          "A1": 0,
+          "A2": 2,
+          "A3": 0,
+          "A4": 0,
+          "A5": -2
+        },
+        "jumlah_berubah": 2
+      }
+    ],
+    "oat": {
+      "baris": [
+        {
+          "kriteria": "C1",
+          "delta": -0.5,
+          "w": {
+            "C1": 0.111111111111111,
+            "C2": 0.277777777777778,
+            "C3": 0.166666666666667,
+            "C4": 0.222222222222222,
+            "C5": 0.111111111111111,
+            "C6": 0.111111111111111
+          },
+          "v": {
+            "A1": 0.887111039258064,
+            "A2": 0.51772615867117,
+            "A3": 0.47838146595181,
+            "A4": 0.227513726234252,
+            "A5": 0.495829488946578
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 4,
+            "A4": 5,
+            "A5": 3
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 2
+        },
+        {
+          "kriteria": "C1",
+          "delta": -0.25,
+          "w": {
+            "C1": 0.157894736842105,
+            "C2": 0.263157894736842,
+            "C3": 0.157894736842105,
+            "C4": 0.210526315789474,
+            "C5": 0.105263157894737,
+            "C6": 0.105263157894737
+          },
+          "v": {
+            "A1": 0.866331241775927,
+            "A2": 0.517406389153003,
+            "A3": 0.492793418002661,
+            "A4": 0.224295844952023,
+            "A5": 0.485545857835877
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C1",
+          "delta": -0.1,
+          "w": {
+            "C1": 0.183673469387755,
+            "C2": 0.255102040816327,
+            "C3": 0.153061224489796,
+            "C4": 0.204081632653061,
+            "C5": 0.102040816326531,
+            "C6": 0.102040816326531
+          },
+          "v": {
+            "A1": 0.85288667210901,
+            "A2": 0.517161212853406,
+            "A3": 0.503142357394132,
+            "A4": 0.221850744868468,
+            "A5": 0.47796957357628
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C1",
+          "delta": 0.1,
+          "w": {
+            "C1": 0.215686274509804,
+            "C2": 0.245098039215686,
+            "C3": 0.147058823529412,
+            "C4": 0.196078431372549,
+            "C5": 0.0980392156862745,
+            "C6": 0.0980392156862745
+          },
+          "v": {
+            "A1": 0.834713089546422,
+            "A2": 0.516779260935422,
+            "A3": 0.518236797915376,
+            "A4": 0.218077486142721,
+            "A5": 0.46664109632864
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 3,
+            "A3": 2,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 2
+        },
+        {
+          "kriteria": "C1",
+          "delta": 0.25,
+          "w": {
+            "C1": 0.238095238095238,
+            "C2": 0.238095238095238,
+            "C3": 0.142857142857143,
+            "C4": 0.19047619047619,
+            "C5": 0.0952380952380952,
+            "C6": 0.0952380952380952
+          },
+          "v": {
+            "A1": 0.821219307008932,
+            "A2": 0.516456503067592,
+            "A3": 0.530155195840319,
+            "A4": 0.214920850969546,
+            "A5": 0.457470665803253
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 3,
+            "A3": 2,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 2
+        },
+        {
+          "kriteria": "C1",
+          "delta": 0.5,
+          "w": {
+            "C1": 0.272727272727273,
+            "C2": 0.227272727272727,
+            "C3": 0.136363636363636,
+            "C4": 0.181818181818182,
+            "C5": 0.0909090909090909,
+            "C6": 0.0909090909090909
+          },
+          "v": {
+            "A1": 0.799412655358286,
+            "A2": 0.515861478374631,
+            "A3": 0.550472773273806,
+            "A4": 0.20917084270781,
+            "A5": 0.441398351458651
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 3,
+            "A3": 2,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 2
+        },
+        {
+          "kriteria": "C2",
+          "delta": -0.5,
+          "w": {
+            "C1": 0.228571428571429,
+            "C2": 0.142857142857143,
+            "C3": 0.171428571428571,
+            "C4": 0.228571428571429,
+            "C5": 0.114285714285714,
+            "C6": 0.114285714285714
+          },
+          "v": {
+            "A1": 0.829992123615051,
+            "A2": 0.518975691063218,
+            "A3": 0.512367413197012,
+            "A4": 0.146906014552852,
+            "A5": 0.541653848058265
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 3,
+            "A3": 4,
+            "A4": 5,
+            "A5": 2
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 3
+        },
+        {
+          "kriteria": "C2",
+          "delta": -0.25,
+          "w": {
+            "C1": 0.213333333333333,
+            "C2": 0.2,
+            "C3": 0.16,
+            "C4": 0.213333333333333,
+            "C5": 0.106666666666667,
+            "C6": 0.106666666666667
+          },
+          "v": {
+            "A1": 0.836203997026606,
+            "A2": 0.518088615818154,
+            "A3": 0.511535307936242,
+            "A4": 0.18437666869236,
+            "A5": 0.508107726665466
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C2",
+          "delta": -0.1,
+          "w": {
+            "C1": 0.205128205128205,
+            "C2": 0.230769230769231,
+            "C3": 0.153846153846154,
+            "C4": 0.205128205128205,
+            "C5": 0.102564102564103,
+            "C6": 0.102564102564103
+          },
+          "v": {
+            "A1": 0.840641011857202,
+            "A2": 0.517442875516407,
+            "A3": 0.510951755438769,
+            "A4": 0.20613870721398,
+            "A5": 0.486695398601705
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C2",
+          "delta": 0.1,
+          "w": {
+            "C1": 0.195121951219512,
+            "C2": 0.268292682926829,
+            "C3": 0.146341463414634,
+            "C4": 0.195121951219512,
+            "C5": 0.0975609756097561,
+            "C6": 0.0975609756097561
+          },
+          "v": {
+            "A1": 0.847067817263745,
+            "A2": 0.516491506046111,
+            "A3": 0.510124072659683,
+            "A4": 0.233359628581993,
+            "A5": 0.458448720942117
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C2",
+          "delta": 0.25,
+          "w": {
+            "C1": 0.188235294117647,
+            "C2": 0.294117647058824,
+            "C3": 0.141176470588235,
+            "C4": 0.188235294117647,
+            "C5": 0.0941176470588235,
+            "C6": 0.0941176470588235
+          },
+          "v": {
+            "A1": 0.852098135166083,
+            "A2": 0.51573527313975,
+            "A3": 0.509491939478004,
+            "A4": 0.252233742686996,
+            "A5": 0.438113276258755
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C2",
+          "delta": 0.5,
+          "w": {
+            "C1": 0.177777777777778,
+            "C2": 0.333333333333333,
+            "C3": 0.133333333333333,
+            "C4": 0.177777777777778,
+            "C5": 0.0888888888888889,
+            "C6": 0.0888888888888889
+          },
+          "v": {
+            "A1": 0.860568375474235,
+            "A2": 0.514443666540937,
+            "A3": 0.508461575374505,
+            "A4": 0.280695236404201,
+            "A5": 0.406517931091883
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C3",
+          "delta": -0.5,
+          "w": {
+            "C1": 0.216216216216216,
+            "C2": 0.27027027027027,
+            "C3": 0.0810810810810811,
+            "C4": 0.216216216216216,
+            "C5": 0.108108108108108,
+            "C6": 0.108108108108108
+          },
+          "v": {
+            "A1": 0.824993197508767,
+            "A2": 0.624725646292518,
+            "A3": 0.513048655039397,
+            "A4": 0.247949988569644,
+            "A5": 0.416140766637177
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C3",
+          "delta": -0.25,
+          "w": {
+            "C1": 0.207792207792208,
+            "C2": 0.25974025974026,
+            "C3": 0.116883116883117,
+            "C4": 0.207792207792208,
+            "C5": 0.103896103896104,
+            "C6": 0.103896103896104
+          },
+          "v": {
+            "A1": 0.833671378178815,
+            "A2": 0.568901091160095,
+            "A3": 0.511872520025045,
+            "A4": 0.234958117850821,
+            "A5": 0.443097115619314
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C3",
+          "delta": -0.1,
+          "w": {
+            "C1": 0.203045685279188,
+            "C2": 0.253807106598985,
+            "C3": 0.137055837563452,
+            "C4": 0.203045685279188,
+            "C5": 0.101522842639594,
+            "C6": 0.101522842639594
+          },
+          "v": {
+            "A1": 0.839648053244857,
+            "A2": 0.537027689691191,
+            "A3": 0.511081521948954,
+            "A4": 0.226121444752867,
+            "A5": 0.460658388301609
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C3",
+          "delta": 0.1,
+          "w": {
+            "C1": 0.197044334975369,
+            "C2": 0.246305418719212,
+            "C3": 0.16256157635468,
+            "C4": 0.197044334975369,
+            "C5": 0.0985221674876847,
+            "C6": 0.0985221674876847
+          },
+          "v": {
+            "A1": 0.848011614246066,
+            "A2": 0.497973544336898,
+            "A3": 0.510004383215439,
+            "A4": 0.213888567880455,
+            "A5": 0.484137212638606
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 3,
+            "A3": 2,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 2
+        },
+        {
+          "kriteria": "C3",
+          "delta": 0.25,
+          "w": {
+            "C1": 0.192771084337349,
+            "C2": 0.240963855421687,
+            "C3": 0.180722891566265,
+            "C4": 0.192771084337349,
+            "C5": 0.0963855421686747,
+            "C6": 0.0963855421686747
+          },
+          "v": {
+            "A1": 0.854338814709929,
+            "A2": 0.471436628442893,
+            "A3": 0.509215089794052,
+            "A4": 0.204725117220828,
+            "A5": 0.501191566017411
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 4,
+            "A3": 2,
+            "A4": 5,
+            "A5": 3
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 3
+        },
+        {
+          "kriteria": "C3",
+          "delta": 0.5,
+          "w": {
+            "C1": 0.186046511627907,
+            "C2": 0.232558139534884,
+            "C3": 0.209302325581395,
+            "C4": 0.186046511627907,
+            "C5": 0.0930232558139535,
+            "C6": 0.0930232558139535
+          },
+          "v": {
+            "A1": 0.864607940640035,
+            "A2": 0.432161139370834,
+            "A3": 0.507986306244831,
+            "A4": 0.189995198816795,
+            "A5": 0.527801440800772
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 4,
+            "A3": 3,
+            "A4": 5,
+            "A5": 2
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 2
+        },
+        {
+          "kriteria": "C4",
+          "delta": -0.5,
+          "w": {
+            "C1": 0.222222222222222,
+            "C2": 0.277777777777778,
+            "C3": 0.166666666666667,
+            "C4": 0.111111111111111,
+            "C5": 0.111111111111111,
+            "C6": 0.111111111111111
+          },
+          "v": {
+            "A1": 0.821942647941818,
+            "A2": 0.436567589028322,
+            "A3": 0.526192923239283,
+            "A4": 0.252566889072615,
+            "A5": 0.436038039314198
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 3,
+            "A3": 2,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 2
+        },
+        {
+          "kriteria": "C4",
+          "delta": -0.25,
+          "w": {
+            "C1": 0.210526315789474,
+            "C2": 0.263157894736842,
+            "C3": 0.157894736842105,
+            "C4": 0.157894736842105,
+            "C5": 0.105263157894737,
+            "C6": 0.105263157894737
+          },
+          "v": {
+            "A1": 0.832179796467953,
+            "A2": 0.476462708960001,
+            "A3": 0.518703927688227,
+            "A4": 0.237176982019609,
+            "A5": 0.453250564697641
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 3,
+            "A3": 2,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 2
+        },
+        {
+          "kriteria": "C4",
+          "delta": -0.1,
+          "w": {
+            "C1": 0.204081632653061,
+            "C2": 0.255102040816327,
+            "C3": 0.153061224489796,
+            "C4": 0.183673469387755,
+            "C5": 0.102040816326531,
+            "C6": 0.102040816326531
+          },
+          "v": {
+            "A1": 0.839076696540676,
+            "A2": 0.50099532011532,
+            "A3": 0.513813033864855,
+            "A4": 0.226962608759974,
+            "A5": 0.464694292596721
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 3,
+            "A3": 2,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 2
+        },
+        {
+          "kriteria": "C4",
+          "delta": 0.1,
+          "w": {
+            "C1": 0.196078431372549,
+            "C2": 0.245098039215686,
+            "C3": 0.147058823529412,
+            "C4": 0.215686274509804,
+            "C5": 0.0980392156862745,
+            "C6": 0.0980392156862745
+          },
+          "v": {
+            "A1": 0.848538136534529,
+            "A2": 0.532471896858007,
+            "A3": 0.507327631297735,
+            "A4": 0.213123198514719,
+            "A5": 0.480183611517763
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C4",
+          "delta": 0.25,
+          "w": {
+            "C1": 0.19047619047619,
+            "C2": 0.238095238095238,
+            "C3": 0.142857142857143,
+            "C4": 0.238095238095238,
+            "C5": 0.0952380952380952,
+            "C6": 0.0952380952380952
+          },
+          "v": {
+            "A1": 0.855561406941239,
+            "A2": 0.554603800687901,
+            "A3": 0.50269533851225,
+            "A4": 0.202962654505598,
+            "A5": 0.491511790016791
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C4",
+          "delta": 0.5,
+          "w": {
+            "C1": 0.181818181818182,
+            "C2": 0.227272727272727,
+            "C3": 0.136363636363636,
+            "C4": 0.272727272727273,
+            "C5": 0.0909090909090909,
+            "C6": 0.0909090909090909
+          },
+          "v": {
+            "A1": 0.866738766732652,
+            "A2": 0.588244931390078,
+            "A3": 0.495671638080032,
+            "A4": 0.186958231621614,
+            "A5": 0.509201607454488
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 4,
+            "A4": 5,
+            "A5": 3
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 2
+        },
+        {
+          "kriteria": "C5",
+          "delta": -0.5,
+          "w": {
+            "C1": 0.210526315789474,
+            "C2": 0.263157894736842,
+            "C3": 0.157894736842105,
+            "C4": 0.210526315789474,
+            "C5": 0.0526315789473684,
+            "C6": 0.105263157894737
+          },
+          "v": {
+            "A1": 0.841588057746129,
+            "A2": 0.507851831107009,
+            "A3": 0.510828446431616,
+            "A4": 0.2232707520903,
+            "A5": 0.47185762569565
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 3,
+            "A3": 2,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 2
+        },
+        {
+          "kriteria": "C5",
+          "delta": -0.25,
+          "w": {
+            "C1": 0.205128205128205,
+            "C2": 0.256410256410256,
+            "C3": 0.153846153846154,
+            "C4": 0.205128205128205,
+            "C5": 0.0769230769230769,
+            "C6": 0.102564102564103
+          },
+          "v": {
+            "A1": 0.842521324301974,
+            "A2": 0.511736575373553,
+            "A3": 0.510707375053804,
+            "A4": 0.221902312012023,
+            "A5": 0.47211027169237
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C5",
+          "delta": -0.1,
+          "w": {
+            "C1": 0.202020202020202,
+            "C2": 0.252525252525253,
+            "C3": 0.151515151515152,
+            "C4": 0.202020202020202,
+            "C5": 0.0909090909090909,
+            "C6": 0.101010101010101
+          },
+          "v": {
+            "A1": 0.843248168052397,
+            "A2": 0.514728874851709,
+            "A3": 0.510613391750226,
+            "A4": 0.220837836521825,
+            "A5": 0.472307161166054
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C5",
+          "delta": 0.1,
+          "w": {
+            "C1": 0.198019801980198,
+            "C2": 0.247524752475248,
+            "C3": 0.148514851485149,
+            "C4": 0.198019801980198,
+            "C5": 0.108910891089109,
+            "C6": 0.099009900990099
+          },
+          "v": {
+            "A1": 0.844400609109935,
+            "A2": 0.519416107972441,
+            "A3": 0.510464940192751,
+            "A4": 0.219152340920616,
+            "A5": 0.472619538270847
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C5",
+          "delta": 0.25,
+          "w": {
+            "C1": 0.195121951219512,
+            "C2": 0.24390243902439,
+            "C3": 0.146341463414634,
+            "C4": 0.195121951219512,
+            "C5": 0.121951219512195,
+            "C6": 0.0975609756097561
+          },
+          "v": {
+            "A1": 0.845394152645688,
+            "A2": 0.52340307155649,
+            "A3": 0.510337519193922,
+            "A4": 0.217701440983635,
+            "A5": 0.472889019372835
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C5",
+          "delta": 0.5,
+          "w": {
+            "C1": 0.19047619047619,
+            "C2": 0.238095238095238,
+            "C3": 0.142857142857143,
+            "C4": 0.19047619047619,
+            "C5": 0.142857142857143,
+            "C6": 0.0952380952380952
+          },
+          "v": {
+            "A1": 0.847275229940518,
+            "A2": 0.530822270589237,
+            "A3": 0.510097727095901,
+            "A4": 0.214959898350583,
+            "A5": 0.473399586293747
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C6",
+          "delta": -0.5,
+          "w": {
+            "C1": 0.210526315789474,
+            "C2": 0.263157894736842,
+            "C3": 0.157894736842105,
+            "C4": 0.210526315789474,
+            "C5": 0.105263157894737,
+            "C6": 0.0526315789473684
+          },
+          "v": {
+            "A1": 0.858564022530365,
+            "A2": 0.508855330222578,
+            "A3": 0.523489296876002,
+            "A4": 0.211493476782818,
+            "A5": 0.471922566570875
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 3,
+            "A3": 2,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 2
+        },
+        {
+          "kriteria": "C6",
+          "delta": -0.25,
+          "w": {
+            "C1": 0.205128205128205,
+            "C2": 0.256410256410256,
+            "C3": 0.153846153846154,
+            "C4": 0.205128205128205,
+            "C5": 0.102564102564103,
+            "C6": 0.0769230769230769
+          },
+          "v": {
+            "A1": 0.852111401432079,
+            "A2": 0.512304850405885,
+            "A3": 0.517933549650574,
+            "A4": 0.21514370671599,
+            "A5": 0.472147511016521
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 3,
+            "A3": 2,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 2
+        },
+        {
+          "kriteria": "C6",
+          "delta": -0.1,
+          "w": {
+            "C1": 0.202020202020202,
+            "C2": 0.252525252525253,
+            "C3": 0.151515151515152,
+            "C4": 0.202020202020202,
+            "C5": 0.101010101010101,
+            "C6": 0.0909090909090909
+          },
+          "v": {
+            "A1": 0.847314791660172,
+            "A2": 0.514970069181295,
+            "A3": 0.513699413805136,
+            "A4": 0.217939505747464,
+            "A5": 0.472323117593288
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C6",
+          "delta": 0.1,
+          "w": {
+            "C1": 0.198019801980198,
+            "C2": 0.247524752475248,
+            "C3": 0.148514851485149,
+            "C4": 0.198019801980198,
+            "C5": 0.099009900990099,
+            "C6": 0.108910891089109
+          },
+          "v": {
+            "A1": 0.840065395706393,
+            "A2": 0.519158990420392,
+            "A3": 0.507142425814967,
+            "A4": 0.22229282454682,
+            "A5": 0.472602278161631
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C6",
+          "delta": 0.25,
+          "w": {
+            "C1": 0.195121951219512,
+            "C2": 0.24390243902439,
+            "C3": 0.146341463414634,
+            "C4": 0.195121951219512,
+            "C5": 0.0975609756097561,
+            "C6": 0.121951219512195
+          },
+          "v": {
+            "A1": 0.83412172520822,
+            "A2": 0.522735353466791,
+            "A3": 0.501634222542341,
+            "A4": 0.225972123823341,
+            "A5": 0.472843647788409
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        },
+        {
+          "kriteria": "C6",
+          "delta": 0.5,
+          "w": {
+            "C1": 0.19047619047619,
+            "C2": 0.238095238095238,
+            "C3": 0.142857142857143,
+            "C4": 0.19047619047619,
+            "C5": 0.0952380952380952,
+            "C6": 0.142857142857143
+          },
+          "v": {
+            "A1": 0.823522923221571,
+            "A2": 0.529422199099158,
+            "A3": 0.491543030913138,
+            "A4": 0.232765348630008,
+            "A5": 0.47330234047434
+          },
+          "peringkat": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 5,
+            "A5": 4
+          },
+          "peringkat_1": "A1",
+          "jumlah_berubah": 0
+        }
+      ],
+      "ringkasan": {
+        "uji_peringkat_1_berubah": 0,
+        "uji_urutan_berubah": 15,
+        "jumlah_uji": 36
+      }
+    }
+  },
+  "rank_reversal": {
+    "ringkasan": [
+      {
+        "alternatif_dihapus": "A1",
+        "peringkat_baru": {
+          "A1": null,
+          "A2": 3,
+          "A3": 1,
+          "A4": 4,
+          "A5": 2
+        },
+        "acuan": {
+          "A1": null,
+          "A2": 1,
+          "A3": 2,
+          "A4": 4,
+          "A5": 3
+        },
+        "status": "Berubah"
+      },
+      {
+        "alternatif_dihapus": "A2",
+        "peringkat_baru": {
+          "A1": 1,
+          "A2": null,
+          "A3": 2,
+          "A4": 4,
+          "A5": 3
+        },
+        "acuan": {
+          "A1": 1,
+          "A2": null,
+          "A3": 2,
+          "A4": 4,
+          "A5": 3
+        },
+        "status": "Tetap"
+      },
+      {
+        "alternatif_dihapus": "A3",
+        "peringkat_baru": {
+          "A1": 1,
+          "A2": 2,
+          "A3": null,
+          "A4": 4,
+          "A5": 3
+        },
+        "acuan": {
+          "A1": 1,
+          "A2": 2,
+          "A3": null,
+          "A4": 4,
+          "A5": 3
+        },
+        "status": "Tetap"
+      },
+      {
+        "alternatif_dihapus": "A4",
+        "peringkat_baru": {
+          "A1": 1,
+          "A2": 2,
+          "A3": 3,
+          "A4": null,
+          "A5": 4
+        },
+        "acuan": {
+          "A1": 1,
+          "A2": 2,
+          "A3": 3,
+          "A4": null,
+          "A5": 4
+        },
+        "status": "Tetap"
+      },
+      {
+        "alternatif_dihapus": "A5",
+        "peringkat_baru": {
+          "A1": 1,
+          "A2": 3,
+          "A3": 2,
+          "A4": 4,
+          "A5": null
+        },
+        "acuan": {
+          "A1": 1,
+          "A2": 2,
+          "A3": 3,
+          "A4": 4,
+          "A5": null
+        },
+        "status": "Berubah"
+      }
+    ],
+    "blok": [
+      {
+        "alternatif_dihapus": "A1",
+        "r": {
+          "A2": {
+            "C1": 0.520755643923296,
+            "C2": 0.538815906080325,
+            "C3": 0.192450089729875,
+            "C4": 0.290159335301387,
+            "C5": 0.324442842261525,
+            "C6": 0.324442842261525
+          },
+          "A3": {
+            "C1": 0.650944554904119,
+            "C2": 0.538815906080325,
+            "C3": 0.577350269189626,
+            "C4": 0.497416003373807,
+            "C5": 0.486664263392288,
+            "C6": 0.64888568452305
+          },
+          "A4": {
+            "C1": 0.390566732942472,
+            "C2": 0.538815906080325,
+            "C3": 0.192450089729875,
+            "C4": 0.704672671446227,
+            "C5": 0.64888568452305,
+            "C6": 0.486664263392288
+          },
+          "A5": {
+            "C1": 0.390566732942472,
+            "C2": 0.35921060405355,
+            "C3": 0.769800358919501,
+            "C4": 0.414513336144839,
+            "C5": 0.486664263392288,
+            "C6": 0.486664263392288
+          }
+        },
+        "r_plus": {
+          "C1": 0.650944554904119,
+          "C2": 0.538815906080325,
+          "C3": 0.769800358919501,
+          "C4": 0.290159335301387,
+          "C5": 0.324442842261525,
+          "C6": 0.324442842261525
+        },
+        "r_minus": {
+          "C1": 0.390566732942472,
+          "C2": 0.35921060405355,
+          "C3": 0.192450089729875,
+          "C4": 0.704672671446227,
+          "C5": 0.64888568452305,
+          "C6": 0.64888568452305
+        },
+        "d_plus": {
+          "A2": 0.0904321076924281,
+          "A3": 0.0621879077107181,
+          "A4": 0.135648465211151,
+          "A5": 0.0766346261786559
+        },
+        "d_minus": {
+          "A2": 0.108038005005298,
+          "A3": 0.100213261225883,
+          "A4": 0.0477418781259693,
+          "A5": 0.106742743940632
+        },
+        "v": {
+          "A2": 0.544354026592618,
+          "A3": 0.617072290070799,
+          "A4": 0.260329291374994,
+          "A5": 0.582093329570576
+        },
+        "peringkat": {
+          "A2": 3,
+          "A3": 1,
+          "A4": 4,
+          "A5": 2
+        }
+      },
+      {
+        "alternatif_dihapus": "A2",
+        "r": {
+          "A1": {
+            "C1": 0.520755643923296,
+            "C2": 0.64888568452305,
+            "C3": 0.700140042014005,
+            "C4": 0.251533084890191,
+            "C5": 0.324442842261525,
+            "C6": 0.457495710997814
+          },
+          "A3": {
+            "C1": 0.650944554904119,
+            "C2": 0.486664263392288,
+            "C3": 0.420084025208403,
+            "C4": 0.503066169780382,
+            "C5": 0.486664263392288,
+            "C6": 0.609994281330419
+          },
+          "A4": {
+            "C1": 0.390566732942472,
+            "C2": 0.486664263392288,
+            "C3": 0.140028008402801,
+            "C4": 0.712677073855542,
+            "C5": 0.64888568452305,
+            "C6": 0.457495710997814
+          },
+          "A5": {
+            "C1": 0.390566732942472,
+            "C2": 0.324442842261525,
+            "C3": 0.560112033611204,
+            "C4": 0.419221808150319,
+            "C5": 0.486664263392288,
+            "C6": 0.457495710997814
+          }
+        },
+        "r_plus": {
+          "C1": 0.650944554904119,
+          "C2": 0.64888568452305,
+          "C3": 0.700140042014005,
+          "C4": 0.251533084890191,
+          "C5": 0.324442842261525,
+          "C6": 0.457495710997814
+        },
+        "r_minus": {
+          "C1": 0.390566732942472,
+          "C2": 0.324442842261525,
+          "C3": 0.140028008402801,
+          "C4": 0.712677073855542,
+          "C5": 0.64888568452305,
+          "C6": 0.609994281330419
+        },
+        "d_plus": {
+          "A1": 0.0260377821961648,
+          "A3": 0.0802241514165465,
+          "A4": 0.14482474753853,
+          "A5": 0.105451061904896
+        },
+        "d_minus": {
+          "A1": 0.155264541542379,
+          "A3": 0.0902326674229624,
+          "A4": 0.0433277622505496,
+          "A5": 0.0889434876107901
+        },
+        "v": {
+          "A1": 0.856384729885129,
+          "A3": 0.529357922066583,
+          "A4": 0.230280012204569,
+          "A5": 0.457541056744561
+        },
+        "peringkat": {
+          "A1": 1,
+          "A3": 2,
+          "A4": 4,
+          "A5": 3
+        }
+      },
+      {
+        "alternatif_dihapus": "A3",
+        "r": {
+          "A1": {
+            "C1": 0.565685424949238,
+            "C2": 0.64888568452305,
+            "C3": 0.762492851663023,
+            "C4": 0.275589127304775,
+            "C5": 0.348155311911396,
+            "C6": 0.538815906080325
+          },
+          "A2": {
+            "C1": 0.565685424949238,
+            "C2": 0.486664263392288,
+            "C3": 0.152498570332605,
+            "C4": 0.321520648522238,
+            "C5": 0.348155311911396,
+            "C6": 0.35921060405355
+          },
+          "A4": {
+            "C1": 0.424264068711929,
+            "C2": 0.486664263392288,
+            "C3": 0.152498570332605,
+            "C4": 0.780835860696863,
+            "C5": 0.696310623822791,
+            "C6": 0.538815906080325
+          },
+          "A5": {
+            "C1": 0.424264068711929,
+            "C2": 0.324442842261525,
+            "C3": 0.609994281330419,
+            "C4": 0.459315212174625,
+            "C5": 0.522232967867094,
+            "C6": 0.538815906080325
+          }
+        },
+        "r_plus": {
+          "C1": 0.565685424949238,
+          "C2": 0.64888568452305,
+          "C3": 0.762492851663023,
+          "C4": 0.275589127304775,
+          "C5": 0.348155311911396,
+          "C6": 0.35921060405355
+        },
+        "r_minus": {
+          "C1": 0.424264068711929,
+          "C2": 0.324442842261525,
+          "C3": 0.152498570332605,
+          "C4": 0.780835860696863,
+          "C5": 0.696310623822791,
+          "C6": 0.538815906080325
+        },
+        "d_plus": {
+          "A1": 0.0179605302026775,
+          "A2": 0.100504816058809,
+          "A4": 0.150208196137157,
+          "A5": 0.0993882543413973
+        },
+        "d_minus": {
+          "A1": 0.164845782681672,
+          "A2": 0.111437234642594,
+          "A4": 0.0405553552826906,
+          "A5": 0.095641799050719
+        },
+        "v": {
+          "A1": 0.901751039560434,
+          "A2": 0.525791055969321,
+          "A4": 0.212594885033531,
+          "A5": 0.490395184676626
+        },
+        "peringkat": {
+          "A1": 1,
+          "A2": 2,
+          "A4": 4,
+          "A5": 3
+        }
+      },
+      {
+        "alternatif_dihapus": "A4",
+        "r": {
+          "A1": {
+            "C1": 0.492365963917331,
+            "C2": 0.64888568452305,
+            "C3": 0.700140042014005,
+            "C4": 0.330790707851983,
+            "C5": 0.392232270276368,
+            "C6": 0.486664263392288
+          },
+          "A2": {
+            "C1": 0.492365963917331,
+            "C2": 0.486664263392288,
+            "C3": 0.140028008402801,
+            "C4": 0.38592249249398,
+            "C5": 0.392232270276368,
+            "C6": 0.324442842261525
+          },
+          "A3": {
+            "C1": 0.615457454896664,
+            "C2": 0.486664263392288,
+            "C3": 0.420084025208403,
+            "C4": 0.661581415703966,
+            "C5": 0.588348405414552,
+            "C6": 0.64888568452305
+          },
+          "A5": {
+            "C1": 0.369274472937998,
+            "C2": 0.324442842261525,
+            "C3": 0.560112033611204,
+            "C4": 0.551317846419971,
+            "C5": 0.588348405414552,
+            "C6": 0.486664263392288
+          }
+        },
+        "r_plus": {
+          "C1": 0.615457454896664,
+          "C2": 0.64888568452305,
+          "C3": 0.700140042014005,
+          "C4": 0.330790707851983,
+          "C5": 0.392232270276368,
+          "C6": 0.324442842261525
+        },
+        "r_minus": {
+          "C1": 0.369274472937998,
+          "C2": 0.324442842261525,
+          "C3": 0.140028008402801,
+          "C4": 0.661581415703966,
+          "C5": 0.588348405414552,
+          "C6": 0.64888568452305
+        },
+        "d_plus": {
+          "A1": 0.0294825117789758,
+          "A2": 0.0971143734196442,
+          "A3": 0.0960395199075338,
+          "A5": 0.109715214516508
+        },
+        "d_minus": {
+          "A1": 0.138811038751586,
+          "A2": 0.0820216927985528,
+          "A3": 0.0763785647200877,
+          "A5": 0.0687027533544385
+        },
+        "v": {
+          "A1": 0.824814963579832,
+          "A2": 0.45787369640375,
+          "A3": 0.442984649116394,
+          "A5": 0.385066337063836
+        },
+        "peringkat": {
+          "A1": 1,
+          "A2": 2,
+          "A3": 3,
+          "A5": 4
+        }
+      },
+      {
+        "alternatif_dihapus": "A5",
+        "r": {
+          "A1": {
+            "C1": 0.492365963917331,
+            "C2": 0.609994281330419,
+            "C3": 0.833333333333333,
+            "C4": 0.263624865098248,
+            "C5": 0.348155311911396,
+            "C6": 0.486664263392288
+          },
+          "A2": {
+            "C1": 0.492365963917331,
+            "C2": 0.457495710997814,
+            "C3": 0.166666666666667,
+            "C4": 0.307562342614623,
+            "C5": 0.348155311911396,
+            "C6": 0.324442842261525
+          },
+          "A3": {
+            "C1": 0.615457454896664,
+            "C2": 0.457495710997814,
+            "C3": 0.5,
+            "C4": 0.527249730196496,
+            "C5": 0.522232967867094,
+            "C6": 0.64888568452305
+          },
+          "A4": {
+            "C1": 0.369274472937998,
+            "C2": 0.457495710997814,
+            "C3": 0.166666666666667,
+            "C4": 0.74693711777837,
+            "C5": 0.696310623822791,
+            "C6": 0.486664263392288
+          }
+        },
+        "r_plus": {
+          "C1": 0.615457454896664,
+          "C2": 0.609994281330419,
+          "C3": 0.833333333333333,
+          "C4": 0.263624865098248,
+          "C5": 0.348155311911396,
+          "C6": 0.324442842261525
+        },
+        "r_minus": {
+          "C1": 0.369274472937998,
+          "C2": 0.457495710997814,
+          "C3": 0.166666666666667,
+          "C4": 0.74693711777837,
+          "C5": 0.696310623822791,
+          "C6": 0.64888568452305
+        },
+        "d_plus": {
+          "A1": 0.0294825117789758,
+          "A2": 0.110167005293662,
+          "A3": 0.0899392741464677,
+          "A4": 0.157151644111103
+        },
+        "d_minus": {
+          "A1": 0.151256264097197,
+          "A2": 0.102921431777531,
+          "A3": 0.0846036326511732,
+          "A4": 0.0162221421130763
+        },
+        "v": {
+          "A1": 0.836877772154578,
+          "A2": 0.482998670374333,
+          "A3": 0.484715387198517,
+          "A4": 0.0935674444584163
+        },
+        "peringkat": {
+          "A1": 1,
+          "A2": 3,
+          "A3": 2,
+          "A4": 4
+        }
+      }
+    ]
+  },
+  "banding_saw": {
+    "normalisasi": {
+      "A1": {
+        "C1": 0.8,
+        "C2": 1.0,
+        "C3": 1.0,
+        "C4": 1.0,
+        "C5": 1.0,
+        "C6": 0.666666666666667
+      },
+      "A2": {
+        "C1": 0.8,
+        "C2": 0.75,
+        "C3": 0.2,
+        "C4": 0.857142857142857,
+        "C5": 1.0,
+        "C6": 1.0
+      },
+      "A3": {
+        "C1": 1.0,
+        "C2": 0.75,
+        "C3": 0.6,
+        "C4": 0.5,
+        "C5": 0.666666666666667,
+        "C6": 0.5
+      },
+      "A4": {
+        "C1": 0.6,
+        "C2": 0.75,
+        "C3": 0.2,
+        "C4": 0.352941176470588,
+        "C5": 0.5,
+        "C6": 0.666666666666667
+      },
+      "A5": {
+        "C1": 0.6,
+        "C2": 0.5,
+        "C3": 0.8,
+        "C4": 0.6,
+        "C5": 0.666666666666667,
+        "C6": 0.666666666666667
+      }
+    },
+    "perbandingan": [
+      {
+        "kode": "A1",
+        "v_saw": 0.926666666666667,
+        "peringkat_saw": 1,
+        "v_topsis": 0.8437989559323,
+        "peringkat_topsis": 1,
+        "selisih_peringkat": 0,
+        "keterangan": "Peringkat sama"
+      },
+      {
+        "kode": "A2",
+        "v_saw": 0.748928571428572,
+        "peringkat_saw": 2,
+        "v_topsis": 0.516977638218686,
+        "peringkat_topsis": 2,
+        "selisih_peringkat": 0,
+        "keterangan": "Peringkat sama"
+      },
+      {
+        "kode": "A3",
+        "v_saw": 0.694166666666667,
+        "peringkat_saw": 3,
+        "v_topsis": 0.51054235539051,
+        "peringkat_topsis": 3,
+        "selisih_peringkat": 0,
+        "keterangan": "Peringkat sama"
+      },
+      {
+        "kode": "A4",
+        "v_saw": 0.524754901960784,
+        "peringkat_saw": 5,
+        "v_topsis": 0.220031939698996,
+        "peringkat_topsis": 5,
+        "selisih_peringkat": 0,
+        "keterangan": "Peringkat sama"
+      },
+      {
+        "kode": "A5",
+        "v_saw": 0.618333333333333,
+        "peringkat_saw": 4,
+        "v_topsis": 0.472456426922602,
+        "peringkat_topsis": 4,
+        "selisih_peringkat": 0,
+        "keterangan": "Peringkat sama"
+      }
+    ]
+  },
+  "data_uji_validasi": {
+    "bobot": [
+      {
+        "kasus": "W0",
+        "masalah": "Kontrol (data benar)",
+        "bobot": {
+          "C1": 20,
+          "C2": 25,
+          "C3": 15,
+          "C4": 20,
+          "C5": 10,
+          "C6": 10
+        },
+        "hasil_diharapkan": "VALID"
+      },
+      {
+        "kasus": "W1",
+        "masalah": "Total bobot 95",
+        "bobot": {
+          "C1": 20,
+          "C2": 25,
+          "C3": 15,
+          "C4": 20,
+          "C5": 10,
+          "C6": 5
+        },
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "W2",
+        "masalah": "Total bobot 105",
+        "bobot": {
+          "C1": 20,
+          "C2": 25,
+          "C3": 15,
+          "C4": 20,
+          "C5": 10,
+          "C6": 15
+        },
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "W3",
+        "masalah": "Bobot C5 kosong",
+        "bobot": {
+          "C1": 20,
+          "C2": 25,
+          "C3": 15,
+          "C4": 20,
+          "C5": null,
+          "C6": 10
+        },
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "W4",
+        "masalah": "Bobot negatif (C6 = −5, total tetap 100)",
+        "bobot": {
+          "C1": 20,
+          "C2": 25,
+          "C3": 15,
+          "C4": 25,
+          "C5": 20,
+          "C6": -5
+        },
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "W5",
+        "masalah": "Bobot berupa teks (C2 = \"tinggi\")",
+        "bobot": {
+          "C1": 20,
+          "C2": "tinggi",
+          "C3": 15,
+          "C4": 20,
+          "C5": 10,
+          "C6": 10
+        },
+        "hasil_diharapkan": "DITOLAK"
+      }
+    ],
+    "nilai": [
+      {
+        "kasus": "N0",
+        "masalah": "Kontrol skor benar",
+        "jenis": "Skor",
+        "nilai_input": 4,
+        "hasil_diharapkan": "VALID"
+      },
+      {
+        "kasus": "N1",
+        "masalah": "Sel nilai kosong",
+        "jenis": "Skor",
+        "nilai_input": null,
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "N2",
+        "masalah": "Skor 0 (di bawah 1)",
+        "jenis": "Skor",
+        "nilai_input": 0,
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "N3",
+        "masalah": "Skor 6 (di atas 5)",
+        "jenis": "Skor",
+        "nilai_input": 6,
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "N4",
+        "masalah": "Skor desimal",
+        "jenis": "Skor",
+        "nilai_input": 3.5,
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "N5",
+        "masalah": "Skor berupa teks",
+        "jenis": "Skor",
+        "nilai_input": "tinggi",
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "N6",
+        "masalah": "Skor negatif",
+        "jenis": "Skor",
+        "nilai_input": -2,
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "N7",
+        "masalah": "C3 fitur admin (A2/A4) bukan 1",
+        "jenis": "C3 admin",
+        "nilai_input": 3,
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "N8",
+        "masalah": "C3 fitur admin = 1 (kontrol)",
+        "jenis": "C3 admin",
+        "nilai_input": 1,
+        "hasil_diharapkan": "VALID"
+      },
+      {
+        "kasus": "N9",
+        "masalah": "Biaya 0 (pembagi nol)",
+        "jenis": "Biaya",
+        "nilai_input": 0,
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "N10",
+        "masalah": "Biaya negatif",
+        "jenis": "Biaya",
+        "nilai_input": -8500000,
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "N11",
+        "masalah": "Waktu kosong",
+        "jenis": "Waktu",
+        "nilai_input": null,
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "N12",
+        "masalah": "Waktu berupa teks",
+        "jenis": "Waktu",
+        "nilai_input": "dua minggu",
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "N13",
+        "masalah": "Biaya benar (kontrol)",
+        "jenis": "Biaya",
+        "nilai_input": 3000000,
+        "hasil_diharapkan": "VALID"
+      }
+    ],
+    "topsis": [
+      {
+        "kasus": "T0",
+        "masalah": "Kontrol (nilai bervariasi)",
+        "nilai_kolom": [
+          4,
+          4,
+          5,
+          3,
+          3
+        ],
+        "hasil_diharapkan": "VALID"
+      },
+      {
+        "kasus": "T1",
+        "masalah": "Semua nilai 0 (pembagi nol)",
+        "nilai_kolom": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hasil_diharapkan": "DITOLAK"
+      },
+      {
+        "kasus": "T2",
+        "masalah": "Semua alternatif bernilai sama",
+        "nilai_kolom": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "hasil_diharapkan": "PERHATIAN"
+      },
+      {
+        "kasus": "T3",
+        "masalah": "Ada nilai kosong",
+        "nilai_kolom": [
+          4,
+          null,
+          5,
+          3,
+          3
+        ],
+        "hasil_diharapkan": "DITOLAK"
+      }
+    ]
+  }
+}
