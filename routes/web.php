@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AlternatifController;
 use App\Http\Controllers\EstimasiController;
+use App\Http\Controllers\HasilController;
 use App\Http\Controllers\KriteriaBobotController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\SkorController;
@@ -58,4 +59,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/estimasi/alternatif/{alternatif}/tugas', [EstimasiController::class, 'storeTugas'])->name('estimasi.storeTugas');
     Route::put('/estimasi/tugas/{tugas}', [EstimasiController::class, 'updateTugas'])->name('estimasi.updateTugas');
     Route::delete('/estimasi/tugas/{tugas}', [EstimasiController::class, 'destroyTugas'])->name('estimasi.destroyTugas');
+
+    // Langkah 5: Hasil TOPSIS dan Validasi
+    Route::get('/hasil', [HasilController::class, 'index'])->name('hasil.index');
+    Route::put('/hasil/anggaran', [HasilController::class, 'updateAnggaran'])->name('hasil.updateAnggaran');
+    Route::get('/validasi', [HasilController::class, 'validasi'])->name('validasi.index');
 });

@@ -131,6 +131,13 @@ const initUiInteractions = () => {
         inputs.forEach((input) => input.addEventListener('input', updateLiveBobot));
         updateLiveBobot();
     });
+
+    // 5. Tombol cetak laporan pada halaman hasil
+    document.querySelectorAll('[data-print-trigger]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            window.print();
+        });
+    });
 };
 
 if (document.readyState === 'loading') {

@@ -122,8 +122,8 @@
         <x-button variant="secondary" :href="route('skor.index')">
             Kembali: Input Skor
         </x-button>
-        <x-button variant="primary" :href="route('dashboard')">
-            Lihat Ringkasan Dashboard
+        <x-button variant="primary" :href="route('hasil.index')">
+            Lanjut: Hasil &amp; Prioritas
         </x-button>
     </x-slot:actions>
 

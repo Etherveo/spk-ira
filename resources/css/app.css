@@ -76,3 +76,27 @@
         transform: rotate(360deg);
     }
 }
+
+@media print {
+    header,
+    footer,
+    [data-no-print] {
+        display: none !important;
+    }
+
+    body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+    }
+
+    main {
+        max-width: 100% !important;
+        padding: 0 !important;
+    }
+
+    section,
+    .print-avoid-break {
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+}

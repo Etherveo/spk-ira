@@ -32,8 +32,8 @@
                 <x-nav-link :href="route('estimasi.index')" :active="request()->routeIs('estimasi.*')">
                     Biaya &amp; Waktu
                 </x-nav-link>
-                <x-nav-link :disabled="true">
-                    Hasil (Segera hadir)
+                <x-nav-link :href="route('hasil.index')" :active="request()->routeIs('hasil.*') || request()->routeIs('validasi.*')">
+                    Hasil &amp; Validasi
                 </x-nav-link>
             </nav>
 
@@ -85,8 +85,14 @@
             <x-nav-link :href="route('estimasi.index')" :active="request()->routeIs('estimasi.*')" :mobile="true">
                 4. Biaya &amp; Waktu
             </x-nav-link>
+            <x-nav-link :href="route('hasil.index')" :active="request()->routeIs('hasil.*')" :mobile="true">
+                5. Hasil &amp; Prioritas
+            </x-nav-link>
+            <x-nav-link :href="route('validasi.index')" :active="request()->routeIs('validasi.*')" :mobile="true">
+                Validasi Data
+            </x-nav-link>
             <x-nav-link :disabled="true" :mobile="true">
-                <span>Hasil &amp; Analisis</span>
+                <span>6. Analisis Lanjutan</span>
                 <span class="text-xs">Segera hadir</span>
             </x-nav-link>
 

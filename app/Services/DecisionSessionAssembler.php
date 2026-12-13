@@ -253,8 +253,8 @@ class DecisionSessionAssembler
                 'nomor' => 5,
                 'label' => 'Hasil & Prioritas',
                 'status' => $step5Status,
-                'href' => null,
-                'keterangan_status' => 'Segera hadir',
+                'href' => Route::has('hasil.index') ? route('hasil.index') : null,
+                'keterangan_status' => null,
             ],
             [
                 'nomor' => 6,

@@ -41,10 +41,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <x-button variant="primary" :href="route('alternatif.index')">
+            <x-button variant="primary" :href="route('hasil.index')">
+                Lihat Hasil TOPSIS
+            </x-button>
+            <x-button variant="secondary" :href="route('alternatif.index')">
                 Kelola Alternatif
             </x-button>
-            <x-button variant="secondary" :href="route('dashboard')">
+            <x-button variant="ghost" :href="route('dashboard')">
                 Muat Ulang Ringkasan
             </x-button>
         </div>
@@ -74,7 +77,8 @@
             <x-badge :variant="$statusVariant">{{ $statusKeseluruhan }}</x-badge>
         </div>
         <p class="mt-2 text-xs text-slate-600">
-            {{ count($validasi['items'] ?? []) }} pemeriksaan aktif
+            {{ count($validasi['items'] ?? []) }} pemeriksaan aktif ·
+            <x-link :href="route('validasi.index')" :inline="true">Lihat rincian</x-link>
         </p>
     </x-card>
 
