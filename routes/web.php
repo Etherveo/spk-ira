@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Controllers\AlternatifController;
+use App\Http\Controllers\EstimasiController;
+use App\Http\Controllers\KriteriaBobotController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\SkorController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -28,4 +32,30 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [LoginController::class, 'dashboard'])->name('dashboard');
+
+    // Langkah 1: Alternatif
+    Route::get('/alternatif', [AlternatifController::class, 'index'])->name('alternatif.index');
+    Route::get('/alternatif/tambah', [AlternatifController::class, 'create'])->name('alternatif.create');
+    Route::post('/alternatif', [AlternatifController::class, 'store'])->name('alternatif.store');
+    Route::get('/alternatif/{alternatif}/edit', [AlternatifController::class, 'edit'])->name('alternatif.edit');
+    Route::put('/alternatif/{alternatif}', [AlternatifController::class, 'update'])->name('alternatif.update');
+    Route::delete('/alternatif/{alternatif}', [AlternatifController::class, 'destroy'])->name('alternatif.destroy');
+
+    // Langkah 2: Kriteria dan Bobot
+    Route::get('/kriteria-bobot', [KriteriaBobotController::class, 'index'])->name('kriteria-bobot.index');
+    Route::put('/kriteria-bobot', [KriteriaBobotController::class, 'updateBobot'])->name('kriteria-bobot.updateBobot');
+    Route::get('/kriteria-bobot/{kriteria}/edit', [KriteriaBobotController::class, 'edit'])->name('kriteria-bobot.edit');
+    Route::put('/kriteria-bobot/{kriteria}', [KriteriaBobotController::class, 'update'])->name('kriteria-bobot.update');
+
+    // Langkah 3: Input Skor
+    Route::get('/skor', [SkorController::class, 'index'])->name('skor.index');
+    Route::put('/skor/{kriteria}', [SkorController::class, 'update'])->name('skor.update');
+
+    // Langkah 4: Estimasi Biaya dan Waktu
+    Route::get('/estimasi', [EstimasiController::class, 'index'])->name('estimasi.index');
+    Route::put('/estimasi/parameter', [EstimasiController::class, 'updateParameter'])->name('estimasi.updateParameter');
+    Route::put('/estimasi/alternatif/{alternatif}/non-sdm', [EstimasiController::class, 'updateBiayaNonSdm'])->name('estimasi.updateBiayaNonSdm');
+    Route::post('/estimasi/alternatif/{alternatif}/tugas', [EstimasiController::class, 'storeTugas'])->name('estimasi.storeTugas');
+    Route::put('/estimasi/tugas/{tugas}', [EstimasiController::class, 'updateTugas'])->name('estimasi.updateTugas');
+    Route::delete('/estimasi/tugas/{tugas}', [EstimasiController::class, 'destroyTugas'])->name('estimasi.destroyTugas');
 });

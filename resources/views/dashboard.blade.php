@@ -41,11 +41,11 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <x-button variant="primary" :href="route('dashboard')">
-                Muat Ulang Ringkasan
+            <x-button variant="primary" :href="route('alternatif.index')">
+                Kelola Alternatif
             </x-button>
-            <x-button variant="secondary" :disabled="true" title="Fitur ini segera hadir">
-                Kelola Alternatif (Segera hadir)
+            <x-button variant="secondary" :href="route('dashboard')">
+                Muat Ulang Ringkasan
             </x-button>
         </div>
     </div>

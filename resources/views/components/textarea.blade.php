@@ -12,9 +12,10 @@
 ])
 
 @php
-    $inputId = $id ?? $name;
-    $resolvedError = $error ?? $errors->first($name);
-    $resolvedValue = old($name, $value);
+    $inputId = $id ?? trim((string) preg_replace('/[^a-zA-Z0-9_-]+/', '-', $name), '-');
+    $errorKey = trim((string) preg_replace('/\[([^\]]*)\]/', '.$1', $name), '.');
+    $resolvedError = $error ?? $errors->first($errorKey);
+    $resolvedValue = old($errorKey, $value);
     $describedBy = collect([
         $hint ? "{$inputId}-hint" : null,
         $resolvedError ? "{$inputId}-error" : null,

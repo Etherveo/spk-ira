@@ -7,6 +7,8 @@ use App\Domain\Decision\DecisionMatrixValidator;
 use App\Domain\Decision\TopsisEngine;
 use App\Models\SesiKeputusan;
 
+use Illuminate\Support\Facades\Route;
+
 class DecisionSessionAssembler
 {
     public function __construct(
@@ -223,29 +225,29 @@ class DecisionSessionAssembler
                 'nomor' => 1,
                 'label' => 'Alternatif',
                 'status' => $step1Status,
-                'href' => null,
-                'keterangan_status' => 'Segera hadir',
+                'href' => Route::has('alternatif.index') ? route('alternatif.index') : null,
+                'keterangan_status' => null,
             ],
             [
                 'nomor' => 2,
                 'label' => 'Kriteria & Bobot',
                 'status' => $step2Status,
-                'href' => null,
-                'keterangan_status' => 'Segera hadir',
+                'href' => Route::has('kriteria-bobot.index') ? route('kriteria-bobot.index') : null,
+                'keterangan_status' => null,
             ],
             [
                 'nomor' => 3,
                 'label' => 'Input Skor',
                 'status' => $step3Status,
-                'href' => null,
-                'keterangan_status' => 'Segera hadir',
+                'href' => Route::has('skor.index') ? route('skor.index') : null,
+                'keterangan_status' => null,
             ],
             [
                 'nomor' => 4,
                 'label' => 'Biaya & Waktu',
                 'status' => $step4Status,
-                'href' => null,
-                'keterangan_status' => 'Segera hadir',
+                'href' => Route::has('estimasi.index') ? route('estimasi.index') : null,
+                'keterangan_status' => null,
             ],
             [
                 'nomor' => 5,

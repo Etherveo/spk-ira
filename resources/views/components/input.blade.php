@@ -11,12 +11,14 @@
     'readonly' => false,
     'disabled' => false,
     'autofocus' => false,
+    'labelSrOnly' => false,
 ])
 
 @php
-    $inputId = $id ?? $name;
-    $resolvedError = $error ?? $errors->first($name);
-    $resolvedValue = old($name, $value);
+    $inputId = $id ?? trim((string) preg_replace('/[^a-zA-Z0-9_-]+/', '-', $name), '-');
+    $errorKey = trim((string) preg_replace('/\[([^\]]*)\]/', '.$1', $name), '.');
+    $resolvedError = $error ?? $errors->first($errorKey);
+    $resolvedValue = old($errorKey, $value);
     $describedBy = collect([
         $hint ? "{$inputId}-hint" : null,
         $resolvedError ? "{$inputId}-error" : null,
@@ -31,8 +33,8 @@
         : ($readonly ? 'bg-slate-50 text-slate-700' : '');
 @endphp
 
-<div class="space-y-1.5">
-    <label for="{{ $inputId }}" class="block text-sm font-semibold text-slate-900">
+<div class="relative space-y-1.5">
+    <label for="{{ $inputId }}" class="{{ $labelSrOnly ? 'sr-only' : 'block text-sm font-semibold text-slate-900' }}">
         {{ $label }}
         @if ($required)
             <span class="text-red-700" aria-hidden="true">*</span>
