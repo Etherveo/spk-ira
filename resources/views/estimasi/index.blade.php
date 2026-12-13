@@ -175,7 +175,7 @@
 
 @if ($alternatifModels->isNotEmpty())
     <x-card title="Kelola Rincian Tugas & Biaya Non-SDM per Alternatif" subtitle="Pilih alternatif untuk menambah, mengubah, atau menghapus rincian tugas jam kerja.">
-        <div role="tablist" aria-label="Pilih Alternatif Estimasi" class="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-200">
+        <nav aria-label="Pilih Alternatif Estimasi" class="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-200">
             @foreach ($alternatifModels as $altTab)
                 @php
                     $estTab = $ringkasan_estimasi[$altTab->kode] ?? ['jumlah_tugas' => 0];
@@ -188,7 +188,7 @@
                     {{ $altTab->kode }} · {{ $altTab->nama }}
                 </x-tab>
             @endforeach
-        </div>
+        </nav>
 
         @if ($alternatifAktif)
             @php

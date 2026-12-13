@@ -22,7 +22,7 @@
         </x-button>
     </x-slot:actions>
 
-    <div role="tablist" aria-label="Tab Analisis Lanjutan" class="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-200">
+    <nav aria-label="Tab Analisis Lanjutan" class="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-200">
         <x-tab :href="route('analisis.sensitivitas')" :active="true">
             Sensitivitas Bobot
         </x-tab>
@@ -32,7 +32,7 @@
         <x-tab :href="route('analisis.bandingSaw')" :active="false">
             Banding SAW
         </x-tab>
-    </div>
+    </nav>
 
     @if (! ($validasi['dapat_hitung'] ?? false) || ! $hasil_topsis)
         <div class="mt-4 space-y-4">

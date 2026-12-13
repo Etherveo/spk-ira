@@ -31,7 +31,7 @@
             description="Kriteria bertipe skor diperlukan untuk penilaian skala 1 sampai 5."
         />
     @else
-        <div role="tablist" aria-label="Pilih Kriteria Skor" class="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-200">
+        <nav aria-label="Pilih Kriteria Skor" class="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-200">
             @foreach ($kriteriaSkorList as $kritTab)
                 <x-tab
                     :href="route('skor.index', ['kriteria' => $kritTab->kode])"
@@ -41,7 +41,7 @@
                     {{ $kritTab->kode }} · {{ $kritTab->nama }}
                 </x-tab>
             @endforeach
-        </div>
+        </nav>
 
         @if ($kriteriaAktif)
             <div class="mt-4 space-y-5">

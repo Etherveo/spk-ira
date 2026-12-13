@@ -77,9 +77,11 @@
             <x-badge :variant="$statusVariant">{{ $statusKeseluruhan }}</x-badge>
         </div>
         <p class="mt-2 text-xs text-slate-600">
-            {{ count($validasi['items'] ?? []) }} pemeriksaan aktif ·
-            <x-link :href="route('validasi.index')" :inline="true">Lihat rincian</x-link>
+            {{ count($validasi['items'] ?? []) }} pemeriksaan aktif
         </p>
+        <div class="mt-1">
+            <x-link :href="route('validasi.index')" class="text-xs">Lihat rincian validasi</x-link>
+        </div>
     </x-card>
 
     <x-card padding="p-4">

@@ -33,14 +33,14 @@
         </x-button>
     </x-slot:actions>
 
-    <div role="tablist" aria-label="Subhalaman Hasil dan Validasi" class="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-200">
+    <nav aria-label="Subhalaman Hasil dan Validasi" class="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-200">
         <x-tab :href="route('hasil.index')" :active="false">
             Hasil &amp; Prioritas
         </x-tab>
         <x-tab :href="route('validasi.index')" :active="true" :badge="$statusKeseluruhan">
             Validasi Data
         </x-tab>
-    </div>
+    </nav>
 
     <div class="mt-4 space-y-5">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

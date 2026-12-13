@@ -40,14 +40,14 @@
         </div>
     </x-slot:actions>
 
-    <div role="tablist" aria-label="Subhalaman Hasil dan Validasi" data-no-print class="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-200 print:hidden">
+    <nav aria-label="Subhalaman Hasil dan Validasi" data-no-print class="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-200 print:hidden">
         <x-tab :href="route('hasil.index')" :active="true">
             Hasil &amp; Prioritas
         </x-tab>
         <x-tab :href="route('validasi.index')" :active="false" :badge="$statusKeseluruhan">
             Validasi Data
         </x-tab>
-    </div>
+    </nav>
 
     @if (! ($validasi['dapat_hitung'] ?? false) || ! $hasil_topsis)
         <div class="mt-4 space-y-4">
