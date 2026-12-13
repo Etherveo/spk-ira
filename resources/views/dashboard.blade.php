@@ -3,120 +3,209 @@
 @section('title', 'Dashboard')
 
 @section('content')
+@php
+    use App\Support\FormatIndonesia;
+
+    $totalBobot = collect($kriteria)->sum('bobot');
+    $statusKeseluruhan = $validasi['status_keseluruhan'] ?? 'ADA YANG PERIKSA';
+    $statusVariant = match ($statusKeseluruhan) {
+        'SEMUA OK' => 'success',
+        'OK DENGAN PERHATIAN' => 'warning',
+        default => 'danger',
+    };
+@endphp
+
 @if ($sesi && $sesi->is_simulasi)
-    <div class="alert alert-warning">
-        <strong>DATA SIMULASI:</strong> Sesi keputusan aktif ini menggunakan data simulasi dari workbook
-        <code>Perhitungan_TOPSIS_Ira_Stationery_v2.xlsx</code> untuk keperluan pengujian, bukan data survei nyata toko.
-    </div>
+    <x-alert variant="warning" title="DATA SIMULASI">
+        Sesi keputusan aktif ini berisi data simulasi dari workbook
+        <code class="font-mono text-xs bg-yellow-100 px-1.5 py-0.5 rounded">Perhitungan_TOPSIS_Ira_Stationery_v2.xlsx</code>
+        untuk pengujian sistem, bukan data survei nyata toko.
+    </x-alert>
 @endif
 
-<div class="card">
-    <h1 style="font-size: 1.25rem; margin-bottom: 0.35rem;">
-        Selamat datang, {{ auth()->user()->nama }}
-    </h1>
-    <p class="text-muted">
-        Sesi keputusan aktif: <strong>{{ $sesi?->nama ?? 'Belum ada sesi aktif' }}</strong>.
-        Sistem Pendukung Keputusan penentuan prioritas pengembangan fitur website Ira Stationery Gorontalo menggunakan metode TOPSIS.
-    </p>
+<x-card>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900">
+                    Selamat datang, {{ auth()->user()->nama }}
+                </h1>
+                @if ($sesi && $sesi->is_simulasi)
+                    <x-badge variant="simulasi">DATA SIMULASI</x-badge>
+                @endif
+            </div>
+            <p class="text-sm text-slate-600">
+                Sesi aktif: <strong class="text-slate-900">{{ $sesi?->nama ?? 'Belum ada sesi aktif' }}</strong>.
+                Ikuti langkah berurutan di bawah ini untuk mengelola alternatif, kriteria dan bobot, skor, estimasi biaya dan waktu, serta meninjau hasil TOPSIS.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <x-button variant="primary" :href="route('dashboard')">
+                Muat Ulang Ringkasan
+            </x-button>
+            <x-button variant="secondary" :disabled="true" title="Fitur ini segera hadir">
+                Kelola Alternatif (Segera hadir)
+            </x-button>
+        </div>
+    </div>
+</x-card>
+
+<x-stepper :steps="$steps" />
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <x-card padding="p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-slate-600">Alternatif Fitur</p>
+        <p class="mt-1 text-2xl font-bold text-blue-900 tabular-nums">{{ count($alternatif) }}</p>
+        <p class="mt-1 text-xs text-slate-600">Arah Pengembangan</p>
+    </x-card>
+
+    <x-card padding="p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-slate-600">Kriteria &amp; Total Bobot</p>
+        <p class="mt-1 text-2xl font-bold text-blue-900 tabular-nums">{{ count($kriteria) }} kriteria</p>
+        <p class="mt-1 text-xs text-slate-600 tabular-nums">
+            Total bobot: {{ FormatIndonesia::bulat($totalBobot) }} / 100 poin
+        </p>
+    </x-card>
+
+    <x-card padding="p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-slate-600">Status Validasi</p>
+        <div class="mt-2">
+            <x-badge :variant="$statusVariant">{{ $statusKeseluruhan }}</x-badge>
+        </div>
+        <p class="mt-2 text-xs text-slate-600">
+            {{ count($validasi['items'] ?? []) }} pemeriksaan aktif
+        </p>
+    </x-card>
+
+    <x-card padding="p-4">
+        <p class="text-xs font-bold uppercase tracking-wide text-slate-600">Rekomendasi Prioritas #1</p>
+        @if ($prioritasUtama)
+            <p class="mt-1 text-lg font-bold text-blue-900">
+                {{ $prioritasUtama['kode'] }} · V = {{ FormatIndonesia::desimal($prioritasUtama['v'], 4) }}
+            </p>
+            <p class="mt-1 text-xs text-slate-700">{{ $prioritasUtama['nama'] }}</p>
+        @else
+            <p class="mt-1 text-base font-bold text-slate-700">Belum tersedia</p>
+            <p class="mt-1 text-xs text-slate-600">Lengkapi data masukan terlebih dahulu.</p>
+        @endif
+    </x-card>
 </div>
 
-<div class="grid-4">
-    <div class="stat-box">
-        <div class="stat-label">Alternatif Fitur</div>
-        <div class="stat-value">{{ $alternatif->count() }}</div>
-        <div class="text-muted">Arah Pengembangan</div>
-    </div>
-    <div class="stat-box">
-        <div class="stat-label">Kriteria Penilaian</div>
-        <div class="stat-value">{{ $kriteria->count() }}</div>
-        <div class="text-muted">Total bobot: {{ number_format($kriteria->sum('bobot'), 0, ',', '.') }} / 100</div>
-    </div>
-    <div class="stat-box">
-        <div class="stat-label">Skenario Sensitivitas</div>
-        <div class="stat-value">{{ $skenarioBobot->count() }}</div>
-        <div class="text-muted">SK1-SK3 dan S1-S3</div>
-    </div>
-    <div class="stat-box">
-        <div class="stat-label">Anggaran Ilustrasi</div>
-        <div class="stat-value" style="font-size: 1.25rem;">
-            Rp {{ number_format((float) ($sesi?->anggaran_ilustrasi ?? 0), 0, ',', '.') }}
-        </div>
-        <div class="text-muted">Gambaran kapasitas biaya</div>
-    </div>
+@if ($prioritasUtama)
+    <x-alert variant="success" title="Ringkasan Rekomendasi Saat Ini">
+        {{ $hasilTopsis['rekomendasi'] }}
+    </x-alert>
+@endif
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <x-card title="Daftar Alternatif Fitur" subtitle="Sumber: Sheet Alternatif dan Estimasi_Biaya_Waktu">
+        <x-slot:actions>
+            <x-badge variant="neutral">{{ count($alternatif) }} item</x-badge>
+        </x-slot:actions>
+
+        @if (empty($alternatif))
+            <x-empty-state
+                title="Belum ada alternatif fitur"
+                description="Tambahkan alternatif fitur baru untuk memulai perhitungan prioritas TOPSIS."
+            />
+        @else
+            <x-table caption="Daftar Alternatif Fitur">
+                <thead>
+                    <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
+                        <th class="px-3 py-2.5 font-bold w-16">Kode</th>
+                        <th class="px-3 py-2.5 font-bold">Alternatif Fitur</th>
+                        <th class="px-3 py-2.5 font-bold text-right">Biaya (C4)</th>
+                        <th class="px-3 py-2.5 font-bold text-right">Waktu (C5)</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    @foreach ($alternatif as $alt)
+                        <tr>
+                            <td class="px-3 py-2.5 font-bold text-slate-900">{{ $alt['kode'] }}</td>
+                            <td class="px-3 py-2.5">
+                                <div class="font-semibold text-slate-900">{{ $alt['nama'] }}</div>
+                                <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                    <span class="text-xs text-slate-600">{{ $alt['pengguna_utama'] }}</span>
+                                    @if ($alt['khusus_admin'])
+                                        <x-badge variant="cost">Khusus Admin (C3 = 1)</x-badge>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                                @if ($alt['estimasi_lengkap'])
+                                    {{ FormatIndonesia::rupiah($alt['biaya']) }}
+                                @else
+                                    <x-badge variant="warning">Belum Lengkap</x-badge>
+                                @endif
+                            </td>
+                            <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                                @if ($alt['estimasi_lengkap'])
+                                    {{ FormatIndonesia::bulat($alt['waktu']) }} mg
+                                @else
+                                    -
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </x-table>
+        @endif
+    </x-card>
+
+    <x-card title="Daftar Kriteria dan Bobot" subtitle="Sumber: Sheet Kriteria_Pedoman dan Input_Bobot">
+        <x-slot:actions>
+            <x-badge variant="primary">Total: {{ FormatIndonesia::bulat($totalBobot) }} poin</x-badge>
+        </x-slot:actions>
+
+        @if (empty($kriteria))
+            <x-empty-state
+                title="Belum ada kriteria penilaian"
+                description="Tambahkan kriteria benefit atau cost sebelum memberi bobot."
+            />
+        @else
+            <x-table caption="Daftar Kriteria dan Bobot">
+                <thead>
+                    <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
+                        <th class="px-3 py-2.5 font-bold w-14">Kode</th>
+                        <th class="px-3 py-2.5 font-bold">Kriteria</th>
+                        <th class="px-3 py-2.5 font-bold">Atribut</th>
+                        <th class="px-3 py-2.5 font-bold text-right">Bobot</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    @foreach ($kriteria as $krit)
+                        <tr>
+                            <td class="px-3 py-2.5 font-bold text-slate-900">{{ $krit['kode'] }}</td>
+                            <td class="px-3 py-2.5">
+                                <div class="font-semibold text-slate-900">{{ $krit['nama'] }}</div>
+                                <div class="text-xs text-slate-600">{{ $krit['satuan'] }}</div>
+                            </td>
+                            <td class="px-3 py-2.5">
+                                <x-badge :variant="$krit['atribut'] === 'benefit' ? 'benefit' : 'cost'">
+                                    {{ ucfirst($krit['atribut']) }}
+                                </x-badge>
+                            </td>
+                            <td class="px-3 py-2.5 text-right font-bold text-slate-900">
+                                {{ FormatIndonesia::bulat($krit['bobot']) }}
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </x-table>
+        @endif
+    </x-card>
 </div>
 
-<div class="grid-2">
-    <div class="card">
-        <div class="card-header">
-            <h2 class="card-title">Daftar Alternatif Fitur</h2>
-            <span class="text-muted">Sumber: Sheet Alternatif</span>
-        </div>
-        <table>
-            <thead>
-                <tr>
-                    <th style="width: 65px;">Kode</th>
-                    <th>Nama Alternatif Fitur</th>
-                    <th>Pengguna Utama</th>
-                    <th style="text-align: right;">Total Jam</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($alternatif as $alt)
-                    <tr>
-                        <td><strong>{{ $alt->kode }}</strong></td>
-                        <td>
-                            {{ $alt->nama }}
-                            @if ($alt->khusus_admin)
-                                <span class="badge badge-cost">Khusus Admin (C3 = 1)</span>
-                            @endif
-                        </td>
-                        <td>{{ $alt->pengguna_utama }}</td>
-                        <td style="text-align: right;">{{ number_format($alt->estimasiTugas->sum('jam'), 0, ',', '.') }} jam</td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="4" class="text-muted">Belum ada alternatif.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    <div class="card">
-        <div class="card-header">
-            <h2 class="card-title">Daftar Kriteria dan Bobot</h2>
-            <span class="text-muted">Total Bobot: {{ number_format($kriteria->sum('bobot'), 0, ',', '.') }} poin</span>
-        </div>
-        <table>
-            <thead>
-                <tr>
-                    <th style="width: 60px;">Kode</th>
-                    <th>Kriteria</th>
-                    <th>Atribut</th>
-                    <th>Bentuk Data</th>
-                    <th style="text-align: right;">Bobot</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($kriteria as $krit)
-                    <tr>
-                        <td><strong>{{ $krit->kode }}</strong></td>
-                        <td>{{ $krit->nama }}</td>
-                        <td>
-                            <span class="badge {{ $krit->atribut === 'benefit' ? 'badge-benefit' : 'badge-cost' }}">
-                                {{ ucfirst($krit->atribut) }}
-                            </span>
-                        </td>
-                        <td>{{ $krit->satuan }}</td>
-                        <td style="text-align: right;"><strong>{{ number_format($krit->bobot, 0, ',', '.') }}</strong></td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="5" class="text-muted">Belum ada kriteria.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
+<x-collapsible title="Lihat panduan rumus TOPSIS (7 Langkah)">
+    <ol class="list-decimal pl-5 space-y-2 text-slate-800">
+        <li><strong>Matriks Keputusan (X):</strong> gabungan skor C1, C2, C3, C6 serta nilai nyata biaya C4 dan waktu C5.</li>
+        <li><strong>Normalisasi Vektor (R):</strong> <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">r_ij = x_ij / sqrt(Sigma x_kj^2)</code> berlaku untuk Benefit dan Cost.</li>
+        <li><strong>Normalisasi Terbobot (Y):</strong> <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">y_ij = w_j * r_ij</code> dengan <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">w_j = bobot_j / 100</code>.</li>
+        <li><strong>Solusi Ideal (A+ dan A-):</strong> untuk Benefit, A+ = nilai maksimum dan A- = nilai minimum; untuk Cost berlaku sebaliknya.</li>
+        <li><strong>Jarak Euclidean (D+ dan D-):</strong> jarak setiap alternatif terhadap A+ dan A-.</li>
+        <li><strong>Nilai Preferensi (V):</strong> <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">V_i = D-_i / (D+_i + D-_i)</code> dalam rentang 0 sampai 1.</li>
+        <li><strong>Peringkat &amp; Urutan Unik:</strong> diurutkan menurun berdasarkan V; jika seri, dipecah menurut urutan alternatif.</li>
+    </ol>
+</x-collapsible>
 @endsection

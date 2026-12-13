@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\SesiKeputusan;
+use App\Services\DecisionSessionAssembler;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -60,25 +61,21 @@ class LoginController extends Controller
     /**
      * Tampilkan halaman dashboard ringkasan sesi keputusan aktif.
      */
-    public function dashboard(): View
+    public function dashboard(DecisionSessionAssembler $assembler): View
     {
         $sesi = SesiKeputusan::aktif();
+        $konteks = $assembler->bangunKonteksSesi($sesi);
 
-        $alternatif = collect();
-        $kriteria = collect();
-        $skenarioBobot = collect();
-
-        if ($sesi) {
-            $alternatif = $sesi->alternatif()->with('estimasiTugas')->get();
-            $kriteria = $sesi->kriteria()->get();
-            $skenarioBobot = $sesi->skenarioBobot()->get();
-        }
-
-        return view('dashboard', compact(
-            'sesi',
-            'alternatif',
-            'kriteria',
-            'skenarioBobot'
-        ));
+        return view('dashboard', [
+            'konteks' => $konteks,
+            'sesi' => $konteks['sesi'],
+            'alternatif' => $konteks['alternatif'],
+            'kriteria' => $konteks['kriteria'],
+            'skenarioBobot' => $konteks['skenario_bobot'],
+            'validasi' => $konteks['validasi'],
+            'prioritasUtama' => $konteks['prioritas_utama'],
+            'hasilTopsis' => $konteks['hasil_topsis'],
+            'steps' => $konteks['steps'],
+        ]);
     }
 }

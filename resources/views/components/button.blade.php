@@ -1,0 +1,77 @@
+@props([
+    'variant' => 'primary',
+    'size' => 'md',
+    'type' => 'button',
+    'href' => null,
+    'disabled' => false,
+    'loading' => false,
+    'loadingText' => 'Memproses...',
+    'fullWidth' => false,
+])
+
+@php
+    $isDisabled = $disabled || $loading;
+
+    $baseClasses = 'inline-flex items-center justify-center gap-2 rounded-lg border font-semibold transition duration-150 select-none min-h-[44px] min-w-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
+
+    $sizeClasses = match ($size) {
+        'sm' => 'px-3.5 py-2 text-sm',
+        default => 'px-4 py-2.5 text-sm',
+    };
+
+    $variantClasses = match ($variant) {
+        'secondary' => 'bg-slate-100 text-slate-900 border-slate-400 hover:bg-slate-200 hover:border-slate-500 active:bg-slate-300 active:scale-[0.99]',
+        'danger' => 'bg-red-700 text-white border-red-800 hover:bg-red-800 active:bg-red-900 active:scale-[0.99]',
+        'ghost' => 'bg-white text-blue-900 border-slate-300 hover:bg-slate-100 hover:border-slate-400 active:bg-slate-200 active:scale-[0.99]',
+        'nav-ghost' => 'bg-blue-800/80 text-white border-blue-300/60 hover:bg-blue-700 hover:border-white active:bg-blue-950 active:scale-[0.99]',
+        default => 'bg-blue-900 text-white border-blue-950 hover:bg-blue-700 active:bg-blue-800 active:scale-[0.99]',
+    };
+
+    $stateClasses = $isDisabled
+        ? 'opacity-55 cursor-not-allowed pointer-events-none'
+        : 'cursor-pointer';
+
+    $widthClasses = $fullWidth ? 'w-full' : '';
+
+    $classes = trim("{$baseClasses} {$sizeClasses} {$variantClasses} {$stateClasses} {$widthClasses}");
+@endphp
+
+@if ($href !== null && ! $isDisabled)
+    <a
+        href="{{ $href }}"
+        {{ $attributes->merge(['class' => $classes]) }}
+    >
+        <span data-button-label>{{ $slot }}</span>
+    </a>
+@elseif ($href !== null && $isDisabled)
+    <button
+        type="button"
+        disabled
+        aria-disabled="true"
+        {{ $attributes->merge(['class' => $classes]) }}
+    >
+        <span data-button-label>{{ $slot }}</span>
+    </button>
+@else
+    <button
+        type="{{ $type }}"
+        @if ($isDisabled) disabled aria-disabled="true" @endif
+        @if ($loading) data-loading="true" aria-busy="true" @endif
+        @if ($type === 'submit')
+            data-submit-button
+            data-loading-text="{{ $loadingText }}"
+        @endif
+        {{ $attributes->merge(['class' => $classes]) }}
+    >
+        <svg
+            class="ds-btn-spinner h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+        >
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+        <span data-button-label>{{ $loading ? $loadingText : $slot }}</span>
+    </button>
+@endif

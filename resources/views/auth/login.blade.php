@@ -3,58 +3,54 @@
 @section('title', 'Masuk')
 
 @section('content')
-<div style="max-width: 440px; margin: 3rem auto;">
-    <div class="card">
-        <div class="card-header" style="display: block;">
-            <h1 class="card-title" style="font-size: 1.25rem; color: var(--primary);">SPK Ira Stationery Gorontalo</h1>
-            <p class="text-muted" style="margin-top: 0.25rem;">
-                Sistem Pendukung Keputusan Prioritas Pengembangan Fitur Website (Metode TOPSIS)
-            </p>
-        </div>
-
-        <form action="{{ route('login.attempt') }}" method="POST">
+<div class="max-w-md mx-auto py-8 sm:py-12 space-y-4">
+    <x-card
+        title="SPK Ira Stationery Gorontalo"
+        subtitle="Sistem Pendukung Keputusan Prioritas Pengembangan Fitur Website (Metode TOPSIS)"
+    >
+        <form action="{{ route('login.attempt') }}" method="POST" class="space-y-4" data-loading-form>
             @csrf
 
-            <div class="form-group">
-                <label for="username" class="form-label">Username</label>
-                <input
-                    type="text"
-                    id="username"
-                    name="username"
-                    class="form-control"
-                    value="{{ old('username') }}"
-                    required
-                    autofocus
-                    placeholder="Masukkan username"
-                >
-            </div>
+            <x-input
+                name="username"
+                label="Username"
+                type="text"
+                placeholder="Masukkan username"
+                :required="true"
+                :autofocus="true"
+                autocomplete="username"
+            />
 
-            <div class="form-group">
-                <label for="password" class="form-label">Kata Sandi</label>
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    class="form-control"
-                    required
-                    placeholder="Masukkan kata sandi"
-                >
-            </div>
+            <x-input
+                name="password"
+                label="Kata Sandi"
+                type="password"
+                placeholder="Masukkan kata sandi"
+                :required="true"
+                autocomplete="current-password"
+            />
 
-            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
-                Masuk ke Sistem
-            </button>
+            <div class="pt-1">
+                <x-button
+                    type="submit"
+                    variant="primary"
+                    :fullWidth="true"
+                    loadingText="Memeriksa akun..."
+                >
+                    Masuk ke Sistem
+                </x-button>
+            </div>
         </form>
-    </div>
+    </x-card>
 
     @if (app()->environment('local'))
-        <div class="card" style="background-color: #f1f5f9;">
-            <p style="font-size: 0.825rem; font-weight: 600; margin-bottom: 0.25rem;">Petunjuk Lingkungan Lokal</p>
-            <p style="font-size: 0.8rem; color: var(--muted);">
-                Gunakan akun pengambil keputusan yang dikonfigurasi pada variabel <code>SEED_DIREKTUR_USERNAME</code>
-                dan <code>SEED_DIREKTUR_PASSWORD</code> di berkas <code>.env</code>.
-            </p>
-        </div>
+        <x-alert variant="info" title="Petunjuk Lingkungan Lokal">
+            Gunakan akun pengambil keputusan yang dikonfigurasi pada variabel
+            <code class="font-mono text-xs bg-blue-100 px-1.5 py-0.5 rounded">SEED_DIREKTUR_USERNAME</code>
+            dan
+            <code class="font-mono text-xs bg-blue-100 px-1.5 py-0.5 rounded">SEED_DIREKTUR_PASSWORD</code>
+            di berkas <code class="font-mono text-xs bg-blue-100 px-1.5 py-0.5 rounded">.env</code>.
+        </x-alert>
     @endif
 </div>
 @endsection
