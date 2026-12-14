@@ -205,7 +205,7 @@
                 </form>
             </x-collapsible>
 
-            {{-- 3. Uji OAT (36 Kombinasi) --}}
+            {{-- 3. Uji OAT --}}
             @if ($oat)
                 <div class="space-y-4 pt-2 border-t border-slate-200">
                     <h3 class="text-base font-bold text-slate-900">2. Uji Sensitivitas One-at-a-Time (OAT)</h3>
@@ -228,7 +228,7 @@
                         </div>
                     </div>
 
-                    <x-table caption="Hasil Uji OAT 36 Kombinasi Perubahan Bobot">
+                    <x-table caption="Hasil Uji OAT {{ $oat['ringkasan']['jumlah_uji'] }} Kombinasi Perubahan Bobot">
                         <thead>
                             <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
                                 <th class="px-3 py-2.5 font-bold whitespace-nowrap">Kriteria</th>

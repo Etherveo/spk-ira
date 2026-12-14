@@ -55,14 +55,28 @@
                 </x-alert>
             @endif
 
+            @php
+                $totalAlternatif = count($bandingSaw['perbandingan']);
+                $jumlahSama = collect($bandingSaw['perbandingan'])->where('selisih_peringkat', 0)->count();
+                $kodeBerbeda = collect($bandingSaw['perbandingan'])
+                    ->where('selisih_peringkat', '!=', 0)
+                    ->pluck('kode')
+                    ->values()
+                    ->all();
+            @endphp
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1">
                     <p class="text-xs font-bold uppercase tracking-wide text-slate-600">Konsistensi Peringkat</p>
                     <p class="text-xl font-bold text-blue-950">
-                        {{ $bandingSaw['jumlah_berbeda'] === 0 ? 'Seluruh peringkat identik' : $bandingSaw['jumlah_berbeda'] . ' alternatif berbeda peringkat' }}
+                        {{ $jumlahSama }} dari {{ $totalAlternatif }} alternatif peringkat sama
                     </p>
                     <p class="text-xs text-slate-600">
-                        Dari {{ count($bandingSaw['perbandingan']) }} alternatif yang dibandingkan pada bobot yang sama.
+                        @if (empty($kodeBerbeda))
+                            Seluruh peringkat SAW dan TOPSIS identik pada bobot yang sama.
+                        @else
+                            Berbeda peringkat pada: {{ implode(', ', $kodeBerbeda) }} ({{ count($kodeBerbeda) }} alternatif bertukar urutan).
+                        @endif
                     </p>
                 </div>
 

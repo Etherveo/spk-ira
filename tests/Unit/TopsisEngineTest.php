@@ -9,12 +9,12 @@ class TopsisEngineTest extends TestCase
 {
     private function loadFixture(): array
     {
-        $path = dirname(__DIR__) . '/Fixtures/workbook_v2_expected.json';
+        $path = dirname(__DIR__) . '/Fixtures/workbook_v3_expected.json';
 
         return json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
     }
 
-    public function test_hasil_topsis_sesuai_persis_dengan_workbook_v2(): void
+    public function test_hasil_topsis_sesuai_persis_dengan_workbook_v3(): void
     {
         $fixture = $this->loadFixture();
         $engine = new TopsisEngine();
@@ -85,9 +85,10 @@ class TopsisEngineTest extends TestCase
             $this->assertSame($exp['urutan_unik'][$kodeA], $hasil['urutan_unik'][$kodeA]);
         }
 
-        // Uji acuan wajib urutan A1, A2, A3, A5, A4 & biaya kumulatif
+        // Uji acuan urutan prioritas & biaya kumulatif sesuai fixture workbook
         $kodeUrutan = array_column($hasil['urutan_prioritas'], 'kode');
-        $this->assertSame(['A1', 'A2', 'A3', 'A5', 'A4'], $kodeUrutan);
+        $expectedUrutan = array_column($fixture['urutan_prioritas']['baris'], 'kode');
+        $this->assertSame($expectedUrutan, $kodeUrutan);
 
         foreach ($fixture['urutan_prioritas']['baris'] as $idx => $expRow) {
             $actualRow = $hasil['urutan_prioritas'][$idx];

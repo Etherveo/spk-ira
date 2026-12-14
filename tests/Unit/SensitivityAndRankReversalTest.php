@@ -11,7 +11,7 @@ class SensitivityAndRankReversalTest extends TestCase
 {
     private function loadFixture(): array
     {
-        $path = dirname(__DIR__) . '/Fixtures/workbook_v2_expected.json';
+        $path = dirname(__DIR__) . '/Fixtures/workbook_v3_expected.json';
 
         return json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
     }
@@ -75,8 +75,12 @@ class SensitivityAndRankReversalTest extends TestCase
 
             foreach ($alternatif as $a) {
                 $kodeA = $a['kode'];
-                $this->assertEqualsWithDelta($expSk['d_plus'][$kodeA], $act['d_plus'][$kodeA], 1e-9);
-                $this->assertEqualsWithDelta($expSk['d_minus'][$kodeA], $act['d_minus'][$kodeA], 1e-9);
+                if ($expSk['d_plus'] !== null) {
+                    $this->assertEqualsWithDelta($expSk['d_plus'][$kodeA], $act['d_plus'][$kodeA], 1e-9);
+                }
+                if ($expSk['d_minus'] !== null) {
+                    $this->assertEqualsWithDelta($expSk['d_minus'][$kodeA], $act['d_minus'][$kodeA], 1e-9);
+                }
                 $this->assertEqualsWithDelta($expSk['v'][$kodeA], $act['v'][$kodeA], 1e-9);
                 $this->assertSame($expSk['peringkat'][$kodeA], $act['peringkat'][$kodeA]);
 

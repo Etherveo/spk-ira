@@ -15,7 +15,7 @@ class DecisionSessionAssemblerTest extends TestCase
 
     private function loadFixture(): array
     {
-        $path = base_path('tests/Fixtures/workbook_v2_expected.json');
+        $path = base_path('tests/Fixtures/workbook_v3_expected.json');
 
         return json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
     }

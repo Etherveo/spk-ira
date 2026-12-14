@@ -26,7 +26,7 @@ class Tahap6AnalisisLanjutanTest extends TestCase
 
     private function loadFixture(): array
     {
-        $path = base_path('tests/Fixtures/workbook_v2_expected.json');
+        $path = base_path('tests/Fixtures/workbook_v3_expected.json');
 
         return json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
     }
@@ -61,8 +61,11 @@ class Tahap6AnalisisLanjutanTest extends TestCase
             }
         }
 
-        // Verifikasi ringkasan dan seluruh 36 baris OAT dari fixture
+        // Verifikasi ringkasan v3 (0 peringkat 1 berubah, 17 urutan berubah dari 36) dan seluruh 36 baris OAT
         $oatExp = $fixture['sensitivitas']['oat'];
+        $this->assertSame(0, $oatExp['ringkasan']['uji_peringkat_1_berubah']);
+        $this->assertSame(17, $oatExp['ringkasan']['uji_urutan_berubah']);
+        $this->assertSame(36, $oatExp['ringkasan']['jumlah_uji']);
         $resp->assertSee((string) $oatExp['ringkasan']['jumlah_uji']);
         $resp->assertSee((string) $oatExp['ringkasan']['uji_peringkat_1_berubah']);
         $resp->assertSee((string) $oatExp['ringkasan']['uji_urutan_berubah']);
@@ -123,10 +126,18 @@ class Tahap6AnalisisLanjutanTest extends TestCase
 
         $resp = $this->get('/analisis/rank-reversal');
         $resp->assertOk()
-            ->assertSee('perilaku matematis TOPSIS yang wajar, bukan bug');
+            ->assertSee('perilaku matematis TOPSIS yang wajar, bukan bug')
+            ->assertSee('4 dari 5 uji urutan relatif tetap')
+            ->assertSee('Berubah pada: Tanpa A1');
 
         $rrExp = $fixture['rank_reversal'];
         $this->assertCount(5, $rrExp['blok']);
+        $berubahList = collect($rrExp['ringkasan'])
+            ->where('status', 'Berubah')
+            ->pluck('alternatif_dihapus')
+            ->values()
+            ->all();
+        $this->assertSame(['A1'], $berubahList);
 
         foreach ($rrExp['ringkasan'] as $ring) {
             $resp->assertSee("Tanpa {$ring['alternatif_dihapus']}");
@@ -153,9 +164,17 @@ class Tahap6AnalisisLanjutanTest extends TestCase
         $fixture = $this->loadFixture();
 
         $resp = $this->get('/analisis/banding-saw');
-        $resp->assertOk();
+        $resp->assertOk()
+            ->assertSee('3 dari 5 alternatif peringkat sama')
+            ->assertSee('Berbeda peringkat pada: A2, A3 (2 alternatif bertukar urutan)');
 
         $sawExp = $fixture['banding_saw'];
+        $kodeBerbedaExp = collect($sawExp['perbandingan'])
+            ->where('selisih_peringkat', '!=', 0)
+            ->pluck('kode')
+            ->values()
+            ->all();
+        $this->assertSame(['A2', 'A3'], $kodeBerbedaExp);
         foreach ($sawExp['perbandingan'] as $row) {
             $resp->assertSee($row['kode']);
             $resp->assertSee(FormatIndonesia::desimal($row['v_saw'], 4));

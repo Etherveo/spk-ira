@@ -9,7 +9,7 @@ class CostTimeEstimatorTest extends TestCase
 {
     private function loadFixture(): array
     {
-        $path = dirname(__DIR__) . '/Fixtures/workbook_v2_expected.json';
+        $path = dirname(__DIR__) . '/Fixtures/workbook_v3_expected.json';
 
         return json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
     }

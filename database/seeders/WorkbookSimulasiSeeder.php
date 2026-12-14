@@ -13,7 +13,7 @@ use Illuminate\Database\Seeder;
 class WorkbookSimulasiSeeder extends Seeder
 {
     /**
-     * Isi data simulasi lengkap dari workbook Perhitungan_TOPSIS_Ira_Stationery_v2.xlsx.
+     * Isi data simulasi lengkap dari workbook Perhitungan TOPSIS_Ira_Stationery_v3.xlsx.
      * Catatan: seluruh data di seeder ini berlabel SIMULASI untuk pengujian sistem.
      */
     public function run(): void
@@ -21,7 +21,7 @@ class WorkbookSimulasiSeeder extends Seeder
         $sesi = SesiKeputusan::updateOrCreate(
             ['nama' => 'Prioritas Pengembangan Fitur Website Ira Stationery Gorontalo (SIMULASI)'],
             [
-                'deskripsi' => 'DATA SIMULASI untuk pengujian SPK metode TOPSIS (sumber: Perhitungan_TOPSIS_Ira_Stationery_v2.xlsx). Bukan hasil survei atau data nyata Ira Stationery.',
+                'deskripsi' => 'DATA SIMULASI untuk pengujian SPK metode TOPSIS (sumber: Perhitungan TOPSIS_Ira_Stationery_v3.xlsx). Bukan hasil survei atau data nyata Ira Stationery.',
                 'is_simulasi' => true,
                 'is_aktif' => true,
                 'tarif_per_jam' => 50000,
@@ -37,11 +37,11 @@ class WorkbookSimulasiSeeder extends Seeder
             [
                 'kode' => 'A1',
                 'nama' => 'Pengingat jadwal pengambilan',
-                'masalah_dasar' => 'Pembeli tidak diingatkan jadwal pengambilan; pesanan "Siap Diambil" otomatis batal 1 jam setelah jam ambil.',
+                'masalah_dasar' => 'Pembeli tidak diingatkan jadwal pengambilan; pesanan "Siap Diambil" otomatis batal 1 jam setelah jam ambil. Pembatalan lain harus lewat chat admin.',
                 'pengguna_utama' => 'Pelanggan website',
                 'khusus_admin' => false,
-                'catatan' => 'Asumsi: pengiriman memakai ulang mekanisme WhatsApp (OTP); cek di kode legacy.',
-                'biaya_non_sdm' => 0,
+                'catatan' => 'Pengingat lewat WhatsApp (aplikasi pihak ketiga): perlu layanan pengiriman dan biaya tambahan.',
+                'biaya_non_sdm' => 300000,
                 'urutan' => 1,
             ],
             [
@@ -126,7 +126,7 @@ class WorkbookSimulasiSeeder extends Seeder
                 'tipe_input' => 'skor',
                 'aturan_khusus' => null,
                 'satuan' => 'Skor 1-5',
-                'sumber_penilai' => 'Admin dan manajer toko, berdasarkan Data_Pendukung',
+                'sumber_penilai' => 'Admin dan manajer toko, dasar Data',
                 'bobot' => 25,
                 'alasan_bobot' => 'Bobot terbesar: toko kecil perlu menyelesaikan masalah yang sudah mengganggu lebih dulu.',
                 'pedoman_skor' => [
@@ -145,7 +145,7 @@ class WorkbookSimulasiSeeder extends Seeder
                 'tipe_input' => 'skor',
                 'aturan_khusus' => 'c3_admin_satu',
                 'satuan' => 'Skor 1-5',
-                'sumber_penilai' => 'Data_Pendukung (otomatis)',
+                'sumber_penilai' => 'Otomatis dari Data',
                 'bobot' => 15,
                 'alasan_bobot' => 'Pelanggan website masih sedikit dan fitur untuk admin tetap bernilai, sehingga bobot tidak dibuat besar.',
                 'pedoman_skor' => [
@@ -164,7 +164,7 @@ class WorkbookSimulasiSeeder extends Seeder
                 'tipe_input' => 'biaya_otomatis',
                 'aturan_khusus' => null,
                 'satuan' => 'Rupiah',
-                'sumber_penilai' => 'Pengembang: Estimasi_Biaya_Waktu',
+                'sumber_penilai' => 'Pengembang: Alternatif (Estimasi)',
                 'bobot' => 20,
                 'alasan_bobot' => 'Anggaran pengembangan terbatas dan ditanggung langsung pemilik.',
                 'pedoman_skor' => null,
@@ -177,7 +177,7 @@ class WorkbookSimulasiSeeder extends Seeder
                 'tipe_input' => 'waktu_otomatis',
                 'aturan_khusus' => null,
                 'satuan' => 'Minggu',
-                'sumber_penilai' => 'Pengembang: Estimasi_Biaya_Waktu',
+                'sumber_penilai' => 'Pengembang: Alternatif (Estimasi)',
                 'bobot' => 10,
                 'alasan_bobot' => 'Waktu penting, tetapi tidak ada tenggat peluncuran yang ketat.',
                 'pedoman_skor' => null,
@@ -194,10 +194,10 @@ class WorkbookSimulasiSeeder extends Seeder
                 'bobot' => 10,
                 'alasan_bobot' => 'Risiko gagal perlu dihindari, tetapi dapat diuji bertahap.',
                 'pedoman_skor' => [
-                    '1' => 'Fitur sederhana, tanpa perubahan struktur basis data.',
+                    '1' => 'Sederhana, tanpa perubahan struktur basis data.',
                     '2' => 'Perubahan kecil pada basis data; teknologi dikuasai tim.',
                     '3' => 'Ada tabel/logika baru; perlu pengujian cukup.',
-                    '4' => 'Logika kompleks atau bergantung data modul lain; pengujian ekstensif.',
+                    '4' => 'Logika kompleks, bergantung modul lain atau layanan pihak ketiga; pengujian ekstensif.',
                     '5' => 'Teknologi baru/belum dikuasai atau sangat rentan gagal.',
                 ],
                 'urutan' => 6,
@@ -221,7 +221,7 @@ class WorkbookSimulasiSeeder extends Seeder
             'A1' => [
                 ['Tabel log pengingat', 5],
                 ['Penjadwal pengiriman pengingat (H-1 dan 1 jam sebelum ambil)', 14],
-                ['Integrasi pengiriman WhatsApp (memakai ulang modul OTP)', 16],
+                ['Integrasi layanan WhatsApp pihak ketiga', 16],
                 ['Template pesan dan pengaturan waktu oleh admin', 9],
                 ['Pengujian dan perbaikan', 16],
             ],
@@ -272,31 +272,31 @@ class WorkbookSimulasiSeeder extends Seeder
             }
         }
 
-        // 4. Skor Penilaian (20 sel: A1-A5 x C1, C2, C3, C6) dari sheet Input_Skor
+        // 4. Skor Penilaian (20 sel: A1-A5 x C1, C2, C3, C6) dari sheet Alternatif
         $skorData = [
             ['A1', 'C1', 4, 'Manajer toko (simulasi)', 'Mengurangi pesanan hangus karena pembeli lupa jadwal ambil; admin tidak perlu menghubungi satu per satu.'],
-            ['A1', 'C2', 4, 'Admin dan manajer toko (simulasi)', 'Pesanan auto-batal 14 kali dalam 3 bulan (4.7 per bulan, 8.0% dari pesanan); kendala sering muncul.'],
-            ['A1', 'C3', 5, 'Data_Pendukung (otomatis)', 'Pelanggan yang menerima jadwal ambil = 95.8% dari 96 pelanggan (pedoman: >60% = skor 5).'],
-            ['A1', 'C6', 3, 'Pengembang (kelompok)', 'Perlu tabel log dan penjadwal baru; pengiriman WhatsApp diasumsikan memakai ulang modul OTP (perlu dicek di kode legacy).'],
+            ['A1', 'C2', 4, 'Admin dan manajer toko (simulasi)', 'Auto-batal 14 kali dalam 3 bulan (4.7 per bulan, 8.0% dari pesanan). Pembatalan lain harus lewat chat admin (9 kali), sehingga jadwal ambil sering lepas dari sistem.'],
+            ['A1', 'C3', 5, 'Data (otomatis)', 'Pelanggan yang menerima jadwal ambil = 93.8% dari 96 pelanggan (pedoman: >60% = skor 5).'],
+            ['A1', 'C6', 4, 'Pengembang (kelompok)', 'Pengingat dikirim lewat WhatsApp (aplikasi pihak ketiga, di luar sistem website), jadi bergantung layanan luar; perlu tabel log dan penjadwal baru.'],
 
             ['A2', 'C1', 4, 'Manajer toko (simulasi)', 'Mencegah booking melebihi stok dan menghemat pengecekan manual; manfaat jelas tetapi terbatas pada sisi admin.'],
             ['A2', 'C2', 3, 'Admin dan manajer toko (simulasi)', 'Kendala stok 9 kali dalam 3 bulan (3.0 per bulan): 6 pesanan dibatalkan karena stok habis, 3 kali stok menipis terlambat diketahui.'],
-            ['A2', 'C3', 1, 'Data_Pendukung (otomatis)', 'Hanya admin toko yang terdampak (pedoman: skor 1).'],
+            ['A2', 'C3', 1, 'Data (otomatis)', 'Hanya admin toko yang terdampak (pedoman: skor 1).'],
             ['A2', 'C6', 2, 'Pengembang (kelompok)', 'Perubahan kecil: satu kolom batas stok dan pengecekan terjadwal; tidak mengubah alur booking.'],
 
             ['A3', 'C1', 5, 'Manajer toko (simulasi)', 'Berdampak langsung pada nilai booking: pesanan rim/karton menyumbang 49% omzet pesanan selesai.'],
             ['A3', 'C2', 3, 'Admin dan manajer toko (simulasi)', 'Admin menerima 21 pertanyaan harga grosir dalam 3 bulan (7.0 per bulan); kebutuhan ada tetapi belum menghambat operasional.'],
-            ['A3', 'C3', 3, 'Data_Pendukung (otomatis)', 'Pelanggan yang pernah memesan rim/karton = 17.7% (pedoman: 10-30% = skor 3).'],
+            ['A3', 'C3', 3, 'Data (otomatis)', 'Pelanggan yang pernah memesan rim/karton = 18.8% (pedoman: 10-30% = skor 3).'],
             ['A3', 'C6', 4, 'Pengembang (kelompok)', 'Mengubah tampilan katalog dan perhitungan booking (alur inti); logika bertingkat perlu pengujian ekstensif.'],
 
             ['A4', 'C1', 3, 'Manajer toko (simulasi)', 'Membantu keputusan stok dan menghemat waktu rekap, tetapi tidak berdampak langsung pada pelanggan.'],
             ['A4', 'C2', 3, 'Admin dan manajer toko (simulasi)', 'Admin menghabiskan rata-rata 16 jam per bulan untuk rekap manual; rutin tetapi tidak mendesak.'],
-            ['A4', 'C3', 1, 'Data_Pendukung (otomatis)', 'Hanya admin toko yang terdampak (pedoman: skor 1).'],
+            ['A4', 'C3', 1, 'Data (otomatis)', 'Hanya admin toko yang terdampak (pedoman: skor 1).'],
             ['A4', 'C6', 3, 'Pengembang (kelompok)', 'Hanya membaca data booking, tidak mengubah alur; risiko pada akurasi angka dan kelengkapan status booking.'],
 
             ['A5', 'C1', 3, 'Manajer toko (simulasi)', 'Membantu pembeli menilai produk; dampak ke jumlah booking tidak langsung dan sulit diukur.'],
             ['A5', 'C2', 2, 'Admin dan manajer toko (simulasi)', 'Tidak ada kejadian masalah terukur; kebutuhan bersifat peningkatan pengalaman pembeli.'],
-            ['A5', 'C3', 4, 'Data_Pendukung (otomatis)', 'Pelanggan berulang (>=2 pesanan selesai) yang berpotensi menulis dan membaca ulasan = 34.4% (pedoman: 31-60% = skor 4).'],
+            ['A5', 'C3', 4, 'Data (otomatis)', 'Pelanggan berulang (>=2 pesanan selesai) yang berpotensi menulis dan membaca ulasan = 33.3% (pedoman: 31-60% = skor 4).'],
             ['A5', 'C6', 3, 'Pengembang (kelompok)', 'Tabel dan formulir baru serta moderasi; teknis sederhana, tetapi perlu pencegahan spam.'],
         ];
 
@@ -314,12 +314,12 @@ class WorkbookSimulasiSeeder extends Seeder
             );
         }
 
-        // 5. Skenario Bobot untuk Uji Sensitivitas (6 skenario) dari sheet Sensitivitas
+        // 5. Skenario Bobot untuk Uji Sensitivitas (6 skenario) dari sheet Uji
         $skenarioData = [
             [
                 'kode' => 'SK1',
                 'nama' => 'Sudut pandang manajer toko (responden lama R1)',
-                'deskripsi' => 'Skenario bobot simulasi manajer toko dari sheet Sensitivitas.',
+                'deskripsi' => 'Skenario bobot simulasi manajer toko dari sheet Uji.',
                 'is_bawaan' => true,
                 'bobot_map' => ['C1' => 25, 'C2' => 25, 'C3' => 20, 'C4' => 15, 'C5' => 5, 'C6' => 10],
                 'urutan' => 1,
@@ -327,7 +327,7 @@ class WorkbookSimulasiSeeder extends Seeder
             [
                 'kode' => 'SK2',
                 'nama' => 'Sudut pandang manajer operasional (R2)',
-                'deskripsi' => 'Skenario bobot simulasi manajer operasional dari sheet Sensitivitas.',
+                'deskripsi' => 'Skenario bobot simulasi manajer operasional dari sheet Uji.',
                 'is_bawaan' => true,
                 'bobot_map' => ['C1' => 20, 'C2' => 20, 'C3' => 15, 'C4' => 25, 'C5' => 15, 'C6' => 5],
                 'urutan' => 2,
@@ -335,7 +335,7 @@ class WorkbookSimulasiSeeder extends Seeder
             [
                 'kode' => 'SK3',
                 'nama' => 'Sudut pandang admin toko (R3)',
-                'deskripsi' => 'Skenario bobot simulasi admin toko dari sheet Sensitivitas.',
+                'deskripsi' => 'Skenario bobot simulasi admin toko dari sheet Uji.',
                 'is_bawaan' => true,
                 'bobot_map' => ['C1' => 15, 'C2' => 30, 'C3' => 10, 'C4' => 20, 'C5' => 10, 'C6' => 15],
                 'urutan' => 3,

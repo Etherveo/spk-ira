@@ -18,7 +18,7 @@ class WorkbookSeederParityTest extends TestCase
 
     private function loadFixture(): array
     {
-        $path = base_path('tests/Fixtures/workbook_v2_expected.json');
+        $path = base_path('tests/Fixtures/workbook_v3_expected.json');
 
         return json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
     }
@@ -53,7 +53,11 @@ class WorkbookSeederParityTest extends TestCase
         $this->assertSame($param['jam_kerja_per_bulan'], $sesi->jam_kerja_per_bulan);
         $this->assertEqualsWithDelta($fixture['urutan_prioritas']['anggaran_ilustrasi'], $sesi->anggaran_ilustrasi, 1e-9);
 
-        // 2. Alternatif (5 baris)
+        // 2. Alternatif (5 baris) + biaya_non_sdm sesuai ringkasan estimasi
+        $ringkasanByKode = [];
+        foreach ($fixture['estimasi']['ringkasan'] as $rEst) {
+            $ringkasanByKode[$rEst['kode']] = $rEst;
+        }
         $dbAlternatif = Alternatif::orderBy('urutan')->get()->keyBy('kode');
         $this->assertCount(count($fixture['alternatif']), $dbAlternatif);
         foreach ($fixture['alternatif'] as $expAlt) {
@@ -64,6 +68,7 @@ class WorkbookSeederParityTest extends TestCase
             $this->assertSame($expAlt['pengguna_utama'], $actual->pengguna_utama);
             $this->assertSame($expAlt['khusus_admin'], $actual->khusus_admin);
             $this->assertSame($this->normTeks($expAlt['catatan']), $this->normTeks($actual->catatan));
+            $this->assertEqualsWithDelta($ringkasanByKode[$expAlt['kode']]['biaya_non_sdm'], $actual->biaya_non_sdm, 1e-9);
             $this->assertSame($expAlt['urutan'], $actual->urutan);
         }
 

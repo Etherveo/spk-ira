@@ -18,7 +18,7 @@
 @if ($sesi && $sesi->is_simulasi)
     <x-alert variant="warning" title="DATA SIMULASI">
         Sesi keputusan aktif ini berisi data simulasi dari workbook
-        <code class="font-mono text-xs bg-yellow-100 px-1.5 py-0.5 rounded">Perhitungan_TOPSIS_Ira_Stationery_v2.xlsx</code>
+        <code class="font-mono text-xs bg-yellow-100 px-1.5 py-0.5 rounded">Perhitungan TOPSIS_Ira_Stationery_v3.xlsx</code>
         untuk pengujian sistem, bukan data survei nyata toko.
     </x-alert>
 @endif

@@ -55,6 +55,32 @@
                     :description="$rankReversal['pesan'] ?? 'Uji rank reversal membutuhkan minimal 3 alternatif.'"
                 />
             @else
+                @php
+                    $totalUjiRr = count($rankReversal['ringkasan']);
+                    $jumlahTetapRr = collect($rankReversal['ringkasan'])->where('status', 'Tetap')->count();
+                    $labelBerubahRr = collect($rankReversal['ringkasan'])
+                        ->where('status', '!=', 'Tetap')
+                        ->map(static fn (array $r): string => 'Tanpa ' . $r['alternatif_dihapus'])
+                        ->values()
+                        ->all();
+                @endphp
+
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="space-y-0.5">
+                        <p class="text-xs font-bold uppercase tracking-wide text-slate-600">Ringkasan Konsistensi Rank Reversal</p>
+                        <p class="text-lg font-bold text-blue-950">
+                            {{ $jumlahTetapRr }} dari {{ $totalUjiRr }} uji urutan relatif tetap
+                        </p>
+                    </div>
+                    <p class="text-xs font-medium text-slate-700">
+                        @if (empty($labelBerubahRr))
+                            Tidak ada urutan relatif yang berubah saat salah satu alternatif dihapus.
+                        @else
+                            Berubah pada: {{ implode(', ', $labelBerubahRr) }}
+                        @endif
+                    </p>
+                </div>
+
                 <div class="space-y-3">
                     <h3 class="text-base font-bold text-slate-900">Ringkasan Dampak Penghapusan Satu Alternatif</h3>
 

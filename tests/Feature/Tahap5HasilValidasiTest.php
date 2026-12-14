@@ -26,7 +26,7 @@ class Tahap5HasilValidasiTest extends TestCase
 
     private function loadFixture(): array
     {
-        $path = base_path('tests/Fixtures/workbook_v2_expected.json');
+        $path = base_path('tests/Fixtures/workbook_v3_expected.json');
 
         return json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
     }
@@ -60,9 +60,11 @@ class Tahap5HasilValidasiTest extends TestCase
         $resp->assertSeeInOrder($orderedAssertions);
 
         // Angka eksplisit acuan workbook dan rekomendasi
+        $jumlahMuatDasar = collect($expPrioritas['baris'])->where('muat_anggaran', true)->count();
+        $totalAlt = count($expPrioritas['baris']);
         $resp->assertSee('Rekomendasi: kembangkan lebih dulu A1');
         $resp->assertSee(FormatIndonesia::rupiah($expPrioritas['anggaran_ilustrasi']));
-        $resp->assertSee('3 dari 5 fitur pertama masuk anggaran kumulatif');
+        $resp->assertSee("{$jumlahMuatDasar} dari {$totalAlt} fitur pertama masuk anggaran kumulatif");
         $resp->assertSee('Cetak Laporan');
         $resp->assertSee('Ubah Anggaran');
 
@@ -78,6 +80,9 @@ class Tahap5HasilValidasiTest extends TestCase
     public function test_ubah_anggaran_ilustrasi_dari_halaman_hasil_memperbarui_status_muat_anggaran(): void
     {
         $this->loginDirektur();
+        $fixture = $this->loadFixture();
+        $baris = $fixture['urutan_prioritas']['baris'];
+        $totalAlt = count($baris);
 
         // Nilai <= 0 dan non-angka ditolak
         $this->put('/hasil/anggaran', ['anggaran_ilustrasi' => 0])
@@ -85,26 +90,28 @@ class Tahap5HasilValidasiTest extends TestCase
         $this->put('/hasil/anggaran', ['anggaran_ilustrasi' => 'bukan-angka'])
             ->assertSessionHasErrors('anggaran_ilustrasi');
 
-        // Ubah ke Rp 10.000.000 -> hanya A1 (Rp 3.000.000) dan A2 (Rp 6.500.000) yang muat (2 dari 5)
-        $this->put('/hasil/anggaran', ['anggaran_ilustrasi' => 10000000])
+        // Ubah ke Rp 10.000.000 -> hitung jumlah fitur muat secara dinamis dari biaya kumulatif fixture
+        $anggaran10Jt = 10000000;
+        $jumlahMuat10Jt = collect($baris)->filter(fn (array $r): bool => $r['biaya_kumulatif'] <= $anggaran10Jt)->count();
+        $this->put('/hasil/anggaran', ['anggaran_ilustrasi' => $anggaran10Jt])
             ->assertRedirect('/hasil')
             ->assertSessionHas('status');
 
         $this->get('/hasil')
             ->assertOk()
             ->assertSee('Rp 10.000.000')
-            ->assertSee('2 dari 5 fitur pertama masuk anggaran kumulatif')
+            ->assertSee("{$jumlahMuat10Jt} dari {$totalAlt} fitur pertama masuk anggaran kumulatif")
             ->assertSee('Muat Anggaran')
             ->assertSee('Melebihi Anggaran');
 
-        // Ubah ke Rp 30.000.000 -> seluruh 5 fitur muat anggaran
+        // Ubah ke Rp 30.000.000 -> seluruh fitur muat anggaran
         $this->put('/hasil/anggaran', ['anggaran_ilustrasi' => 30000000])
             ->assertRedirect('/hasil');
 
         $this->get('/hasil')
             ->assertOk()
             ->assertSee('Rp 30.000.000')
-            ->assertSee('5 dari 5 fitur pertama masuk anggaran kumulatif')
+            ->assertSee("{$totalAlt} dari {$totalAlt} fitur pertama masuk anggaran kumulatif")
             ->assertDontSee('Melebihi Anggaran');
     }
 
@@ -166,6 +173,7 @@ class Tahap5HasilValidasiTest extends TestCase
         $respOk->assertOk()
             ->assertSee('SEMUA OK')
             ->assertSee('9 pemeriksaan aktif')
+            ->assertSee('dari 12 pemeriksaan pada sheet Validasi workbook v3')
             ->assertSee('Siap Dihitung')
             ->assertSee('Total bobot = 100, semua angka, tidak negatif')
             ->assertSee('Bobot ternormalisasi berjumlah 1')

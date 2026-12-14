@@ -492,7 +492,7 @@ class DecisionMatrixValidator
             'rute' => 'hasil.index',
         ];
 
-        // 9. Skenario sensitivitas total = 100 (baris 15 workbook; baris 13 & 14 butuh log Fase 2)
+        // 9. Skenario sensitivitas total = 100 (baris 17 / pemeriksaan #12 workbook v3; pemeriksaan #9-#11 butuh log sheet Data Fase 2)
         $skenarioValid = true;
         foreach ($skenarioList as $sk) {
             $map = $sk['bobot_map'] ?? [];

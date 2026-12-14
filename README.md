@@ -2,7 +2,7 @@
 
 Aplikasi web **Sistem Pendukung Keputusan (SPK)** berbasis **Laravel 13 + SQLite** menggunakan metode **TOPSIS** (*Technique for Order of Preference by Similarity to Ideal Solution*) untuk menentukan prioritas pengembangan fitur website **Toko Online Ira Stationery Gorontalo**.
 
-Seluruh logika perhitungan, aturan validasi, dan data awal mengikuti workbook acuan `Perhitungan_TOPSIS_Ira_Stationery_v2.xlsx`. Data bawaan hasil seeder diberi tanda **DATA SIMULASI** dan ditujukan untuk pengujian sistem sebelum diisi data nyata toko.
+Seluruh logika perhitungan, aturan validasi, dan data awal mengikuti workbook acuan `Perhitungan TOPSIS_Ira_Stationery_v3.xlsx` (8 sheet). Data bawaan hasil seeder diberi tanda **DATA SIMULASI** dan ditujukan untuk pengujian sistem sebelum diisi data nyata toko.
 
 ---
 
@@ -76,33 +76,23 @@ Pastikan **PHP (>= 8.3)** dengan ekstensi `pdo_sqlite`/`sqlite3`, **Composer**, 
 3. **Langkah 2 - Kriteria & Bobot (`/kriteria-bobot`):** Ubah bobot kriteria (`total = 100`, live counter, bobot `0` diizinkan dengan catatan `PERHATIAN`), serta edit nama, sumber penilai, alasan bobot, dan pedoman skor 1 sampai 5. *(Keputusan Fase 1: kode/atribut benefit-cost `C1`-`C6` tidak ditambah/hapus dari UI agar aturan `C3`, `C4`, `C5`, dan skenario bawaan tetap utuh.)*
 4. **Langkah 3 - Input Skor (`/skor`):** Pengisian skor bulat 1 sampai 5 untuk kriteria `C1`, `C2`, `C3`, `C6` lengkap dengan pedoman skor, sumber penilai, dan alasan.
 5. **Langkah 4 - Estimasi Biaya & Waktu (`/estimasi`):** Pengaturan parameter global (`tarif_per_jam`, `kapasitas_tim_per_minggu`, `ump_referensi`, `jam_kerja_per_bulan`, `anggaran_ilustrasi`), referensi tarif UMP otomatis, `biaya_non_sdm`, dan CRUD rincian tugas kerja untuk menghitung `C4` (biaya) dan `C5 = ROUNDUP(total_jam / kapasitas)` (waktu minggu).
-6. **Langkah 5 - Hasil & Validasi (`/hasil`, `/validasi`):** Urutan prioritas TOPSIS lengkap dengan nilai preferensi `V`, bar proporsional, simulasi biaya kumulatif vs anggaran ilustrasi (dapat diubah langsung via `PUT /hasil/anggaran`), panel `Lihat langkah perhitungan` (7 tahap), mode cetak `@media print`, serta checklist 9 pemeriksaan aktif di `/validasi` (dari total 11 pemeriksaan workbook, 2 pemeriksaan log ditunda ke Fase 2).
+6. **Langkah 5 - Hasil & Validasi (`/hasil`, `/validasi`):** Urutan prioritas TOPSIS lengkap dengan nilai preferensi `V`, bar proporsional, simulasi biaya kumulatif vs anggaran ilustrasi (dapat diubah langsung via `PUT /hasil/anggaran`), panel `Lihat langkah perhitungan` (7 tahap), mode cetak `@media print`, serta checklist 9 pemeriksaan aktif di `/validasi` (dari total 12 pemeriksaan workbook v3: #1-#8 aktif, #9-#11 berbasis log ditunda ke Fase 2, dan #12 total bobot skenario aktif pada nomor 9).
 7. **Langkah 6 - Analisis Lanjutan (`/analisis/sensitivitas`, `/analisis/rank-reversal`, `/analisis/banding-saw`):** Perbandingan 7 skenario bobot + tambah/hapus skenario kustom *(keputusan Fase 1: tanpa fitur edit skenario kustom)* + 36 uji OAT, uji rank reversal penghapusan alternatif (normalisasi & ideal dihitung ulang tiap penghapusan), serta pembandingan metode SAW vs TOPSIS.
 
 ---
 
-## Pemetaan 18 Sheet Workbook ke Fitur Aplikasi (Penutup Fase 1)
+## Pemetaan 8 Sheet Workbook v3 ke Fitur Aplikasi (Fase 1)
 
-| No | Nama Sheet Workbook | Halaman / Fitur Aplikasi | Status |
+| No | Nama Sheet Workbook v3 | Halaman / Fitur Aplikasi | Status |
 |---|---|---|---|
-| 1 | `Petunjuk` | Alur 6 langkah (`Stepper`, navigasi berurutan, dan `Dashboard`) | Selesai |
-| 2 | `Alternatif` | Kelola Alternatif (`/alternatif`, `/alternatif/tambah`, `/alternatif/{id}/edit`) | Selesai |
-| 3 | `Kriteria_Pedoman` | Daftar kriteria & edit pedoman skor 1 sampai 5 (`/kriteria-bobot`, `/kriteria-bobot/{id}/edit`) | Selesai |
-| 4 | `Log_Pesanan` | Data dummy log transaksi pesanan pendukung skor otomatis | Ditunda ke Fase 2 |
-| 5 | `Log_Pelanggan` | Data dummy log pelanggan website pendukung skor otomatis | Ditunda ke Fase 2 |
-| 6 | `Log_Kejadian` | Data dummy log kejadian operasional pendukung skor otomatis | Ditunda ke Fase 2 |
-| 7 | `Data_Pendukung` | Agregasi log menjadi dasar skor C2 dan C3 otomatis | Ditunda ke Fase 2 |
-| 8 | `Estimasi_Biaya_Waktu` | Kelola parameter tarif/kapasitas/UMP/anggaran & rincian tugas C4/C5 (`/estimasi`) | Selesai |
-| 9 | `Input_Bobot` | Pengaturan bobot kriteria dengan validasi total = 100 & live counter (`/kriteria-bobot`) | Selesai |
-| 10 | `Input_Skor` | Form input skor 1 sampai 5, penilai, alasan, dan aturan `C3` admin (`/skor`) | Selesai |
-| 11 | `Matriks_Keputusan` | `DecisionSessionAssembler` & Langkah 1 panel perhitungan pada `/hasil` | Selesai |
-| 12 | `TOPSIS_Hitung` | `TopsisEngine` & panel 7 langkah perhitungan pada `/hasil` | Selesai |
-| 13 | `Urutan_Prioritas` | Halaman `/hasil`, bar `V`, simulasi & ubah anggaran, cetak `@media print` | Selesai *(ekspor PDF/Excel: Ditunda ke Fase 3)* |
-| 14 | `Sensitivitas` | Skenario bobot bawaan/kustom dan 36 uji OAT (`/analisis/sensitivitas`) | Selesai |
-| 15 | `Rank_Reversal` | Ringkasan dan 5 blok hitung ulang penghapusan alternatif (`/analisis/rank-reversal`) | Selesai |
-| 16 | `Banding_SAW` | Pembandingan SAW vs TOPSIS & matriks normalisasi SAW (`/analisis/banding-saw`) | Selesai |
-| 17 | `Validasi` | Halaman `/validasi` & `DecisionMatrixValidator` (9 pemeriksaan aktif; 2 pemeriksaan log ditunda ke Fase 2) | Selesai |
-| 18 | `Data_Uji_Validasi` | Fixture JSON & pengujian otomatis (`ValidasiDataUjiTest`, `TopsisEngineTest`, dll.) | Selesai |
+| 1 | `Panduan` | Alur 6 langkah (`Stepper`, navigasi berurutan, dan `Dashboard`) | Selesai |
+| 2 | `Data` | Indikator operasional, 174 log pesanan dummy, log kejadian, dan agregasi skor `C2`/`C3` otomatis | Ditunda ke Fase 2 *(penanda `khusus_admin` A2 & A4 sudah aktif)* |
+| 3 | `Kriteria` | Daftar 6 kriteria, pedoman skor 1 sampai 5, dan pengaturan bobot total = 100 (`/kriteria-bobot`, `/kriteria-bobot/{id}/edit`) | Selesai |
+| 4 | `Alternatif` | Kelola 5 alternatif (`/alternatif`), skor 1 sampai 5 + alasan (`/skor`), serta estimasi tugas/biaya/waktu `C4`/`C5` (`/estimasi`) | Selesai |
+| 5 | `TOPSIS` | `TopsisEngine`, `DecisionSessionAssembler`, dan panel 7 langkah perhitungan pada `/hasil` | Selesai |
+| 6 | `Hasil` | Urutan prioritas `/hasil`, bar `V`, simulasi & ubah anggaran, dan mode cetak `@media print` | Selesai *(ekspor PDF/Excel: Ditunda ke Fase 3)* |
+| 7 | `Uji` | Skenario bobot, 36 uji OAT (`/analisis/sensitivitas`), pembanding SAW (`/analisis/banding-saw`), dan rank reversal (`/analisis/rank-reversal`) | Selesai |
+| 8 | `Validasi` | Halaman `/validasi` & `DecisionMatrixValidator` (9 aktif: #1-#8 dan #12 menjadi #9; 3 pemeriksaan log #9-#11 ditunda ke Fase 2) serta 24 data uji (`ValidasiDataUjiTest`, `TopsisEngineTest`, dll.) | Selesai *(kecuali #9-#11 berbasis log Fase 2)* |
 
 ---
 

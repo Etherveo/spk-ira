@@ -26,6 +26,13 @@ class Tahap4InputCrudTest extends TestCase
         return $user;
     }
 
+    private function loadFixture(): array
+    {
+        $path = base_path('tests/Fixtures/workbook_v3_expected.json');
+
+        return json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+    }
+
     public function test_semua_rute_tahap_4_memerlukan_autentikasi(): void
     {
         $this->seed(DatabaseSeeder::class);
@@ -222,6 +229,11 @@ class Tahap4InputCrudTest extends TestCase
     public function test_estimasi_parameter_dan_crud_tugas_memperbarui_c4_c5_serta_membuka_topsis(): void
     {
         $this->loginDirektur();
+        $fixture = $this->loadFixture();
+        $a1Fixture = collect($fixture['estimasi']['ringkasan'])->firstWhere('kode', 'A1');
+        $jamA1Awal = (float) $a1Fixture['total_jam'];
+        $nonSdmA1Awal = (float) $a1Fixture['biaya_non_sdm'];
+
         $sesi = SesiKeputusan::aktif();
         $a1 = $sesi->alternatif()->where('kode', 'A1')->firstOrFail();
 
@@ -235,18 +247,19 @@ class Tahap4InputCrudTest extends TestCase
         ])->assertSessionHasErrors('tarif_per_jam');
 
         // Update parameter valid -> tarif 60000, kapasitas 30
+        $tarifBaru = 60000.0;
+        $kapasitasBaru = 30.0;
         $this->put('/estimasi/parameter', [
-            'tarif_per_jam' => 60000,
-            'kapasitas_tim_per_minggu' => 30,
+            'tarif_per_jam' => $tarifBaru,
+            'kapasitas_tim_per_minggu' => $kapasitasBaru,
             'ump_referensi' => 3405144,
             'jam_kerja_per_bulan' => 173,
             'anggaran_ilustrasi' => 20000000,
         ])->assertRedirect('/estimasi')->assertSessionHas('status');
 
-        // A1 punya 60 jam -> C4 = 60 * 60000 = 3.600.000, C5 = ROUNDUP(60 / 30) = 2 minggu
         $konteks = app(DecisionSessionAssembler::class)->bangunKonteksSesi($sesi->fresh());
-        $this->assertEquals(3600000.0, $konteks['ringkasan_estimasi']['A1']['total_biaya']);
-        $this->assertEquals(2, $konteks['ringkasan_estimasi']['A1']['waktu_minggu']);
+        $this->assertEquals($nonSdmA1Awal + ($jamA1Awal * $tarifBaru), $konteks['ringkasan_estimasi']['A1']['total_biaya']);
+        $this->assertEquals((int) ceil($jamA1Awal / $kapasitasBaru), $konteks['ringkasan_estimasi']['A1']['waktu_minggu']);
 
         // Tugas jam = 0 ditolak
         $this->post("/estimasi/alternatif/{$a1->id}/tugas", [
@@ -254,10 +267,11 @@ class Tahap4InputCrudTest extends TestCase
             'jam' => 0,
         ])->assertSessionHasErrors('jam');
 
-        // Tambah 1 tugas baru 10 jam ke A1 -> total jam 70 -> C4 = 4.200.000, C5 = ROUNDUP(70 / 30) = 3 minggu
+        // Tambah 1 tugas baru 10 jam ke A1
+        $tambahanJam = 10.0;
         $this->post("/estimasi/alternatif/{$a1->id}/tugas", [
             'nama_tugas' => 'Optimasi antrean WA',
-            'jam' => 10,
+            'jam' => $tambahanJam,
         ])->assertRedirect('/estimasi?alternatif=A1');
 
         $tugasBaru = EstimasiTugas::where('alternatif_id', $a1->id)
@@ -265,11 +279,11 @@ class Tahap4InputCrudTest extends TestCase
             ->firstOrFail();
 
         $konteks2 = app(DecisionSessionAssembler::class)->bangunKonteksSesi($sesi->fresh());
-        $this->assertEquals(70.0, $konteks2['ringkasan_estimasi']['A1']['total_jam']);
-        $this->assertEquals(4200000.0, $konteks2['ringkasan_estimasi']['A1']['total_biaya']);
-        $this->assertEquals(3, $konteks2['ringkasan_estimasi']['A1']['waktu_minggu']);
+        $this->assertEquals($jamA1Awal + $tambahanJam, $konteks2['ringkasan_estimasi']['A1']['total_jam']);
+        $this->assertEquals($nonSdmA1Awal + (($jamA1Awal + $tambahanJam) * $tarifBaru), $konteks2['ringkasan_estimasi']['A1']['total_biaya']);
+        $this->assertEquals((int) ceil(($jamA1Awal + $tambahanJam) / $kapasitasBaru), $konteks2['ringkasan_estimasi']['A1']['waktu_minggu']);
 
-        // Update tugas baru dari 10 menjadi 20 jam -> total jam 80
+        // Update tugas baru dari 10 menjadi 20 jam
         $this->put("/estimasi/tugas/{$tugasBaru->id}", [
             'nama_tugas' => 'Optimasi antrean WA + log',
             'jam' => 20,
@@ -277,17 +291,18 @@ class Tahap4InputCrudTest extends TestCase
 
         $this->assertEquals(20.0, $tugasBaru->fresh()->jam);
 
-        // Hapus tugas baru -> kembali ke 60 jam
+        // Hapus tugas baru -> kembali ke jam awal dari fixture
         $this->delete("/estimasi/tugas/{$tugasBaru->id}")
             ->assertRedirect('/estimasi?alternatif=A1');
         $this->assertNull(EstimasiTugas::find($tugasBaru->id));
 
-        // Update biaya non-SDM A1
+        // Update biaya non-SDM A1 (+100.000 dari nilai awal fixture)
+        $nonSdmBaru = $nonSdmA1Awal + 100000.0;
         $this->put("/estimasi/alternatif/{$a1->id}/non-sdm", [
-            'biaya_non_sdm' => 400000,
+            'biaya_non_sdm' => $nonSdmBaru,
         ])->assertRedirect('/estimasi?alternatif=A1');
         $konteks3 = app(DecisionSessionAssembler::class)->bangunKonteksSesi($sesi->fresh());
-        $this->assertEquals(4000000.0, $konteks3['ringkasan_estimasi']['A1']['total_biaya']);
+        $this->assertEquals($nonSdmBaru + ($jamA1Awal * $tarifBaru), $konteks3['ringkasan_estimasi']['A1']['total_biaya']);
 
         // Tambah A6 tanpa tugas (blokir TOPSIS), lalu lengkapi skor dan tugas A6 -> membuka kembali TOPSIS
         $this->post('/alternatif', [
