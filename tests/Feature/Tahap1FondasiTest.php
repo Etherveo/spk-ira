@@ -28,9 +28,10 @@ class Tahap1FondasiTest extends TestCase
         $user = User::firstOrFail();
         $this->assertSame(config('spk.seed.username'), $user->username);
 
-        // 1 sesi keputusan aktif berlabel simulasi
-        $sesi = SesiKeputusan::aktif();
+        // 1 sesi keputusan aktif berlabel simulasi milik direktur
+        $sesi = SesiKeputusan::aktifUntuk($user);
         $this->assertNotNull($sesi);
+        $this->assertSame($user->id, $sesi->user_id);
         $this->assertTrue($sesi->is_simulasi);
         $this->assertEquals(50000.0, $sesi->tarif_per_jam);
         $this->assertEquals(45.0, $sesi->kapasitas_tim_per_minggu);

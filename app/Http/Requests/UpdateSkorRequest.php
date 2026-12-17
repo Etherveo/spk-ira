@@ -45,7 +45,8 @@ class UpdateSkorRequest extends FormRequest
         $validator->after(function (Validator $v): void {
             /** @var Kriteria|null $kriteria */
             $kriteria = $this->route('kriteria');
-            $sesi = SesiKeputusan::aktif();
+            $user = $this->user();
+            $sesi = $user ? SesiKeputusan::aktifUntuk($user, SesiKeputusan::MODE_STUDI_KASUS) : null;
 
             if (! $sesi || ! ($kriteria instanceof Kriteria) || $kriteria->sesi_keputusan_id !== $sesi->id) {
                 $v->errors()->add('skor', 'Kriteria penilaian pada sesi aktif tidak ditemukan.');

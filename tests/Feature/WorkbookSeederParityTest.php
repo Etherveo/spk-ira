@@ -8,8 +8,11 @@ use App\Models\Kriteria;
 use App\Models\NilaiSkor;
 use App\Models\SesiKeputusan;
 use App\Models\SkenarioBobot;
+use App\Models\User;
+use App\Services\ProvisionSimulasiSession;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class WorkbookSeederParityTest extends TestCase
@@ -36,13 +39,31 @@ class WorkbookSeederParityTest extends TestCase
         return str_replace(["\u{2013}", "\u{2014}", "\u{2265}"], ['-', '-', '>='], trim($text));
     }
 
-    public function test_isi_database_hasil_seeder_sama_baris_per_baris_dengan_workbook(): void
+    public function test_isi_database_hasil_seeder_dan_salinan_pengguna_baru_sama_baris_per_baris_dengan_workbook(): void
     {
         $fixture = $this->loadFixture();
         $this->seed(DatabaseSeeder::class);
 
-        $sesi = SesiKeputusan::aktif();
-        $this->assertNotNull($sesi);
+        $direktur = User::where('username', config('spk.seed.username'))->firstOrFail();
+        $sesiDirektur = SesiKeputusan::aktifUntuk($direktur);
+        $this->assertNotNull($sesiDirektur);
+        $this->assertSesiMatchesFixture($sesiDirektur, $fixture);
+
+        // Uji juga salinan sesi simulasi untuk pengguna baru melalui ProvisionSimulasiSession
+        $penggunaBaru = User::create([
+            'nama' => 'Pengguna Uji',
+            'username' => 'pengguna_uji',
+            'password' => Hash::make('Rahasia123'),
+            'jabatan' => 'Pengguna',
+        ]);
+        $sesiPengguna = app(ProvisionSimulasiSession::class)->buatUntukUser($penggunaBaru);
+        $this->assertNotSame($sesiDirektur->id, $sesiPengguna->id);
+        $this->assertSame($penggunaBaru->id, $sesiPengguna->user_id);
+        $this->assertSesiMatchesFixture($sesiPengguna, $fixture);
+    }
+
+    private function assertSesiMatchesFixture(SesiKeputusan $sesi, array $fixture): void
+    {
         $this->assertTrue($sesi->is_simulasi);
 
         // 1. Parameter Estimasi & Anggaran Ilustrasi
@@ -58,7 +79,7 @@ class WorkbookSeederParityTest extends TestCase
         foreach ($fixture['estimasi']['ringkasan'] as $rEst) {
             $ringkasanByKode[$rEst['kode']] = $rEst;
         }
-        $dbAlternatif = Alternatif::orderBy('urutan')->get()->keyBy('kode');
+        $dbAlternatif = $sesi->alternatif()->get()->keyBy('kode');
         $this->assertCount(count($fixture['alternatif']), $dbAlternatif);
         foreach ($fixture['alternatif'] as $expAlt) {
             $actual = $dbAlternatif->get($expAlt['kode']);
@@ -73,7 +94,7 @@ class WorkbookSeederParityTest extends TestCase
         }
 
         // 3. Kriteria, Bobot, dan Pedoman Skor (6 baris)
-        $dbKriteria = Kriteria::orderBy('urutan')->get()->keyBy('kode');
+        $dbKriteria = $sesi->kriteria()->get()->keyBy('kode');
         $this->assertCount(count($fixture['kriteria']), $dbKriteria);
         foreach ($fixture['kriteria'] as $expKrit) {
             $actual = $dbKriteria->get($expKrit['kode']);
@@ -99,9 +120,9 @@ class WorkbookSeederParityTest extends TestCase
             }
         }
 
-        // 4. Rincian Tugas Estimasi (28 baris)
-        $dbTugas = EstimasiTugas::with('alternatif')->get();
-        $this->assertCount(count($fixture['estimasi']['tugas']), $dbTugas);
+        // 4. Rincian Tugas Estimasi (28 baris per sesi)
+        $dbTugasTotal = EstimasiTugas::whereIn('alternatif_id', $dbAlternatif->pluck('id'))->count();
+        $this->assertSame(count($fixture['estimasi']['tugas']), $dbTugasTotal);
         foreach ($fixture['estimasi']['tugas'] as $expTugas) {
             $alt = $dbAlternatif->get($expTugas['kode_alternatif']);
             $actualTugas = EstimasiTugas::where('alternatif_id', $alt->id)
@@ -112,8 +133,9 @@ class WorkbookSeederParityTest extends TestCase
             $this->assertEqualsWithDelta($expTugas['jam'], $actualTugas->jam, 1e-9);
         }
 
-        // 5. Skor Penilaian + Teks Penilai + Alasan (20 baris)
-        $this->assertCount(count($fixture['input_skor']), NilaiSkor::all());
+        // 5. Skor Penilaian + Teks Penilai + Alasan (20 baris per sesi)
+        $dbSkorTotal = NilaiSkor::whereIn('alternatif_id', $dbAlternatif->pluck('id'))->count();
+        $this->assertSame(count($fixture['input_skor']), $dbSkorTotal);
         foreach ($fixture['input_skor'] as $expSkor) {
             $alt = $dbAlternatif->get($expSkor['kode_alternatif']);
             $krit = $dbKriteria->get($expSkor['kode_kriteria']);
@@ -126,12 +148,12 @@ class WorkbookSeederParityTest extends TestCase
             $this->assertSame($this->normTeks($expSkor['alasan']), $this->normTeks($actualSkor->alasan));
         }
 
-        // 6. Skenario Bobot Sensitivitas (6 baris SK1-SK3, S1-S3; indeks 0 di fixture adalah Dasar)
+        // 6. Skenario Bobot Sensitivitas (6 baris per sesi)
         $expSkenario = array_values(array_filter(
             $fixture['sensitivitas']['skenario'],
             static fn (array $sk): bool => $sk['kode'] !== 'Dasar'
         ));
-        $dbSkenario = SkenarioBobot::orderBy('urutan')->get()->keyBy('kode');
+        $dbSkenario = $sesi->skenarioBobot()->get()->keyBy('kode');
         $this->assertCount(count($expSkenario), $dbSkenario);
         foreach ($expSkenario as $expSk) {
             $actualSk = $dbSkenario->get($expSk['kode']);

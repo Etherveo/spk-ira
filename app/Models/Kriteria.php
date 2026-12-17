@@ -18,6 +18,7 @@ class Kriteria extends Model
         'tipe_input',
         'aturan_khusus',
         'satuan',
+        'keterangan',
         'sumber_penilai',
         'bobot',
         'alasan_bobot',

@@ -87,9 +87,10 @@ class LoginController extends Controller
     /**
      * Tampilkan halaman dashboard ringkasan sesi keputusan aktif.
      */
-    public function dashboard(DecisionSessionAssembler $assembler): View
+    public function dashboard(Request $request, DecisionSessionAssembler $assembler): View
     {
-        $sesi = SesiKeputusan::aktif();
+        $user = $request->user();
+        $sesi = $user ? SesiKeputusan::aktifUntuk($user, SesiKeputusan::MODE_STUDI_KASUS) : null;
         $konteks = $assembler->bangunKonteksSesi($sesi);
 
         return view('dashboard', [

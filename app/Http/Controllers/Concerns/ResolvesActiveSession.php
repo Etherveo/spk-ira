@@ -3,13 +3,17 @@
 namespace App\Http\Controllers\Concerns;
 
 use App\Models\SesiKeputusan;
+use Illuminate\Support\Facades\Auth;
 
 trait ResolvesActiveSession
 {
     protected function sesiAktif(): SesiKeputusan
     {
-        $sesi = SesiKeputusan::aktif();
-        abort_if($sesi === null, 404, 'Sesi keputusan aktif belum tersedia.');
+        $user = Auth::user();
+        abort_if($user === null, 403);
+
+        $sesi = SesiKeputusan::aktifUntuk($user, SesiKeputusan::MODE_STUDI_KASUS);
+        abort_if($sesi === null, 404, 'Sesi keputusan studi kasus belum dimuat untuk akun ini.');
 
         return $sesi;
     }

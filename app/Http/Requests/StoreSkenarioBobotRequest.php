@@ -29,7 +29,8 @@ class StoreSkenarioBobotRequest extends FormRequest
      */
     public function rules(): array
     {
-        $sesi = SesiKeputusan::aktif();
+        $user = $this->user();
+        $sesi = $user ? SesiKeputusan::aktifUntuk($user, SesiKeputusan::MODE_STUDI_KASUS) : null;
         $sesiId = $sesi?->id ?? 0;
 
         return [
@@ -67,7 +68,8 @@ class StoreSkenarioBobotRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $v): void {
-            $sesi = SesiKeputusan::aktif();
+            $user = $this->user();
+            $sesi = $user ? SesiKeputusan::aktifUntuk($user, SesiKeputusan::MODE_STUDI_KASUS) : null;
             if (! $sesi) {
                 $v->errors()->add('bobot', 'Sesi keputusan aktif tidak ditemukan.');
 

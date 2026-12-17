@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -17,6 +18,7 @@ class User extends Authenticatable
         'username',
         'password',
         'jabatan',
+        'welcome_seen_at',
     ];
 
     protected $hidden = [
@@ -28,6 +30,12 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'welcome_seen_at' => 'datetime',
         ];
+    }
+
+    public function sesiKeputusan(): HasMany
+    {
+        return $this->hasMany(SesiKeputusan::class, 'user_id')->orderBy('id');
     }
 }

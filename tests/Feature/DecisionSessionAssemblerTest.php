@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Alternatif;
 use App\Models\SesiKeputusan;
+use App\Models\User;
 use App\Services\DecisionSessionAssembler;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,8 +25,9 @@ class DecisionSessionAssemblerTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
         $fixture = $this->loadFixture();
+        $user = User::firstOrFail();
 
-        $sesi = SesiKeputusan::aktif();
+        $sesi = SesiKeputusan::aktifUntuk($user);
         $this->assertNotNull($sesi);
 
         $konteks = app(DecisionSessionAssembler::class)->bangunKonteksSesi($sesi);
@@ -49,7 +51,8 @@ class DecisionSessionAssemblerTest extends TestCase
     public function test_alternatif_baru_tanpa_tugas_membuat_status_belum_lengkap_dan_memblokir_hasil(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $sesi = SesiKeputusan::aktif();
+        $user = User::firstOrFail();
+        $sesi = SesiKeputusan::aktifUntuk($user);
 
         // Tambah alternatif A6 tanpa rincian tugas (sesuai penyesuaian Q3)
         Alternatif::create([

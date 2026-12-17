@@ -65,8 +65,8 @@ class Tahap4InputCrudTest extends TestCase
 
     public function test_crud_alternatif_dan_sinkron_c3_admin_serta_blokir_topsis_bila_belum_lengkap(): void
     {
-        $this->loginDirektur();
-        $sesi = SesiKeputusan::aktif();
+        $user = $this->loginDirektur();
+        $sesi = SesiKeputusan::aktifUntuk($user);
         $kriteriaC3 = $sesi->kriteria()->where('kode', 'C3')->firstOrFail();
 
         // Tambah alternatif A6 khusus_admin tanpa tugas
@@ -173,8 +173,8 @@ class Tahap4InputCrudTest extends TestCase
 
     public function test_update_skor_validasi_skala_1_sampai_5_dan_aturan_c3_admin(): void
     {
-        $this->loginDirektur();
-        $sesi = SesiKeputusan::aktif();
+        $user = $this->loginDirektur();
+        $sesi = SesiKeputusan::aktifUntuk($user);
         $c1 = $sesi->kriteria()->where('kode', 'C1')->firstOrFail();
         $c3 = $sesi->kriteria()->where('kode', 'C3')->firstOrFail();
         $alternatif = $sesi->alternatif()->get();
@@ -228,13 +228,13 @@ class Tahap4InputCrudTest extends TestCase
 
     public function test_estimasi_parameter_dan_crud_tugas_memperbarui_c4_c5_serta_membuka_topsis(): void
     {
-        $this->loginDirektur();
+        $user = $this->loginDirektur();
         $fixture = $this->loadFixture();
         $a1Fixture = collect($fixture['estimasi']['ringkasan'])->firstWhere('kode', 'A1');
         $jamA1Awal = (float) $a1Fixture['total_jam'];
         $nonSdmA1Awal = (float) $a1Fixture['biaya_non_sdm'];
 
-        $sesi = SesiKeputusan::aktif();
+        $sesi = SesiKeputusan::aktifUntuk($user);
         $a1 = $sesi->alternatif()->where('kode', 'A1')->firstOrFail();
 
         // Parameter tidak valid (tarif = 0) ditolak
@@ -342,8 +342,8 @@ class Tahap4InputCrudTest extends TestCase
 
     public function test_melepas_khusus_admin_mengembalikan_skor_c3_menjadi_belum_diisi_dan_memblokir_topsis(): void
     {
-        $this->loginDirektur();
-        $sesi = SesiKeputusan::aktif();
+        $user = $this->loginDirektur();
+        $sesi = SesiKeputusan::aktifUntuk($user);
         $a2 = $sesi->alternatif()->where('kode', 'A2')->firstOrFail();
         $c3 = $sesi->kriteria()->where('kode', 'C3')->firstOrFail();
 

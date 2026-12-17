@@ -117,8 +117,8 @@ class Tahap5HasilValidasiTest extends TestCase
 
     public function test_halaman_hasil_diblokir_bila_data_belum_lengkap_atau_khusus_admin_dilepas(): void
     {
-        $this->loginDirektur();
-        $sesi = SesiKeputusan::aktif();
+        $user = $this->loginDirektur();
+        $sesi = SesiKeputusan::aktifUntuk($user);
 
         // Lepas status khusus_admin pada A2 sehingga skor C3 A2 dikembalikan ke belum diisi
         $a2 = $sesi->alternatif()->where('kode', 'A2')->firstOrFail();

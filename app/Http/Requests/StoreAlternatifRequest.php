@@ -32,7 +32,8 @@ class StoreAlternatifRequest extends FormRequest
      */
     public function rules(): array
     {
-        $sesi = SesiKeputusan::aktif();
+        $user = $this->user();
+        $sesi = $user ? SesiKeputusan::aktifUntuk($user, SesiKeputusan::MODE_STUDI_KASUS) : null;
         $sesiId = $sesi?->id ?? 0;
 
         /** @var Alternatif|null $current */

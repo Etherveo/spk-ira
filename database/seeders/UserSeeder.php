@@ -30,6 +30,7 @@ class UserSeeder extends Seeder
                 'nama' => $seed['nama'],
                 'password' => Hash::make($password),
                 'jabatan' => $seed['jabatan'],
+                'welcome_seen_at' => now(),
             ]
         );
     }
