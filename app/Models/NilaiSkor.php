@@ -13,6 +13,7 @@ class NilaiSkor extends Model
         'alternatif_id',
         'kriteria_id',
         'nilai',
+        'basis_angka',
         'sumber_penilai',
         'alasan',
     ];
@@ -21,6 +22,7 @@ class NilaiSkor extends Model
     {
         return [
             'nilai' => 'float',
+            'basis_angka' => 'float',
         ];
     }
 
