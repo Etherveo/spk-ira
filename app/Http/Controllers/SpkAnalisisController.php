@@ -20,51 +20,44 @@ class SpkAnalisisController extends Controller
 
     public function sensitivitas(SesiKeputusan $sesi): View
     {
-        $konteks = $this->assembler->bangunKonteks($sesi);
-        $oat = null;
-
-        if ($konteks['hasil_topsis'] !== null) {
-            $oat = $this->sensitivityAnalyzer->analisisOat($konteks['hasil_topsis']);
-        }
-
-        return view('spk.analisis.sensitivitas', [
-            'konteks' => $konteks,
-            'oat' => $oat,
-        ]);
+        return $this->renderAnalisis($sesi, 'sensitivitas');
     }
 
     public function rankReversal(SesiKeputusan $sesi): View
     {
+        return $this->renderAnalisis($sesi, 'rank-reversal');
+    }
+
+    public function bandingSaw(SesiKeputusan $sesi): View
+    {
+        return $this->renderAnalisis($sesi, 'banding-saw');
+    }
+
+    private function renderAnalisis(SesiKeputusan $sesi, string $subFokus): View
+    {
         $konteks = $this->assembler->bangunKonteks($sesi);
+        $oat = null;
         $rankReversal = null;
+        $bandingSaw = null;
 
         if ($konteks['hasil_topsis'] !== null) {
+            $oat = $this->sensitivityAnalyzer->analisisOat($konteks['hasil_topsis']);
             $rankReversal = $this->rankReversalAnalyzer->analisis(
                 $konteks['alternatif'],
                 $konteks['kriteria_hitung'],
                 $konteks['matriks_x'],
                 $konteks['hasil_topsis']
             );
-        }
-
-        return view('spk.analisis.rank-reversal', [
-            'konteks' => $konteks,
-            'rankReversal' => $rankReversal,
-        ]);
-    }
-
-    public function bandingSaw(SesiKeputusan $sesi): View
-    {
-        $konteks = $this->assembler->bangunKonteks($sesi);
-        $bandingSaw = null;
-
-        if ($konteks['hasil_topsis'] !== null) {
             $bandingSaw = $this->sawComparator->bandingkan($konteks['hasil_topsis']);
         }
 
-        return view('spk.analisis.banding-saw', [
+        return view('spk.hasil', [
             'konteks' => $konteks,
+            'oat' => $oat,
+            'rankReversal' => $rankReversal,
             'bandingSaw' => $bandingSaw,
+            'activeTab' => 'analisis',
+            'subFokus' => $subFokus,
         ]);
     }
 }

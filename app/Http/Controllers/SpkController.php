@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Decision\RankReversalAnalyzer;
+use App\Domain\Decision\SawComparator;
+use App\Domain\Decision\SensitivityAnalyzer;
 use App\Domain\Decision\SkalaLabelHelper;
 use App\Http\Requests\SpkAlternatifRequest;
 use App\Http\Requests\SpkKriteriaRequest;
@@ -586,10 +589,38 @@ class SpkController extends Controller
             ->with('status', 'Seluruh skor penilaian berhasil disimpan dan siap dilanjutkan ke Hasil.');
     }
 
-    public function hasil(SesiKeputusan $sesi, SpkSessionAssembler $assembler): View
-    {
+    public function hasil(
+        Request $request,
+        SesiKeputusan $sesi,
+        SpkSessionAssembler $assembler,
+        SensitivityAnalyzer $sensitivityAnalyzer,
+        RankReversalAnalyzer $rankReversalAnalyzer,
+        SawComparator $sawComparator
+    ): View {
+        $konteks = $assembler->bangunKonteks($sesi);
+        $oat = null;
+        $rankReversal = null;
+        $bandingSaw = null;
+
+        if ($konteks['hasil_topsis'] !== null) {
+            $oat = $sensitivityAnalyzer->analisisOat($konteks['hasil_topsis']);
+            $rankReversal = $rankReversalAnalyzer->analisis(
+                $konteks['alternatif'],
+                $konteks['kriteria_hitung'],
+                $konteks['matriks_x'],
+                $konteks['hasil_topsis']
+            );
+            $bandingSaw = $sawComparator->bandingkan($konteks['hasil_topsis']);
+        }
+
+        $activeTab = $request->query('tab') === 'analisis' ? 'analisis' : 'peringkat';
+
         return view('spk.hasil', [
-            'konteks' => $assembler->bangunKonteks($sesi),
+            'konteks' => $konteks,
+            'oat' => $oat,
+            'rankReversal' => $rankReversal,
+            'bandingSaw' => $bandingSaw,
+            'activeTab' => $activeTab,
         ]);
     }
 

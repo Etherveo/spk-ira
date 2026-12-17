@@ -19,8 +19,8 @@ class SpkAnalisisLanjutanTest extends TestCase
         parent::setUp();
 
         config([
-            'spk.seed.direktur_username' => 'direktur',
-            'spk.seed.direktur_password' => 'SandiDirektur123!',
+            'spk.seed.username' => 'direktur',
+            'spk.seed.password' => 'SandiDirektur123!',
             'spk.registration.max_users' => 10,
         ]);
 
@@ -34,33 +34,40 @@ class SpkAnalisisLanjutanTest extends TestCase
         ]);
     }
 
-    public function test_ketiga_halaman_analisis_lanjutan_untuk_contoh_ira_5_kriteria(): void
+    public function test_tab_analisis_di_hasil_dan_rute_analisis_menampilkan_oat_saw_dan_rank_reversal(): void
     {
         $sesi = app(ProvisionSimulasiSession::class)->buatContohIra($this->user);
 
-        // 1. Sensitivitas OAT otomatis (30 uji = 5 kriteria x 6 delta, tanpa form skenario bobot kustom)
+        // Tab Analisis di dalam halaman Hasil
+        $this->actingAs($this->user)
+            ->get("/sesi/{$sesi->id}/hasil?tab=analisis")
+            ->assertOk()
+            ->assertSee('1. Uji Perubahan Bobot (Sensitivitas OAT)')
+            ->assertSee('2. Pembanding Metode Lain (SAW)')
+            ->assertSee('3. Uji Rank Reversal (Hapus Satu Alternatif)')
+            ->assertSee('30')
+            ->assertSee('sama pada 5 dari 5 alternatif')
+            ->assertSee('Tanpa Pengingat jadwal pengambilan');
+
+        // Rute analisis langsung juga tetap merender tab Analisis dengan fokus aktif
         $this->actingAs($this->user)
             ->get("/sesi/{$sesi->id}/analisis/sensitivitas")
             ->assertOk()
-            ->assertSee('Ringkasan Hasil Uji Otomatis (One-at-a-Time)')
-            ->assertSee('30')
-            ->assertDontSee('Tambah Skenario Bobot Kustom');
+            ->assertSee('Fokus Aktif')
+            ->assertSee('1. Uji Perubahan Bobot (Sensitivitas OAT)');
 
-        // 2. Uji Rank Reversal 5 blok
         $this->actingAs($this->user)
             ->get("/sesi/{$sesi->id}/analisis/rank-reversal")
             ->assertOk()
-            ->assertSee('Tanpa A1 (Pengingat jadwal pengambilan)')
-            ->assertSee('Tanpa A2 (Notifikasi stok menipis untuk admin)')
-            ->assertSee('Tanpa A3 (Harga grosir (rim dan karton))')
-            ->assertSee('Tanpa A4 (Laporan penjualan otomatis)')
-            ->assertSee('Tanpa A5 (Rating dan ulasan produk)');
+            ->assertSee('Tanpa Notifikasi stok menipis untuk admin')
+            ->assertSee('Tanpa Harga grosir (rim dan karton)')
+            ->assertSee('Tanpa Laporan penjualan otomatis')
+            ->assertSee('Tanpa Rating dan ulasan produk');
 
-        // 3. Pembanding SAW
         $this->actingAs($this->user)
             ->get("/sesi/{$sesi->id}/analisis/banding-saw")
             ->assertOk()
-            ->assertSee('Tabel Perbandingan Skor &amp; Peringkat SAW vs TOPSIS', false)
+            ->assertSee('2. Pembanding Metode Lain (SAW)')
             ->assertSee('Peringkat SAW dan TOPSIS');
     }
 
@@ -68,19 +75,11 @@ class SpkAnalisisLanjutanTest extends TestCase
     {
         $sesiKosong = app(ProvisionSimulasiSession::class)->buatSesiKosong($this->user, 'Sesi Draft');
 
-        $this->actingAs($this->user)
-            ->get("/sesi/{$sesiKosong->id}/analisis/sensitivitas")
-            ->assertOk()
-            ->assertSee('Analisis Sensitivitas Belum Tersedia');
-
-        $this->actingAs($this->user)
-            ->get("/sesi/{$sesiKosong->id}/analisis/rank-reversal")
-            ->assertOk()
-            ->assertSee('Analisis Belum Tersedia');
-
-        $this->actingAs($this->user)
-            ->get("/sesi/{$sesiKosong->id}/analisis/banding-saw")
-            ->assertOk()
-            ->assertSee('Pembanding SAW Belum Tersedia');
+        foreach (['sensitivitas', 'rank-reversal', 'banding-saw'] as $endpoint) {
+            $this->actingAs($this->user)
+                ->get("/sesi/{$sesiKosong->id}/analisis/{$endpoint}")
+                ->assertOk()
+                ->assertSee('Hasil TOPSIS Belum Dapat Dihitung');
+        }
     }
 }

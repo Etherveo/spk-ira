@@ -329,9 +329,18 @@ const initUiInteractions = () => {
         updateLiveBobot();
     });
 
-    // 10. Tombol cetak laporan pada halaman hasil
+    // 10. Tombol cetak laporan pada halaman hasil (otomatis buka rincian 4 desimal saat mencetak)
+    const openPrintDetails = () => {
+        document.querySelectorAll('details[data-print-open]').forEach((el) => {
+            el.setAttribute('open', 'open');
+        });
+    };
+
+    window.addEventListener('beforeprint', openPrintDetails);
+
     document.querySelectorAll('[data-print-trigger]').forEach((btn) => {
         btn.addEventListener('click', () => {
+            openPrintDetails();
             window.print();
         });
     });

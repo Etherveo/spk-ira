@@ -196,11 +196,13 @@ class SpkUnifiedFlowTest extends TestCase
         $this->assertEquals(5.0, $skorA2C2->nilai);
         $this->assertNull($skorA2C2->basis_angka);
 
-        // 6. Hasil: A2 (Biaya 5 = Sangat Murah) harus mengungguli A1 (Biaya 4 = Murah) dan A3 (Biaya 1 = Sangat Mahal)
+        // 6. Hasil: A2 (Kurir B, Biaya 5 = Sangat Murah) harus mengungguli A1 dan A3; tidak ada banner/biaya/anggaran lama
         $hasilRes = $this->actingAs($this->user)->get("/sesi/{$sesi->id}/hasil")->assertOk();
-        $hasilRes->assertSee('tidak berpengaruh pada peringkat')
+        $hasilRes->assertSee('Kembangkan dulu: Kurir B')
+            ->assertSee('tidak berpengaruh pada peringkat')
             ->assertSee('memiliki skor sama')
-            ->assertSee('A2 (Kurir B)')
+            ->assertSee('Tahap hitung 1: Matriks Keputusan (X)')
+            ->assertSee('Tahap hitung 4: Jarak Ideal (D+, D-) &amp; Nilai Preferensi V (4 Desimal)', false)
             ->assertDontSee('Biaya Kumulatif')
             ->assertDontSee('Muat Anggaran')
             ->assertDontSee('Anggaran Ilustrasi');
@@ -245,13 +247,46 @@ class SpkUnifiedFlowTest extends TestCase
         $sesi = SesiKeputusan::where('user_id', $this->user->id)->firstOrFail();
 
         $hasilRes = $this->actingAs($this->user)->get("/sesi/{$sesi->id}/hasil")->assertOk();
-        $hasilRes->assertSee('0,8189')
+        $hasilRes->assertSee('Prioritas Pengembangan Fitur Website Ira Stationery')
+            ->assertSee('Kembangkan dulu: Pengingat jadwal pengambilan')
+            ->assertSee('0,82')
+            ->assertSee('0,8189')
             ->assertSee('0,7088')
             ->assertSee('0,5876')
             ->assertSee('0,4057')
             ->assertSee('0,3174')
+            ->assertSee('0,0321')
+            ->assertSee('0,1451')
             ->assertDontSee('Jumlah pengguna terdampak')
-            ->assertDontSee('Biaya Kumulatif');
+            ->assertDontSee('Biaya Kumulatif')
+            ->assertDontSee('(((');
+    }
+
+    public function test_peringatan_selisih_tipis_di_bawah_005_muncul_di_kartu_keputusan_beserta_tautan_sensitivitas(): void
+    {
+        $sesi = app(\App\Services\ProvisionSimulasiSession::class)->buatSesiKosong($this->user, 'Uji Selisih Tipis');
+
+        $a1 = $sesi->alternatif()->create(['kode' => 'A1', 'nama' => 'Opsi Alpha', 'urutan' => 1]);
+        $a2 = $sesi->alternatif()->create(['kode' => 'A2', 'nama' => 'Opsi Beta', 'urutan' => 2]);
+        $a3 = $sesi->alternatif()->create(['kode' => 'A3', 'nama' => 'Opsi Gamma', 'urutan' => 3]);
+
+        $k1 = $sesi->kriteria()->create(['kode' => 'C1', 'nama' => 'Manfaat', 'atribut' => 'benefit', 'jumlah_opsi' => 5, 'tipe_input' => 'skor', 'bobot' => 52, 'urutan' => 1]);
+        $k2 = $sesi->kriteria()->create(['kode' => 'C2', 'nama' => 'Biaya', 'atribut' => 'cost', 'jumlah_opsi' => 5, 'tipe_input' => 'skor', 'bobot' => 48, 'urutan' => 2]);
+
+        // Opsi Alpha (5, 4) vs Opsi Beta (4, 5) pada bobot 52/48 menghasilkan selisih tipis < 0,05
+        NilaiSkor::create(['alternatif_id' => $a1->id, 'kriteria_id' => $k1->id, 'nilai' => 5]);
+        NilaiSkor::create(['alternatif_id' => $a1->id, 'kriteria_id' => $k2->id, 'nilai' => 4]);
+        NilaiSkor::create(['alternatif_id' => $a2->id, 'kriteria_id' => $k1->id, 'nilai' => 4]);
+        NilaiSkor::create(['alternatif_id' => $a2->id, 'kriteria_id' => $k2->id, 'nilai' => 5]);
+        NilaiSkor::create(['alternatif_id' => $a3->id, 'kriteria_id' => $k1->id, 'nilai' => 2]);
+        NilaiSkor::create(['alternatif_id' => $a3->id, 'kriteria_id' => $k2->id, 'nilai' => 2]);
+
+        $this->actingAs($this->user)
+            ->get("/sesi/{$sesi->id}/hasil")
+            ->assertOk()
+            ->assertSee('Unggul tipis')
+            ->assertSee('Coba ubah bobot')
+            ->assertSee('selisih tipis');
     }
 
     public function test_pengaturan_rentang_biaya_dan_waktu_berlaku_per_sesi(): void
