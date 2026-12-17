@@ -17,52 +17,53 @@
 <div class="space-y-5 pb-20 md:pb-0">
     {{-- Header Sesi + Stepper --}}
     <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2 min-w-0">
-                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 truncate">{{ $sesi->nama }}</h1>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 break-words">{{ $sesi->nama }}</h1>
                 <x-badge :variant="$bolehHasil ? 'success' : 'neutral'">
                     {{ $konteks['status_ringkas'] }}
                 </x-badge>
             </div>
 
-            @if ($siapSkor)
-                <x-button variant="ghost" size="sm" :href="route('sesi.rentang', $sesi)">
-                    Atur rentang Biaya &amp; Waktu
-                </x-button>
-            @endif
+            <div class="flex items-center justify-end gap-2 w-full sm:w-auto shrink-0">
+                @if ($siapSkor)
+                    <x-button variant="ghost" size="sm" class="flex-1 sm:flex-none" :href="route('sesi.rentang', $sesi)">
+                        Atur rentang Biaya &amp; Waktu
+                    </x-button>
+                @endif
+
+                <x-info-popup id="info-langkah-skor" title="Panduan Memilih Label Skor" buttonLabel="Bantuan langkah Skor">
+                    <p>
+                        Pada seluruh kriteria, pilihan label bernilai tertinggi berarti kondisi terbaik (paling bermanfaat, paling mendesak, paling murah, paling cepat, atau paling aman), sedangkan nilai terendah berarti paling lemah atau paling memberatkan.
+                    </p>
+                    @foreach ($kriteria as $krit)
+                        <div class="border-t border-slate-200 pt-2.5 space-y-1">
+                            <div class="font-bold text-slate-900">{{ $krit['kode'] }} · {{ $krit['nama'] }}</div>
+                            <ul class="space-y-0.5 text-xs text-slate-700">
+                                @foreach ($krit['opsi_skala'] as $skorAngka => $opt)
+                                    <li>
+                                        <strong>{{ $skorAngka }} {{ $opt['label'] }}</strong>
+                                        @if ($opt['rentang_teks'])
+                                            ({{ $opt['rentang_teks'] }})
+                                        @endif
+                                        @if ($opt['deskripsi'] !== '')
+                                            : {{ $opt['deskripsi'] }}
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endforeach
+                </x-info-popup>
+            </div>
         </div>
 
         <x-stepper :steps="$steps" :currentStep="4" />
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-sm text-slate-700">
-            Pilih label penilaian tiap alternatif pada setiap kriteria, lalu simpan.
-        </p>
-        <x-info-popup id="info-langkah-skor" title="Panduan Memilih Label Skor" buttonLabel="Bantuan langkah Skor">
-            <p>
-                Pada seluruh kriteria, pilihan label bernilai tertinggi berarti kondisi terbaik (paling bermanfaat, paling mendesak, paling murah, paling cepat, atau paling aman), sedangkan nilai terendah berarti paling lemah atau paling memberatkan.
-            </p>
-            @foreach ($kriteria as $krit)
-                <div class="border-t border-slate-200 pt-2.5 space-y-1">
-                    <div class="font-bold text-slate-900">{{ $krit['kode'] }} · {{ $krit['nama'] }}</div>
-                    <ul class="space-y-0.5 text-xs text-slate-700">
-                        @foreach ($krit['opsi_skala'] as $skorAngka => $opt)
-                            <li>
-                                <strong>{{ $skorAngka }} {{ $opt['label'] }}</strong>
-                                @if ($opt['rentang_teks'])
-                                    ({{ $opt['rentang_teks'] }})
-                                @endif
-                                @if ($opt['deskripsi'] !== '')
-                                    : {{ $opt['deskripsi'] }}
-                                @endif
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endforeach
-        </x-info-popup>
-    </div>
+    <p class="text-sm text-slate-700">
+        Pilih label penilaian tiap alternatif pada setiap kriteria, lalu simpan.
+    </p>
 
     @if (! $siapSkor)
         <x-empty-state
@@ -95,6 +96,7 @@
             method="POST"
             class="space-y-5"
             data-loading-form
+            data-action-label="Menyimpan skor penilaian..."
             data-preserve-scroll
         >
             @csrf

@@ -4,16 +4,26 @@
 
 @section('content')
 <div class="space-y-5">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Panduan SPK Prioritas TOPSIS</h1>
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div class="min-w-0">
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 break-words">Panduan SPK Prioritas TOPSIS</h1>
             <p class="text-sm text-slate-600 mt-1">
                 Ringkasan cara menyusun alternatif, kriteria, bobot, skor, hingga membaca urutan prioritas TOPSIS.
             </p>
         </div>
-        <x-button variant="primary" :href="route('dashboard')">
-            Buka Daftar Sesi
-        </x-button>
+        <div class="flex items-center justify-end gap-2 shrink-0">
+            <x-button variant="primary" :href="route('dashboard')">
+                Buka Daftar Sesi
+            </x-button>
+            <x-info-popup id="info-halaman-panduan" title="Tentang Halaman Panduan" buttonLabel="Bantuan halaman Panduan">
+                <p>
+                    Halaman ini menjelaskan alur lima langkah TOPSIS dan cara membaca arah skor Benefit maupun Cost.
+                </p>
+                <p>
+                    Anda dapat langsung memuat contoh <strong>Ira Stationery</strong> dari kartu di bawah atau masuk ke Daftar Sesi untuk membuat sesi baru.
+                </p>
+            </x-info-popup>
+        </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -23,7 +33,7 @@
                 ke akun Anda (saat ini Anda memiliki {{ $jumlahSesi }} sesi) untuk melihat hasil akhir sebelum mengisi data sendiri.
             </p>
             <div class="mt-4">
-                <form action="{{ route('sesi.muatContohIra') }}" method="POST" data-loading-form>
+                <form action="{{ route('sesi.muatContohIra') }}" method="POST" data-loading-form data-action-label="Memuat contoh Ira Stationery...">
                     @csrf
                     <x-button type="submit" variant="secondary" loadingText="Menyiapkan contoh...">
                         Muat Contoh Ira Stationery

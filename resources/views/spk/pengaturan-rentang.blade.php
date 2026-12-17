@@ -8,38 +8,36 @@
 @endphp
 
 <div class="space-y-5">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-            <div class="flex flex-wrap items-center gap-2">
-                <h1 class="text-xl sm:text-2xl font-bold text-slate-900">
-                    Pengaturan Rentang Sesi: {{ $sesi->nama }}
-                </h1>
-                <x-info-popup id="info-rentang-sesi" title="Tentang Pengaturan Rentang Biaya &amp; Waktu" buttonLabel="Penjelasan pengaturan rentang">
-                    <p>
-                        Halaman ini berada di luar lima langkah TOPSIS dan bersifat preferensi khusus untuk sesi ini.
-                    </p>
-                    <p>
-                        Anda dapat menggeser batas Rupiah untuk kriteria <strong>Biaya</strong> maupun batas minggu untuk kriteria <strong>Waktu</strong>
-                        apabila seluruh alternatif berada di atas batas lama, agar pilihan skor tetap dapat membedakan alternatif dengan baik.
-                    </p>
-                </x-info-popup>
-            </div>
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div class="min-w-0">
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 break-words">
+                Pengaturan Rentang Sesi: {{ $sesi->nama }}
+            </h1>
             <p class="text-sm text-slate-600 mt-1">
                 Atur batas rupiah Biaya dan batas minggu Waktu yang muncul sebagai panduan saat mengisi skor sesi ini.
             </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center justify-end gap-2 shrink-0">
             <x-button variant="secondary" size="sm" :href="route('sesi.skor', $sesi)">
                 Kembali ke Skor
             </x-button>
             <x-button variant="ghost" size="sm" :href="route('dashboard')">
                 Ke Daftar Sesi
             </x-button>
+            <x-info-popup id="info-rentang-sesi" title="Tentang Pengaturan Rentang Biaya &amp; Waktu" buttonLabel="Penjelasan pengaturan rentang">
+                <p>
+                    Halaman ini berada di luar lima langkah TOPSIS dan bersifat preferensi khusus untuk sesi ini.
+                </p>
+                <p>
+                    Anda dapat menggeser batas Rupiah untuk kriteria <strong>Biaya</strong> maupun batas minggu untuk kriteria <strong>Waktu</strong>
+                    apabila seluruh alternatif berada di atas batas lama, agar pilihan skor tetap dapat membedakan alternatif dengan baik.
+                </p>
+            </x-info-popup>
         </div>
     </div>
 
-    <form action="{{ route('sesi.rentang.update', $sesi) }}" method="POST" class="space-y-5" data-loading-form data-preserve-scroll>
+    <form action="{{ route('sesi.rentang.update', $sesi) }}" method="POST" class="space-y-5" data-loading-form data-action-label="Menyimpan pengaturan rentang..." data-preserve-scroll>
         @csrf
         @method('PUT')
 
@@ -244,7 +242,7 @@
         </div>
     </form>
 
-    <form action="{{ route('sesi.rentang.reset', $sesi) }}" method="POST" data-confirm-message="Kembalikan seluruh batas rentang Biaya dan Waktu sesi ini ke bawaan?" data-loading-form>
+    <form action="{{ route('sesi.rentang.reset', $sesi) }}" method="POST" data-confirm-message="Kembalikan seluruh batas rentang Biaya dan Waktu sesi ini ke bawaan?" data-loading-form data-action-label="Mengembalikan rentang bawaan...">
         @csrf
         <x-button type="submit" variant="ghost" size="sm" loadingText="Mengembalikan...">
             Kembalikan Rentang ke Bawaan

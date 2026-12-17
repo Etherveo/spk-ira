@@ -31,7 +31,7 @@
 
             <div class="hidden md:flex items-center gap-3 shrink-0">
                 <span class="text-sm font-semibold text-white">{{ auth()->user()->nama }}</span>
-                <form action="{{ route('logout') }}" method="POST" data-loading-form>
+                <form action="{{ route('logout') }}" method="POST" data-loading-form data-action-label="Keluar dari akun...">
                     @csrf
                     <x-button type="submit" variant="nav-ghost" size="sm" loadingText="Keluar...">
                         Keluar
@@ -65,7 +65,7 @@
                 Panduan
             </x-nav-link>
 
-            <form action="{{ route('logout') }}" method="POST" class="pt-2" data-loading-form>
+            <form action="{{ route('logout') }}" method="POST" class="pt-2" data-loading-form data-action-label="Keluar dari akun...">
                 @csrf
                 <x-button type="submit" variant="subtle-danger" size="sm" :fullWidth="true" loadingText="Keluar...">
                     Keluar
@@ -76,17 +76,11 @@
     @endauth
 
     <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-4">
-        @if (session('status'))
-            <x-toast variant="success" title="Berhasil">
-                {{ session('status') }}
-            </x-toast>
-        @endif
-
-        @if (session('warning'))
-            <x-toast variant="warning" title="Perhatian">
-                {{ session('warning') }}
-            </x-toast>
-        @endif
+        <x-feedback-popup
+            :status="session('status')"
+            :warning="session('warning')"
+            :errorMessages="$errors->all()"
+        />
 
         @yield('content')
     </main>

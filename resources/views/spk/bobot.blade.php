@@ -18,29 +18,30 @@
 <div class="space-y-5 pb-20 md:pb-0">
     {{-- Header Sesi + Stepper --}}
     <div class="space-y-3">
-        <div class="flex flex-wrap items-center gap-2 min-w-0">
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 truncate">{{ $sesi->nama }}</h1>
-            <x-badge :variant="($validasi['dapat_hitung'] ?? false) ? 'success' : 'neutral'">
-                {{ $konteks['status_ringkas'] }}
-            </x-badge>
+        <div class="flex items-start justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 break-words">{{ $sesi->nama }}</h1>
+                <x-badge :variant="($validasi['dapat_hitung'] ?? false) ? 'success' : 'neutral'">
+                    {{ $konteks['status_ringkas'] }}
+                </x-badge>
+            </div>
+
+            <x-info-popup id="info-langkah-bobot" title="Tentang Bobot Kriteria" buttonLabel="Bantuan langkah Bobot">
+                <p>
+                    Bobot menunjukkan prioritas relatif antar kriteria. Makin besar angkanya, makin kuat pengaruh kriteria tersebut pada urutan peringkat.
+                </p>
+                <p>
+                    Total seluruh bobot harus tepat <strong>100</strong> sebelum hasil dapat dihitung. Jika jumlah angka Anda belum 100, langsung klik <strong>Normalisasi Otomatis ke 100</strong> untuk menyesuaikan dan menyimpan bobot dari angka yang sedang tampil. Kriteria berbobot 0 diperbolehkan, tetapi tidak memengaruhi hasil peringkat.
+                </p>
+            </x-info-popup>
         </div>
 
         <x-stepper :steps="$steps" :currentStep="3" />
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-sm text-slate-700">
-            Tentukan seberapa penting tiap kriteria hingga jumlah total bobotnya tepat 100.
-        </p>
-        <x-info-popup id="info-langkah-bobot" title="Tentang Bobot Kriteria" buttonLabel="Bantuan langkah Bobot">
-            <p>
-                Bobot menunjukkan prioritas relatif antar kriteria. Makin besar angkanya, makin kuat pengaruh kriteria tersebut pada urutan peringkat.
-            </p>
-            <p>
-                Total seluruh bobot harus tepat <strong>100</strong> sebelum hasil dapat dihitung. Jika jumlah angka Anda belum 100, simpan dulu angkanya lalu klik <strong>Normalisasi Otomatis ke 100</strong>. Kriteria berbobot 0 diperbolehkan, tetapi tidak memengaruhi hasil peringkat.
-            </p>
-        </x-info-popup>
-    </div>
+    <p class="text-sm text-slate-700">
+        Tentukan seberapa penting tiap kriteria hingga jumlah total bobotnya tepat 100.
+    </p>
 
     @if (! $kritCukup)
         <x-empty-state
@@ -64,6 +65,7 @@
             class="space-y-4"
             data-bobot-form
             data-loading-form
+            data-action-label="Memproses bobot kriteria..."
             data-preserve-scroll
         >
             @csrf

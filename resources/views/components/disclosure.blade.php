@@ -8,20 +8,20 @@
 ])
 
 <div class="{{ $flat ? 'bg-white' : 'rounded-lg border border-slate-200 bg-white' }}" data-disclosure>
-    <div class="px-4 py-3 flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-3">
-        <div class="min-w-0 flex-1 space-y-1">
-            <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm sm:text-base font-bold text-slate-900 line-clamp-2">{{ $title }}</span>
+    <div class="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="min-w-0 w-full sm:flex-1 space-y-1">
+            <div class="flex flex-wrap items-start gap-2">
+                <span class="text-sm sm:text-base font-bold text-slate-900 break-words">{{ $title }}</span>
                 @isset($badges)
                     <span class="inline-flex flex-wrap items-center gap-1.5">{{ $badges }}</span>
                 @endisset
             </div>
             @if ($subtitle !== null)
-                <div class="text-xs sm:text-sm text-slate-600">{{ $subtitle }}</div>
+                <div class="text-xs sm:text-sm text-slate-600 break-words">{{ $subtitle }}</div>
             @endif
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:shrink-0">
             @isset($actions)
                 {{ $actions }}
             @endisset

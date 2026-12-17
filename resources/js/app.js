@@ -62,7 +62,173 @@ const initUiInteractions = () => {
         });
     });
 
-    // 3. State loading otomatis pada form dengan atribut data-loading-form
+    // 3. Popup status aksi (processing -> success/warning/error) & loader pindah halaman
+    const pageLoader = document.getElementById('spk-page-loader');
+    const actionPopup = document.getElementById('spk-action-popup');
+    const actionPopupPanel = actionPopup ? actionPopup.querySelector('[data-action-popup-panel]') : null;
+    const actionPopupBadge = actionPopup ? actionPopup.querySelector('[data-popup-badge]') : null;
+    const actionPopupTitle = actionPopup ? document.getElementById('spk-action-popup-title') : null;
+    const actionPopupMessage = actionPopup ? actionPopup.querySelector('[data-popup-message]') : null;
+    const actionPopupList = actionPopup ? actionPopup.querySelector('[data-popup-list]') : null;
+    const actionPopupSpinner = actionPopup ? actionPopup.querySelector('[data-popup-spinner]') : null;
+
+    const popupStyles = {
+        processing: {
+            panel: 'w-full max-w-md rounded-xl border border-blue-300 bg-white shadow-xl p-5 space-y-3',
+            badge: 'inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-bold bg-blue-100 text-blue-950 border-blue-300',
+            badgeText: 'Memproses',
+        },
+        success: {
+            panel: 'w-full max-w-md rounded-xl border border-emerald-300 bg-white shadow-xl p-5 space-y-3',
+            badge: 'inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-950 border-emerald-300',
+            badgeText: 'Berhasil',
+        },
+        warning: {
+            panel: 'w-full max-w-md rounded-xl border border-amber-400 bg-white shadow-xl p-5 space-y-3',
+            badge: 'inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-bold bg-amber-100 text-amber-950 border-amber-400',
+            badgeText: 'Perhatian',
+        },
+        error: {
+            panel: 'w-full max-w-md rounded-xl border border-red-300 bg-white shadow-xl p-5 space-y-3',
+            badge: 'inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-bold bg-red-100 text-red-900 border-red-300',
+            badgeText: 'Perlu Perbaikan',
+        },
+    };
+
+    const showActionPopup = (variant, title, message, extraItems = []) => {
+        if (! actionPopup || ! actionPopupPanel) {
+            return;
+        }
+        const style = popupStyles[variant] || popupStyles.processing;
+        actionPopup.setAttribute('data-current-variant', variant);
+        actionPopup.setAttribute('role', variant === 'error' ? 'alertdialog' : 'dialog');
+        actionPopupPanel.className = style.panel;
+        if (actionPopupBadge) {
+            actionPopupBadge.className = style.badge;
+            actionPopupBadge.textContent = style.badgeText;
+        }
+        if (actionPopupTitle) {
+            actionPopupTitle.textContent = title || style.badgeText;
+        }
+        if (actionPopupMessage) {
+            actionPopupMessage.textContent = message || '';
+        }
+        if (actionPopupSpinner) {
+            actionPopupSpinner.classList.toggle('hidden', variant !== 'processing');
+        }
+        if (actionPopupList) {
+            actionPopupList.innerHTML = '';
+            if (Array.isArray(extraItems) && extraItems.length > 0) {
+                extraItems.forEach((item) => {
+                    const li = document.createElement('li');
+                    li.textContent = item;
+                    actionPopupList.appendChild(li);
+                });
+                actionPopupList.classList.remove('hidden');
+            } else {
+                actionPopupList.classList.add('hidden');
+            }
+        }
+        actionPopup.classList.remove('hidden');
+    };
+
+    const closeActionPopup = () => {
+        if (actionPopup) {
+            actionPopup.classList.add('hidden');
+        }
+    };
+
+    window.showSpkActionPopup = showActionPopup;
+
+    if (actionPopup) {
+        actionPopup.querySelectorAll('[data-action-popup-close]').forEach((btn) => {
+            btn.addEventListener('click', closeActionPopup);
+        });
+        actionPopup.addEventListener('click', (event) => {
+            if (event.target === actionPopup) {
+                closeActionPopup();
+            }
+        });
+    }
+
+    window.addEventListener('pageshow', () => {
+        if (pageLoader) {
+            pageLoader.classList.add('hidden');
+        }
+        if (actionPopup && actionPopup.getAttribute('data-current-variant') === 'processing') {
+            closeActionPopup();
+        }
+    });
+
+    // Tampilkan overlay redup berputar saat berpindah halaman via tautan navigasi internal
+    document.querySelectorAll('a[href]').forEach((link) => {
+        link.addEventListener('click', (event) => {
+            if (
+                event.defaultPrevented
+                || event.metaKey
+                || event.ctrlKey
+                || event.shiftKey
+                || event.altKey
+                || link.hasAttribute('data-export-download')
+                || link.hasAttribute('download')
+                || link.getAttribute('target') === '_blank'
+            ) {
+                return;
+            }
+            const href = link.getAttribute('href') || '';
+            if (! href || href.startsWith('#') || href.startsWith('javascript:')) {
+                return;
+            }
+            if (pageLoader) {
+                pageLoader.classList.remove('hidden');
+            }
+        });
+    });
+
+    // Unduhan export Excel/PDF dengan popup status processing -> success / error
+    document.querySelectorAll('[data-export-download]').forEach((btn) => {
+        btn.addEventListener('click', async (event) => {
+            event.preventDefault();
+            const url = btn.getAttribute('href');
+            if (! url) {
+                return;
+            }
+            const label = btn.getAttribute('data-action-label') || 'Menyiapkan berkas unduhan...';
+            showActionPopup('processing', 'Menyiapkan Berkas', label);
+
+            try {
+                const resp = await fetch(url, { credentials: 'same-origin' });
+                if (! resp.ok) {
+                    throw new Error('Permintaan export gagal diproses.');
+                }
+                const contentType = resp.headers.get('content-type') || '';
+                if (contentType.includes('text/html')) {
+                    throw new Error('Berkas tidak dapat dibuat karena data sesi belum lengkap.');
+                }
+
+                const blob = await resp.blob();
+                const disposition = resp.headers.get('content-disposition') || '';
+                const nameMatch = disposition.match(/filename="?([^"]+)"?/i);
+                const filename = nameMatch ? nameMatch[1] : 'hasil-topsis';
+
+                const objUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = objUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+
+                showActionPopup('success', 'Berhasil', `Berkas "${filename}" berhasil diunduh.`);
+            } catch (err) {
+                const msg = err instanceof Error ? err.message : 'Gagal mengunduh berkas.';
+                showActionPopup('error', 'Gagal Mengunduh', msg);
+            }
+        });
+    });
+
+    // State loading otomatis pada form dengan atribut data-loading-form
     document.querySelectorAll('form[data-loading-form]').forEach((form) => {
         form.addEventListener('submit', (event) => {
             if (event.defaultPrevented) {
@@ -79,6 +245,13 @@ const initUiInteractions = () => {
                 hidden.value = submitter.value ?? '';
                 hidden.setAttribute('data-submitter-mirror', 'true');
                 form.appendChild(hidden);
+            }
+
+            const actionLabel = form.getAttribute('data-action-label');
+            if (actionLabel) {
+                showActionPopup('processing', 'Sedang Memproses', actionLabel);
+            } else if (pageLoader) {
+                pageLoader.classList.remove('hidden');
             }
 
             const submitButtons = form.querySelectorAll('[data-submit-button]');
@@ -187,16 +360,42 @@ const initUiInteractions = () => {
         });
     });
 
-    // 6. Menu aksi titik tiga (...) aksesibel
+    // 6. Menu aksi titik tiga (...) posisi fixed anti-terpotong container scroll + keyboard
     const closeAllActionMenus = () => {
         document.querySelectorAll('[data-action-menu]').forEach((menu) => {
             const btn = menu.querySelector('[data-action-menu-toggle]');
             const panel = menu.querySelector('[data-action-menu-panel]');
             if (btn && panel) {
                 panel.classList.add('hidden');
+                panel.style.left = '';
+                panel.style.top = '';
                 btn.setAttribute('aria-expanded', 'false');
             }
         });
+    };
+
+    const positionMenuPanel = (btn, panel) => {
+        const triggerRect = btn.getBoundingClientRect();
+        panel.style.visibility = 'hidden';
+        panel.classList.remove('hidden');
+
+        const panelRect = panel.getBoundingClientRect();
+        const panelW = panelRect.width || 208;
+        const panelH = panelRect.height || 160;
+        const margin = 8;
+
+        const left = Math.max(
+            margin,
+            Math.min(window.innerWidth - panelW - margin, triggerRect.right - panelW)
+        );
+        const fitsBelow = triggerRect.bottom + 6 + panelH <= window.innerHeight - margin;
+        const top = fitsBelow
+            ? triggerRect.bottom + 6
+            : Math.max(margin, triggerRect.top - panelH - 6);
+
+        panel.style.left = `${Math.round(left)}px`;
+        panel.style.top = `${Math.round(top)}px`;
+        panel.style.visibility = '';
     };
 
     document.querySelectorAll('[data-action-menu]').forEach((menu) => {
@@ -211,9 +410,25 @@ const initUiInteractions = () => {
             const wasOpen = btn.getAttribute('aria-expanded') === 'true';
             closeAllActionMenus();
             if (! wasOpen) {
-                panel.classList.remove('hidden');
+                positionMenuPanel(btn, panel);
                 btn.setAttribute('aria-expanded', 'true');
             }
+        });
+
+        panel.addEventListener('keydown', (event) => {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+                return;
+            }
+            const items = Array.from(panel.querySelectorAll('a, button:not([disabled])'));
+            if (! items.length) {
+                return;
+            }
+            event.preventDefault();
+            const idx = items.indexOf(document.activeElement);
+            const nextIdx = event.key === 'ArrowDown'
+                ? (idx + 1) % items.length
+                : (idx - 1 + items.length) % items.length;
+            items[nextIdx].focus();
         });
     });
 
@@ -224,8 +439,16 @@ const initUiInteractions = () => {
         }
     });
 
+    window.addEventListener('scroll', closeAllActionMenus, true);
+    window.addEventListener('resize', closeAllActionMenus);
+
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') {
+            return;
+        }
+
+        if (actionPopup && ! actionPopup.classList.contains('hidden')) {
+            closeActionPopup();
             return;
         }
 

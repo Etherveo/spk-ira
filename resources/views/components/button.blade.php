@@ -40,11 +40,13 @@
     $widthClasses = $fullWidth ? 'w-full' : '';
 
     $classes = trim("{$baseClasses} {$sizeClasses} {$variantClasses} {$stateClasses} {$widthClasses}");
+    $isMenuItem = in_array($variant, ['menu-item', 'menu-danger'], true);
 @endphp
 
 @if ($href !== null && ! $isDisabled)
     <a
         href="{{ $href }}"
+        @if ($isMenuItem) role="menuitem" @endif
         {{ $attributes->merge(['class' => $classes]) }}
     >
         <span data-button-label class="inline-flex items-center justify-center gap-1.5">{{ $slot }}</span>
@@ -54,6 +56,7 @@
         type="button"
         disabled
         aria-disabled="true"
+        @if ($isMenuItem) role="menuitem" @endif
         {{ $attributes->merge(['class' => $classes]) }}
     >
         <span data-button-label class="inline-flex items-center justify-center gap-1.5">{{ $slot }}</span>
@@ -61,6 +64,7 @@
 @else
     <button
         type="{{ $type }}"
+        @if ($isMenuItem) role="menuitem" @endif
         @if ($isDisabled) disabled aria-disabled="true" @endif
         @if ($loading) data-loading="true" aria-busy="true" @endif
         @if ($type === 'submit')

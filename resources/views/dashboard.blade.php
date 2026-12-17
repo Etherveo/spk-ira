@@ -8,16 +8,16 @@
 @endphp
 
 <div class="space-y-5">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Sesi Keputusan</h1>
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div class="min-w-0">
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 break-words">Sesi Keputusan</h1>
             <p class="text-sm text-slate-600 mt-0.5">
                 Pilih sesi untuk melanjutkan pengisian atau melihat hasil prioritas, maupun mulai sesi baru.
             </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-            <form action="{{ route('sesi.muatContohIra') }}" method="POST" data-loading-form>
+        <div class="flex flex-wrap items-center justify-end gap-2 shrink-0">
+            <form action="{{ route('sesi.muatContohIra') }}" method="POST" data-loading-form data-action-label="Memuat contoh Ira Stationery...">
                 @csrf
                 <x-button type="submit" variant="secondary" loadingText="Memuat contoh...">
                     Muat Contoh Ira Stationery
@@ -26,6 +26,14 @@
             <x-button type="button" variant="primary" data-modal-open="modal-buat-sesi">
                 + Buat Sesi Baru
             </x-button>
+            <x-info-popup id="info-halaman-dashboard" title="Tentang Daftar Sesi Keputusan" buttonLabel="Bantuan daftar sesi">
+                <p>
+                    Setiap sesi menyimpan daftar alternatif, kriteria, bobot, dan skornya secara terpisah di akun Anda.
+                </p>
+                <p>
+                    Klik <strong>Buat Sesi Baru</strong> untuk memulai dari nol, atau <strong>Muat Contoh Ira Stationery</strong> untuk mencoba langsung perhitungan studi kasus siap pakai.
+                </p>
+            </x-info-popup>
         </div>
     </div>
 
@@ -38,7 +46,7 @@
                 <x-button type="button" variant="primary" data-modal-open="modal-buat-sesi">
                     + Buat Sesi Baru
                 </x-button>
-                <form action="{{ route('sesi.muatContohIra') }}" method="POST" data-loading-form>
+                <form action="{{ route('sesi.muatContohIra') }}" method="POST" data-loading-form data-action-label="Memuat contoh Ira Stationery...">
                     @csrf
                     <x-button type="submit" variant="secondary" loadingText="Memuat contoh...">
                         Muat Contoh Ira Stationery
@@ -104,17 +112,19 @@
                                 <x-button variant="menu-item" size="sm" :fullWidth="true" :href="route('sesi.rentang', $item)">
                                     Atur rentang
                                 </x-button>
-                                <form action="{{ route('sesi.duplicate', $item) }}" method="POST" data-loading-form>
+                                <form role="none" action="{{ route('sesi.duplicate', $item) }}" method="POST" data-loading-form data-action-label="Menduplikat sesi...">
                                     @csrf
                                     <x-button type="submit" variant="menu-item" size="sm" :fullWidth="true" loadingText="Menyalin...">
                                         Duplikat
                                     </x-button>
                                 </form>
                                 <form
+                                    role="none"
                                     action="{{ route('sesi.destroy', $item) }}"
                                     method="POST"
                                     data-confirm-message="Hapus sesi '{{ $item->nama }}' beserta seluruh isian di dalamnya?"
                                     data-loading-form
+                                    data-action-label="Menghapus sesi..."
                                 >
                                     @csrf
                                     @method('DELETE')
@@ -145,7 +155,7 @@
                     </x-disclosure>
 
                     <x-modal :id="'modal-ubah-sesi-' . $item->id" title="Ubah Nama &amp; Tujuan Sesi">
-                        <form action="{{ route('sesi.rename', $item) }}" method="POST" class="space-y-4" data-loading-form>
+                        <form action="{{ route('sesi.rename', $item) }}" method="POST" class="space-y-4" data-loading-form data-action-label="Menyimpan nama sesi...">
                             @csrf
                             @method('PUT')
 
@@ -182,7 +192,7 @@
 </div>
 
 <x-modal id="modal-buat-sesi" title="Buat Sesi Baru">
-    <form action="{{ route('sesi.store') }}" method="POST" class="space-y-4" data-loading-form>
+    <form action="{{ route('sesi.store') }}" method="POST" class="space-y-4" data-loading-form data-action-label="Membuat sesi baru...">
         @csrf
 
         <x-input

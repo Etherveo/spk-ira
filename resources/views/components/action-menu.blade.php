@@ -23,7 +23,7 @@
         role="menu"
         aria-labelledby="{{ $id }}-trigger"
         data-action-menu-panel
-        class="hidden absolute right-0 mt-1.5 z-30 w-52 rounded-xl border border-slate-200 bg-white shadow-lg p-1.5 space-y-1"
+        class="hidden fixed z-50 w-52 max-w-[calc(100vw-1rem)] rounded-xl border border-slate-200 bg-white shadow-xl p-1.5 space-y-1"
     >
         {{ $slot }}
     </div>

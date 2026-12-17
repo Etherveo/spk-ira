@@ -36,7 +36,7 @@
         <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
             <div class="space-y-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900">{{ $sesi->nama }}</h1>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900 break-words">{{ $sesi->nama }}</h1>
                     @if ($sesi->is_simulasi)
                         <x-badge variant="simulasi">Contoh</x-badge>
                     @endif
@@ -49,8 +49,8 @@
                 @endif
             </div>
 
-            @if ($dapatHitung)
-                <div data-no-print class="flex items-center gap-2 w-full sm:w-auto shrink-0 print:hidden">
+            <div data-no-print class="flex items-center justify-end gap-2 w-full sm:w-auto shrink-0 print:hidden">
+                @if ($dapatHitung)
                     <x-button type="button" variant="primary" class="flex-1 sm:flex-none" data-print-trigger>
                         Cetak Laporan
                     </x-button>
@@ -62,15 +62,24 @@
                         <x-button variant="menu-item" size="sm" :fullWidth="true" :href="route('sesi.rentang', $sesi)">
                             Atur rentang
                         </x-button>
-                        <form action="{{ route('sesi.duplicate', $sesi) }}" method="POST" data-loading-form>
+                        <form role="none" action="{{ route('sesi.duplicate', $sesi) }}" method="POST" data-loading-form data-action-label="Menduplikat sesi...">
                             @csrf
                             <x-button type="submit" variant="menu-item" size="sm" :fullWidth="true" loadingText="Menyalin...">
                                 Duplikat sesi
                             </x-button>
                         </form>
                     </x-action-menu>
-                </div>
-            @endif
+                @endif
+
+                <x-info-popup id="info-halaman-hasil" title="Membaca Hasil Prioritas TOPSIS" buttonLabel="Bantuan membaca hasil">
+                    <p>
+                        <strong>Nilai Preferensi V</strong> berkisar antara <strong>0 sampai 1</strong>. Nilai ini menunjukkan kedekatan relatif ke kondisi ideal (bukan persen atau peluang); makin besar nilai V, makin tinggi prioritasnya.
+                    </p>
+                    <p>
+                        Buka rincian <strong>Lihat langkah perhitungan</strong> di bawah kartu utama untuk meninjau matriks X, normalisasi R, terbobot Y, solusi ideal, dan jarak D+ / D-.
+                    </p>
+                </x-info-popup>
+            </div>
         </div>
 
         <div data-no-print class="print:hidden space-y-3">

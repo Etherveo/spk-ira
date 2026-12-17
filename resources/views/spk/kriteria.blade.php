@@ -16,38 +16,37 @@
 <div class="space-y-5 pb-20 md:pb-0">
     {{-- Header Sesi + Stepper --}}
     <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-start justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2 min-w-0">
-                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 truncate">{{ $sesi->nama }}</h1>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 break-words">{{ $sesi->nama }}</h1>
                 <x-badge :variant="($konteks['validasi']['dapat_hitung'] ?? false) ? 'success' : 'neutral'">
                     {{ $konteks['status_ringkas'] }}
                 </x-badge>
             </div>
+
+            <x-info-popup id="info-langkah-kriteria" title="Tentang Kriteria, Sifat, &amp; Makna Risiko" buttonLabel="Bantuan langkah Kriteria">
+                <p>
+                    Pada seluruh kriteria, skor tertinggi (5 atau 3) selalu bermakna paling baik, dan skor 1 selalu paling buruk.
+                </p>
+                <p>
+                    <strong>Yang dicari nilai terbesar (Benefit):</strong> Contoh Manfaat dan Urgensi. Kondisi paling menguntungkan mendapat skor tertinggi, paling lemah skor 1.
+                </p>
+                <p>
+                    <strong>Yang dicari beban terkecil (Cost):</strong> Contoh Biaya, Waktu, dan Risiko. Beban paling ringan (paling murah, paling cepat, atau paling aman) mendapat skor tertinggi; beban paling berat mendapat skor 1.
+                </p>
+                <p>
+                    <strong>Makna kriteria Risiko:</strong> Mengukur risiko terhadap sistem yang sedang berjalan bila fitur diterapkan (potensi sistem down, transaksi terganggu, data rusak/hilang, dan sulit dibatalkan), bukan sekadar tingkat kesulitan pengembangannya.
+                </p>
+            </x-info-popup>
         </div>
 
         <x-stepper :steps="$steps" :currentStep="2" />
     </div>
 
-    {{-- Satu kalimat bantuan + popup (i) --}}
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-sm text-slate-700">
-            Tentukan kriteria penilaian (minimal 2), tipe baik atau buruknya, dan opsi label skornya.
-        </p>
-        <x-info-popup id="info-langkah-kriteria" title="Tentang Kriteria, Sifat, &amp; Makna Risiko" buttonLabel="Bantuan langkah Kriteria">
-            <p>
-                Pada seluruh kriteria, skor tertinggi (5 atau 3) selalu bermakna paling baik, dan skor 1 selalu paling buruk.
-            </p>
-            <p>
-                <strong>Yang dicari nilai terbesar (Benefit):</strong> Contoh Manfaat dan Urgensi. Kondisi paling menguntungkan mendapat skor tertinggi, paling lemah skor 1.
-            </p>
-            <p>
-                <strong>Yang dicari beban terkecil (Cost):</strong> Contoh Biaya, Waktu, dan Risiko. Beban paling ringan (paling murah, paling cepat, atau paling aman) mendapat skor tertinggi; beban paling berat mendapat skor 1.
-            </p>
-            <p>
-                <strong>Makna kriteria Risiko:</strong> Mengukur risiko terhadap sistem yang sedang berjalan bila fitur diterapkan (potensi sistem down, transaksi terganggu, data rusak/hilang, dan sulit dibatalkan), bukan sekadar tingkat kesulitan pengembangannya.
-            </p>
-        </x-info-popup>
-    </div>
+    {{-- Satu kalimat bantuan --}}
+    <p class="text-sm text-slate-700">
+        Tentukan kriteria penilaian (minimal 2), tipe baik atau buruknya, dan opsi label skornya.
+    </p>
 
     {{-- Chip tambah cepat 5 kriteria siap pakai --}}
     <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 space-y-2">
@@ -62,7 +61,7 @@
                 @php
                     $sudahAda = in_array(mb_strtolower($saran['nama']), $kriteriaNamesLower, true);
                 @endphp
-                <form action="{{ route('sesi.kriteria.saran', $sesi) }}" method="POST" data-loading-form data-preserve-scroll>
+                <form action="{{ route('sesi.kriteria.saran', $sesi) }}" method="POST" data-loading-form data-action-label="Menambahkan kriteria siap pakai..." data-preserve-scroll>
                     @csrf
                     <input type="hidden" name="preset" value="{{ $saranKey }}">
                     <x-button
@@ -88,6 +87,7 @@
             data-kriteria-preset-form
             data-presets-json="{{ $presetsJson }}"
             data-loading-form
+            data-action-label="Menambahkan kriteria..."
             data-preserve-scroll
             data-preserve-focus-id="tambah-nama-kriteria"
         >
@@ -216,10 +216,12 @@
                             <x-slot:actions>
                                 <x-action-menu :id="'krit-menu-' . $krit['id']" :label="'Menu aksi ' . $krit['nama']">
                                     <form
+                                        role="none"
                                         action="{{ route('sesi.kriteria.destroy', [$sesi, $krit['id']]) }}"
                                         method="POST"
                                         data-confirm-message="Hapus kriteria {{ $krit['kode'] }} ({{ $krit['nama'] }})?"
                                         data-loading-form
+                                        data-action-label="Menghapus kriteria..."
                                         data-preserve-scroll
                                     >
                                         @csrf
@@ -238,6 +240,7 @@
                                 data-kriteria-preset-form
                                 data-presets-json="{{ $presetsJson }}"
                                 data-loading-form
+                                data-action-label="Menyimpan perubahan kriteria..."
                                 data-preserve-scroll
                             >
                                 @csrf

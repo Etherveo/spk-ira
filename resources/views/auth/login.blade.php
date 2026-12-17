@@ -13,7 +13,7 @@
         title="Masuk ke Akun"
         subtitle="Kelola sesi keputusan prioritas fitur atau pilihan Anda dengan metode TOPSIS."
     >
-        <form action="{{ route('login.attempt') }}" method="POST" class="space-y-4" data-loading-form>
+        <form action="{{ route('login.attempt') }}" method="POST" class="space-y-4" data-loading-form data-action-label="Memproses login...">
             @csrf
 
             <x-input

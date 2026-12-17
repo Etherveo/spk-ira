@@ -15,9 +15,9 @@
 <div class="space-y-5 pb-20 md:pb-0">
     {{-- Header Sesi + Stepper --}}
     <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-start justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2 min-w-0">
-                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 truncate">{{ $sesi->nama }}</h1>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 break-words">{{ $sesi->nama }}</h1>
                 <x-button
                     type="button"
                     variant="ghost"
@@ -32,27 +32,26 @@
                     {{ $konteks['status_ringkas'] }}
                 </x-badge>
             </div>
+
+            <x-info-popup id="info-langkah-alternatif" title="Tentang Langkah Alternatif" buttonLabel="Bantuan langkah Alternatif">
+                <p>
+                    <strong>Apa yang diisi:</strong> Nama tiap pilihan atau fitur yang akan diurutkan prioritasnya.
+                    Kode (A1, A2, dan seterusnya) disiapkan otomatis oleh sistem.
+                </p>
+                <p>
+                    <strong>Mengapa minimal 2:</strong> Perbandingan prioritas membutuhkan paling sedikit dua pilihan agar jarak relatifnya dapat dihitung.
+                    Anda dapat menambahkan keterangan singkat lewat tombol <strong>Keterangan</strong> di setiap baris bila perlu dicatat.
+                </p>
+            </x-info-popup>
         </div>
 
         <x-stepper :steps="$steps" :currentStep="1" />
     </div>
 
-    {{-- Satu kalimat bantuan + popup (i) --}}
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-sm text-slate-700">
-            Tulis daftar pilihan atau fitur yang ingin dibandingkan prioritasnya (minimal 2).
-        </p>
-        <x-info-popup id="info-langkah-alternatif" title="Tentang Langkah Alternatif" buttonLabel="Bantuan langkah Alternatif">
-            <p>
-                <strong>Apa yang diisi:</strong> Nama tiap pilihan atau fitur yang akan diurutkan prioritasnya.
-                Kode (A1, A2, dan seterusnya) disiapkan otomatis oleh sistem.
-            </p>
-            <p>
-                <strong>Mengapa minimal 2:</strong> Perbandingan prioritas membutuhkan paling sedikit dua pilihan agar jarak relatifnya dapat dihitung.
-                Anda dapat menambahkan keterangan singkat lewat tombol <strong>Keterangan</strong> di setiap baris bila perlu dicatat.
-            </p>
-        </x-info-popup>
-    </div>
+    {{-- Satu kalimat bantuan --}}
+    <p class="text-sm text-slate-700">
+        Tulis daftar pilihan atau fitur yang ingin dibandingkan prioritasnya (minimal 2).
+    </p>
 
     {{-- Form tambah satu baris di atas daftar --}}
     <form
@@ -60,6 +59,7 @@
         method="POST"
         class="flex flex-col sm:flex-row items-stretch sm:items-start gap-2.5"
         data-loading-form
+        data-action-label="Menambahkan alternatif..."
         data-preserve-scroll
         data-preserve-focus-id="tambah-nama-alternatif"
     >
@@ -134,10 +134,12 @@
                                         {{ $punyaKeterangan ? 'Ubah Keterangan' : 'Isi Keterangan' }}
                                     </x-button>
                                     <form
+                                        role="none"
                                         action="{{ route('sesi.alternatif.destroy', [$sesi, $alt['id']]) }}"
                                         method="POST"
                                         data-confirm-message="Hapus alternatif {{ $alt['kode'] }} ({{ $alt['nama'] }})?"
                                         data-loading-form
+                                        data-action-label="Menghapus alternatif..."
                                         data-preserve-scroll
                                     >
                                         @csrf
@@ -154,6 +156,7 @@
                                 method="POST"
                                 class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3"
                                 data-loading-form
+                                data-action-label="Menyimpan nama alternatif..."
                                 data-preserve-scroll
                             >
                                 @csrf
@@ -180,6 +183,7 @@
                                 method="POST"
                                 class="space-y-4"
                                 data-loading-form
+                                data-action-label="Menyimpan keterangan alternatif..."
                                 data-preserve-scroll
                             >
                                 @csrf
@@ -235,7 +239,7 @@
 </div>
 
 <x-modal id="modal-rename-sesi" title="Ubah Nama &amp; Tujuan Sesi">
-    <form action="{{ route('sesi.rename', $sesi) }}" method="POST" class="space-y-4" data-loading-form data-preserve-scroll>
+    <form action="{{ route('sesi.rename', $sesi) }}" method="POST" class="space-y-4" data-loading-form data-action-label="Menyimpan nama sesi..." data-preserve-scroll>
         @csrf
         @method('PUT')
 

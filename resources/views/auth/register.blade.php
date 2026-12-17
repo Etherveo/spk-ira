@@ -23,7 +23,7 @@
                 Silakan masuk menggunakan akun yang sudah ada atau hubungi pemilik aplikasi.
             </x-alert>
         @else
-            <form action="{{ route('register.store') }}" method="POST" class="space-y-4" data-loading-form>
+            <form action="{{ route('register.store') }}" method="POST" class="space-y-4" data-loading-form data-action-label="Mendaftarkan akun baru...">
                 @csrf
 
                 <x-input
