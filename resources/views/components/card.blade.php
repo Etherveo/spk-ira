@@ -1,13 +1,13 @@
 @props([
     'title' => null,
     'subtitle' => null,
-    'padding' => 'p-5 sm:p-6',
+    'padding' => 'p-4 sm:p-5',
 ])
 
-<section {{ $attributes->merge(['class' => "bg-white border border-slate-200 rounded-xl shadow-xs {$padding}"]) }}>
+<section {{ $attributes->merge(['class' => "bg-white border border-slate-200 rounded-xl {$padding}"]) }}>
     @if ($title !== null || $subtitle !== null || isset($actions))
         <header class="mb-4 pb-3 border-b border-slate-200 flex flex-wrap items-start justify-between gap-3">
-            <div>
+            <div class="min-w-0">
                 @if ($title !== null)
                     <h2 class="text-base sm:text-lg font-bold text-slate-900">{{ $title }}</h2>
                 @endif
@@ -16,7 +16,7 @@
                 @endif
             </div>
             @isset($actions)
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
                     {{ $actions }}
                 </div>
             @endisset

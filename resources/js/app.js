@@ -1,7 +1,58 @@
+const SCROLL_KEY = 'spk_preserve_scroll_state_v1';
+
+const restoreScrollAndFocus = () => {
+    try {
+        const raw = window.sessionStorage.getItem(SCROLL_KEY);
+        if (! raw) {
+            return;
+        }
+        window.sessionStorage.removeItem(SCROLL_KEY);
+        const saved = JSON.parse(raw);
+        if (! saved || saved.path !== window.location.pathname) {
+            return;
+        }
+
+        if (typeof saved.scrollY === 'number') {
+            window.scrollTo({ top: saved.scrollY, behavior: 'auto' });
+        }
+
+        if (saved.focusId) {
+            const target = document.getElementById(saved.focusId);
+            if (target && typeof target.focus === 'function') {
+                target.focus({ preventScroll: true });
+            }
+        }
+    } catch {
+        // Abaikan jika sessionStorage tidak tersedia
+    }
+};
+
 const initUiInteractions = () => {
     window.__spkUiInitialized = true;
 
-    // 1. Konfirmasi hapus sebelum form disubmit (didaftarkan lebih dulu dari loading state)
+    restoreScrollAndFocus();
+
+    // 1. Simpan posisi scroll & fokus sebelum form bertanda data-preserve-scroll disubmit
+    document.querySelectorAll('form[data-preserve-scroll]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            if (event.defaultPrevented) {
+                return;
+            }
+            try {
+                const focusId = form.getAttribute('data-preserve-focus-id')
+                    || (document.activeElement && document.activeElement.id ? document.activeElement.id : null);
+                window.sessionStorage.setItem(SCROLL_KEY, JSON.stringify({
+                    path: window.location.pathname,
+                    scrollY: window.scrollY,
+                    focusId,
+                }));
+            } catch {
+                // Abaikan jika sessionStorage dibatasi
+            }
+        });
+    });
+
+    // 2. Konfirmasi hapus sebelum form disubmit (didaftarkan sebelum loading state)
     document.querySelectorAll('form[data-confirm-message]').forEach((form) => {
         form.addEventListener('submit', (event) => {
             const msg = form.getAttribute('data-confirm-message');
@@ -11,7 +62,7 @@ const initUiInteractions = () => {
         });
     });
 
-    // 2. State loading otomatis pada form dengan atribut data-loading-form
+    // 3. State loading otomatis pada form dengan atribut data-loading-form
     document.querySelectorAll('form[data-loading-form]').forEach((form) => {
         form.addEventListener('submit', (event) => {
             if (event.defaultPrevented) {
@@ -36,7 +87,7 @@ const initUiInteractions = () => {
         });
     });
 
-    // 3. Toggle menu navigasi mobile yang dapat ditutup lewat tombol atau Escape
+    // 4. Toggle menu navigasi mobile + stepper mobile
     const toggleBtn = document.querySelector('[data-mobile-menu-toggle]');
     const mobileMenu = document.getElementById('mobile-nav-panel');
     if (toggleBtn && mobileMenu) {
@@ -58,7 +109,154 @@ const initUiInteractions = () => {
         });
     }
 
-    // 4. Hitung total bobot secara langsung pada halaman Bobot Kriteria
+    const stepperToggle = document.querySelector('[data-mobile-stepper-toggle]');
+    const stepperList = document.getElementById('mobile-stepper-list');
+    if (stepperToggle && stepperList) {
+        stepperToggle.addEventListener('click', () => {
+            const expanded = stepperToggle.getAttribute('aria-expanded') === 'true';
+            stepperList.classList.toggle('hidden', expanded);
+            stepperToggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+        });
+    }
+
+    // 5. Modal dialog aksesibel (info popup, buat sesi, ubah nama, keterangan alternatif)
+    let lastModalTrigger = null;
+
+    const closeModal = (dialog) => {
+        if (! dialog) {
+            return;
+        }
+        dialog.classList.add('hidden');
+        if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
+            lastModalTrigger.focus();
+            lastModalTrigger = null;
+        }
+    };
+
+    const openModal = (dialogId, triggerEl) => {
+        const dialog = document.getElementById(dialogId);
+        if (! dialog) {
+            return;
+        }
+        lastModalTrigger = triggerEl || document.activeElement;
+        dialog.classList.remove('hidden');
+
+        const focusTarget = dialog.querySelector('input:not([type="hidden"]), textarea, select, [data-modal-close]');
+        if (focusTarget && typeof focusTarget.focus === 'function') {
+            focusTarget.focus();
+        }
+    };
+
+    document.querySelectorAll('[data-modal-open]').forEach((btn) => {
+        btn.addEventListener('click', (event) => {
+            event.preventDefault();
+            const modalId = btn.getAttribute('data-modal-open');
+            if (modalId) {
+                openModal(modalId, btn);
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-modal-close]').forEach((btn) => {
+        btn.addEventListener('click', (event) => {
+            event.preventDefault();
+            const modalId = btn.getAttribute('data-modal-close');
+            const dialog = modalId ? document.getElementById(modalId) : btn.closest('[data-modal-dialog]');
+            closeModal(dialog);
+        });
+    });
+
+    document.querySelectorAll('[data-modal-dialog]').forEach((dialog) => {
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) {
+                closeModal(dialog);
+            }
+        });
+    });
+
+    // 6. Menu aksi titik tiga (...) aksesibel
+    const closeAllActionMenus = () => {
+        document.querySelectorAll('[data-action-menu]').forEach((menu) => {
+            const btn = menu.querySelector('[data-action-menu-toggle]');
+            const panel = menu.querySelector('[data-action-menu-panel]');
+            if (btn && panel) {
+                panel.classList.add('hidden');
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+    };
+
+    document.querySelectorAll('[data-action-menu]').forEach((menu) => {
+        const btn = menu.querySelector('[data-action-menu-toggle]');
+        const panel = menu.querySelector('[data-action-menu-panel]');
+        if (! btn || ! panel) {
+            return;
+        }
+
+        btn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            const wasOpen = btn.getAttribute('aria-expanded') === 'true';
+            closeAllActionMenus();
+            if (! wasOpen) {
+                panel.classList.remove('hidden');
+                btn.setAttribute('aria-expanded', 'true');
+            }
+        });
+    });
+
+    document.addEventListener('click', (event) => {
+        const target = event.target;
+        if (target instanceof Element && ! target.closest('[data-action-menu]')) {
+            closeAllActionMenus();
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') {
+            return;
+        }
+
+        const openDialog = document.querySelector('[data-modal-dialog]:not(.hidden)');
+        if (openDialog) {
+            closeModal(openDialog);
+            return;
+        }
+
+        const openMenuBtn = document.querySelector('[data-action-menu-toggle][aria-expanded="true"]');
+        if (openMenuBtn) {
+            closeAllActionMenus();
+            if (typeof openMenuBtn.focus === 'function') {
+                openMenuBtn.focus();
+            }
+        }
+    });
+
+    // 7. Collapse / Expand baris daftar & panel rincian
+    document.querySelectorAll('[data-disclosure]').forEach((box) => {
+        const btn = box.querySelector('[data-disclosure-toggle]');
+        const panel = box.querySelector('[data-disclosure-panel]');
+        if (! btn || ! panel) {
+            return;
+        }
+
+        btn.addEventListener('click', () => {
+            const expanded = btn.getAttribute('aria-expanded') === 'true';
+            panel.classList.toggle('hidden', expanded);
+            btn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+        });
+    });
+
+    // 8. Toast tutup ringkas
+    document.querySelectorAll('[data-toast-close]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const toast = btn.closest('[data-toast-item]');
+            if (toast) {
+                toast.remove();
+            }
+        });
+    });
+
+    // 9. Hitung total bobot secara langsung pada halaman Bobot Kriteria
     document.querySelectorAll('form[data-bobot-form]').forEach((form) => {
         const inputs = Array.from(form.querySelectorAll('[data-bobot-input]'));
         const totalValueEl = form.querySelector('[data-bobot-total-value]');
@@ -104,9 +302,9 @@ const initUiInteractions = () => {
             let boxClass = 'border-red-300 bg-red-50 text-red-900';
 
             if (hasEmptyOrInvalid) {
-                statusText = 'DITOLAK: ada bobot kosong atau bukan angka.';
+                statusText = 'Ada bobot kosong atau bukan angka.';
             } else if (hasNegative) {
-                statusText = 'DITOLAK: bobot tidak boleh negatif.';
+                statusText = 'Bobot tidak boleh negatif.';
             } else if (Math.abs(roundedTotal - 100) > 1e-6) {
                 const selisih = Math.round((100 - roundedTotal) * 10000) / 10000;
                 const selisihLabel = selisih > 0
@@ -114,10 +312,10 @@ const initUiInteractions = () => {
                     : `lebih ${Math.abs(selisih).toLocaleString('id-ID', { maximumFractionDigits: 4 })}`;
                 statusText = `Belum tepat 100 (${selisihLabel}).`;
             } else if (hasZero) {
-                statusText = 'PERHATIAN: total = 100, namun ada kriteria berbobot 0.';
+                statusText = 'Total 100, namun ada kriteria berbobot 0.';
                 boxClass = 'border-amber-300 bg-amber-50 text-amber-950';
             } else {
-                statusText = 'VALID: total bobot tepat 100.';
+                statusText = 'Total bobot tepat 100 dan siap dilanjutkan.';
                 boxClass = 'border-emerald-300 bg-emerald-50 text-emerald-950';
             }
 
@@ -131,14 +329,14 @@ const initUiInteractions = () => {
         updateLiveBobot();
     });
 
-    // 5. Tombol cetak laporan pada halaman hasil
+    // 10. Tombol cetak laporan pada halaman hasil
     document.querySelectorAll('[data-print-trigger]').forEach((btn) => {
         btn.addEventListener('click', () => {
             window.print();
         });
     });
 
-    // 6. Eye toggle tampil/sembunyi kata sandi (aksesibel keyboard, tidak mengirim form)
+    // 11. Eye toggle tampil/sembunyi kata sandi (aksesibel keyboard, tidak mengirim form)
     document.querySelectorAll('[data-password-toggle]').forEach((btn) => {
         btn.addEventListener('click', (event) => {
             event.preventDefault();
@@ -171,7 +369,7 @@ const initUiInteractions = () => {
         });
     });
 
-    // 7. Sinkronisasi nilai antar tampilan tabel desktop dan kartu mobile pada matriks skor
+    // 12. Sinkronisasi nilai antar tampilan tabel desktop dan kartu mobile pada matriks skor
     const syncSiblingFields = (sourceEl) => {
         const key = sourceEl.getAttribute('data-sync-nilai-key');
         if (! key) {
@@ -189,12 +387,15 @@ const initUiInteractions = () => {
         field.addEventListener(evtName, () => syncSiblingFields(field));
     });
 
-    // 8. Sinkronisasi preset skala & keterangan arah Benefit vs Cost pada form kriteria
+    // 13. Form Kriteria: pilihan tipe (Benefit/Cost), jumlah opsi (3/5), preset pendek, edit label & pratinjau Opsi 2
     document.querySelectorAll('[data-kriteria-preset-form]').forEach((form) => {
         const attrSelect = form.querySelector('[data-atribut-select]');
+        const attrRadios = Array.from(form.querySelectorAll('input[name="atribut"]'));
+        const opsiRadios = Array.from(form.querySelectorAll('input[name="jumlah_opsi"]'));
         const presetSelect = form.querySelector('[data-preset-select]');
+        const previewEl = form.querySelector('[data-skala-preview]');
         const presetsJson = form.getAttribute('data-presets-json');
-        if (! attrSelect || ! presetSelect || ! presetsJson) {
+        if (! presetSelect || ! presetsJson) {
             return;
         }
 
@@ -205,22 +406,69 @@ const initUiInteractions = () => {
             return;
         }
 
-        const fillLabelsFromPreset = (presetKey) => {
-            const preset = presets[presetKey];
-            if (! preset || ! preset.opsi) {
+        const getAttr = () => {
+            if (attrSelect) {
+                return attrSelect.value === 'cost' ? 'cost' : 'benefit';
+            }
+            const checked = attrRadios.find((r) => r.checked);
+            return checked && checked.value === 'cost' ? 'cost' : 'benefit';
+        };
+
+        const getJumlahOpsi = () => {
+            const checked = opsiRadios.find((r) => r.checked);
+            return checked && checked.value === '3' ? 3 : 5;
+        };
+
+        const updatePreview = () => {
+            if (! previewEl) {
                 return;
             }
-            [5, 4, 3, 2, 1].forEach((skor) => {
-                const input = form.querySelector(`[data-label-skor="${skor}"]`);
-                const opt = preset.opsi[String(skor)] || preset.opsi[skor];
-                if (input && opt) {
-                    input.value = opt.label || '';
+            const maxOpsi = getJumlahOpsi();
+            const parts = [];
+            for (let s = 1; s <= maxOpsi; s++) {
+                const input = form.querySelector(`[data-label-skor="${s}"]`);
+                const labelVal = input ? input.value.trim() : '';
+                parts.push(`${s} ${labelVal || '-'}`);
+            }
+            previewEl.textContent = parts.join(' · ');
+        };
+
+        const updateVisibleLabelRows = () => {
+            const maxOpsi = getJumlahOpsi();
+            form.querySelectorAll('[data-label-row]').forEach((row) => {
+                const skorNum = Number(row.getAttribute('data-label-row'));
+                const hidden = maxOpsi === 3 && skorNum > 3;
+                row.classList.toggle('hidden', hidden);
+                const inp = row.querySelector('input');
+                if (inp) {
+                    inp.disabled = hidden;
                 }
             });
         };
 
+        const fillLabelsFromPreset = (presetKey) => {
+            const preset = presets[presetKey];
+            if (! preset) {
+                return;
+            }
+            const maxOpsi = getJumlahOpsi();
+            const opsiMap = maxOpsi === 3 ? (preset.opsi_3 || preset.opsi) : preset.opsi;
+            if (! opsiMap) {
+                return;
+            }
+            for (let skor = 1; skor <= maxOpsi; skor++) {
+                const input = form.querySelector(`[data-label-skor="${skor}"]`);
+                const opt = opsiMap[String(skor)] || opsiMap[skor];
+                if (input && opt) {
+                    input.value = opt.label || '';
+                }
+            }
+            updateVisibleLabelRows();
+            updatePreview();
+        };
+
         const filterPresetsByAttr = (shouldFillDefault) => {
-            const attr = attrSelect.value === 'cost' ? 'cost' : 'benefit';
+            const attr = getAttr();
             const options = Array.from(presetSelect.options);
             let firstValid = null;
 
@@ -245,112 +493,29 @@ const initUiInteractions = () => {
             }
         };
 
-        attrSelect.addEventListener('change', () => filterPresetsByAttr(true));
-        presetSelect.addEventListener('change', () => fillLabelsFromPreset(presetSelect.value));
-        filterPresetsByAttr(false);
-    });
-
-    // 9. Saran skor label 1-5 deterministik dari basis angka opsional (rupiah/minggu)
-    document.querySelectorAll('[data-basis-cell]').forEach((cell) => {
-        const basisInput = cell.querySelector('[data-basis-angka-input]');
-        const saranBox = cell.querySelector('[data-saran-box]');
-        const saranText = cell.querySelector('[data-saran-text]');
-        const applyBtn = cell.querySelector('[data-apply-saran]');
-        const selectKey = cell.getAttribute('data-target-select-key');
-        const rangeJson = cell.getAttribute('data-range-options');
-
-        if (! basisInput || ! saranText || ! selectKey || ! rangeJson) {
-            return;
+        if (attrSelect) {
+            attrSelect.addEventListener('change', () => filterPresetsByAttr(true));
         }
-
-        let opsi = [];
-        try {
-            opsi = JSON.parse(rangeJson);
-        } catch {
-            return;
-        }
-
-        const findSuggestion = (angka) => {
-            if (! Number.isFinite(angka) || angka < 0) {
-                return null;
-            }
-            const terurut = [...opsi].sort((a, b) => a.skor - b.skor);
-            for (const item of terurut) {
-                if (item.min === null && item.max === null) {
-                    continue;
-                }
-                if (item.max !== null && angka <= item.max + 1e-9) {
-                    if (item.min === null || angka >= item.min - 1e-9) {
-                        return item;
-                    }
-                }
-                if (item.max === null && item.min !== null && angka > item.min + 1e-9) {
-                    return item;
-                }
-            }
-            return terurut.find((item) => item.min !== null || item.max !== null) || null;
-        };
-
-        const updateSuggestion = () => {
-            const raw = (basisInput.value ?? '').trim();
-            if (raw === '') {
-                saranText.textContent = 'Isi basis angka opsional untuk saran label otomatis.';
-                if (applyBtn) {
-                    applyBtn.disabled = true;
-                    applyBtn.setAttribute('aria-disabled', 'true');
-                    applyBtn.removeAttribute('data-suggested-skor');
-                }
-                return;
-            }
-            const num = Number(raw);
-            const match = findSuggestion(num);
-            if (! match) {
-                saranText.textContent = 'Angka basis tidak valid (>= 0).';
-                if (applyBtn) {
-                    applyBtn.disabled = true;
-                    applyBtn.setAttribute('aria-disabled', 'true');
-                }
-                return;
-            }
-
-            saranText.textContent = `Saran label: ${match.skor} - ${match.label}`;
-            if (applyBtn) {
-                applyBtn.disabled = false;
-                applyBtn.setAttribute('aria-disabled', 'false');
-                applyBtn.setAttribute('data-suggested-skor', String(match.skor));
-            }
-            if (saranBox) {
-                saranBox.classList.remove('hidden');
-            }
-        };
-
-        basisInput.addEventListener('input', () => {
-            syncSiblingFields(basisInput);
-            // Sinkronkan juga saran ke sibling cell pada layout desktop/mobile
-            document.querySelectorAll(`[data-target-select-key="${selectKey}"]`).forEach((peer) => {
-                const peerInput = peer.querySelector('[data-basis-angka-input]');
-                if (peerInput && peerInput !== basisInput) {
-                    peerInput.value = basisInput.value;
-                }
+        attrRadios.forEach((radio) => {
+            radio.addEventListener('change', () => {
+                filterPresetsByAttr(true);
+                fillLabelsFromPreset(presetSelect.value);
             });
-            updateSuggestion();
+        });
+        opsiRadios.forEach((radio) => {
+            radio.addEventListener('change', () => {
+                updateVisibleLabelRows();
+                fillLabelsFromPreset(presetSelect.value);
+            });
+        });
+        presetSelect.addEventListener('change', () => fillLabelsFromPreset(presetSelect.value));
+        form.querySelectorAll('[data-label-skor]').forEach((inp) => {
+            inp.addEventListener('input', updatePreview);
         });
 
-        if (applyBtn) {
-            applyBtn.addEventListener('click', (event) => {
-                event.preventDefault();
-                const suggested = applyBtn.getAttribute('data-suggested-skor');
-                if (! suggested) {
-                    return;
-                }
-                document.querySelectorAll(`[data-sync-nilai-key="${selectKey}"]`).forEach((sel) => {
-                    sel.value = suggested;
-                    sel.dispatchEvent(new Event('change', { bubbles: true }));
-                });
-            });
-        }
-
-        updateSuggestion();
+        filterPresetsByAttr(false);
+        updateVisibleLabelRows();
+        updatePreview();
     });
 };
 

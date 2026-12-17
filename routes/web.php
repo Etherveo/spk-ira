@@ -43,6 +43,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/{sesi}/duplikat', [SpkController::class, 'duplicate'])->name('duplicate');
         Route::delete('/{sesi}', [SpkController::class, 'destroy'])->name('destroy');
 
+        // Preferensi Rentang Biaya & Waktu per Sesi (di luar alur 5 langkah TOPSIS)
+        Route::get('/{sesi}/pengaturan-rentang', [SpkController::class, 'pengaturanRentang'])->name('rentang');
+        Route::put('/{sesi}/pengaturan-rentang', [SpkController::class, 'updatePengaturanRentang'])->name('rentang.update');
+        Route::post('/{sesi}/pengaturan-rentang/reset', [SpkController::class, 'resetPengaturanRentang'])->name('rentang.reset');
+
         // Langkah 1: Alternatif
         Route::get('/{sesi}/alternatif', [SpkController::class, 'alternatif'])->name('alternatif');
         Route::post('/{sesi}/alternatif', [SpkController::class, 'storeAlternatif'])->name('alternatif.store');

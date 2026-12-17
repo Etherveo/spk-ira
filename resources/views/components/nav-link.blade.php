@@ -7,15 +7,19 @@
 
 @php
     $base = $mobile
-        ? 'flex items-center justify-between w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
-        : 'inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-lg border text-sm font-semibold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+        ? 'flex items-center justify-between w-full min-h-[44px] px-3 py-2 rounded-md text-sm font-semibold underline decoration-white/60 underline-offset-4 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+        : 'inline-flex items-center gap-1.5 min-h-[44px] px-2.5 py-2 text-sm font-semibold whitespace-nowrap underline underline-offset-4 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
     if ($disabled) {
-        $state = 'bg-blue-950 text-blue-200 border-blue-700 cursor-not-allowed';
+        $state = 'text-blue-200 border border-blue-700/70 rounded-md cursor-not-allowed no-underline';
     } elseif ($active) {
-        $state = 'bg-white text-blue-950 border-white shadow-xs underline decoration-blue-900/60 underline-offset-4 cursor-pointer';
+        $state = $mobile
+            ? 'text-white bg-blue-800/70 border border-blue-300/70 decoration-white cursor-pointer'
+            : 'text-white border-b-2 border-white decoration-white font-bold cursor-pointer';
     } else {
-        $state = 'bg-blue-800 text-white border-blue-300/50 hover:bg-blue-700 hover:border-white active:bg-blue-950 cursor-pointer';
+        $state = $mobile
+            ? 'text-blue-100 hover:text-white hover:bg-blue-800/40 decoration-blue-200/70 cursor-pointer'
+            : 'text-blue-100 hover:text-white decoration-blue-200/60 hover:decoration-white cursor-pointer';
     }
 @endphp
 

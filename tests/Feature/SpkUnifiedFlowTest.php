@@ -235,4 +235,64 @@ class SpkUnifiedFlowTest extends TestCase
             ->assertDontSee('Jumlah pengguna terdampak')
             ->assertDontSee('Biaya Kumulatif');
     }
+
+    public function test_pengaturan_rentang_biaya_dan_waktu_berlaku_per_sesi(): void
+    {
+        $sesi = app(\App\Services\ProvisionSimulasiSession::class)->buatContohIra($this->user);
+
+        $this->actingAs($this->user)
+            ->get("/sesi/{$sesi->id}/pengaturan-rentang")
+            ->assertOk()
+            ->assertSee('Pengaturan Rentang Sesi:')
+            ->assertSee('Rp 2.000.000');
+
+        // Tolak batas yang tidak naik berurutan
+        $this->actingAs($this->user)
+            ->from("/sesi/{$sesi->id}/pengaturan-rentang")
+            ->put("/sesi/{$sesi->id}/pengaturan-rentang", [
+                'biaya' => [
+                    'opsi_5' => [5000000, 4000000, 8000000, 12000000],
+                    'opsi_3' => [6000000, 10000000],
+                ],
+                'waktu' => [
+                    'opsi_5' => [1, 2, 3, 4],
+                    'opsi_3' => [2, 4],
+                ],
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/pengaturan-rentang")
+            ->assertSessionHasErrors(['biaya.opsi_5.1']);
+
+        // Simpan batas rentang baru khusus sesi ini
+        $this->actingAs($this->user)
+            ->put("/sesi/{$sesi->id}/pengaturan-rentang", [
+                'biaya' => [
+                    'opsi_5' => [5000000, 10000000, 15000000, 20000000],
+                    'opsi_3' => [7000000, 14000000],
+                ],
+                'waktu' => [
+                    'opsi_5' => [2, 4, 6, 8],
+                    'opsi_3' => [3, 6],
+                ],
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/pengaturan-rentang")
+            ->assertSessionHas('status');
+
+        $this->actingAs($this->user)
+            ->get("/sesi/{$sesi->id}/skor")
+            ->assertOk()
+            ->assertSee('Rp 5.000.000')
+            ->assertSee('Rp 20.000.000')
+            ->assertSee('8 minggu');
+
+        // Reset ke bawaan
+        $this->actingAs($this->user)
+            ->post("/sesi/{$sesi->id}/pengaturan-rentang/reset")
+            ->assertRedirect("/sesi/{$sesi->id}/pengaturan-rentang");
+
+        $this->actingAs($this->user)
+            ->get("/sesi/{$sesi->id}/skor")
+            ->assertOk()
+            ->assertSee('Rp 2.000.000')
+            ->assertSee('4 minggu');
+    }
 }

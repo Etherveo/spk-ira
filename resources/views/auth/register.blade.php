@@ -3,8 +3,13 @@
 @section('title', 'Daftar Akun')
 
 @section('content')
-<div class="max-w-md mx-auto mt-4 sm:mt-8 space-y-5">
-    <x-card title="Daftar Akun Baru" subtitle="Buat akun pribadi agar data dan perhitungan TOPSIS Anda terpisah dari pengguna lain.">
+<div class="max-w-md mx-auto mt-4 sm:mt-8 space-y-4">
+    <div class="flex items-center justify-center gap-2.5">
+        <img src="{{ asset('favicon.png') }}" alt="" width="32" height="32" class="w-8 h-8 rounded-md border border-slate-200 bg-white p-0.5">
+        <span class="text-lg font-bold text-slate-900 tracking-tight">SPK Prioritas TOPSIS</span>
+    </div>
+
+    <x-card title="Daftar Akun Baru" subtitle="Buat akun pribadi untuk menyimpan daftar sesi keputusan dan perhitungan Anda.">
         <div class="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 flex items-center justify-between gap-2">
             <span>Kuota pendaftar saat ini:</span>
             <x-badge :variant="$kuotaPenuh ? 'danger' : 'info'">
@@ -71,8 +76,8 @@
         </div>
     </x-card>
 
-    <x-alert variant="info" title="Catatan Keamanan Akun">
-        Simpan username dan kata sandi Anda dengan baik. Sistem ini tidak memakai alamat surel dan belum menyediakan fitur lupa kata sandi.
+    <x-alert variant="info" title="Catatan Akun">
+        Simpan username dan kata sandi Anda dengan baik. Sistem ini tidak memakai surel dan tidak menyediakan fitur reset kata sandi.
     </x-alert>
 </div>
 @endsection

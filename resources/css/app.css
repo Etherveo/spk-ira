@@ -77,6 +77,26 @@
     }
 }
 
+/* Kolom pertama menempel saat digeser horizontal pada tabel rincian */
+.ds-sticky-first-col th:first-child,
+.ds-sticky-first-col td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    background-color: #ffffff;
+    box-shadow: 1px 0 0 #e2e8f0;
+}
+
+.ds-sticky-first-col thead th:first-child {
+    background-color: #f1f5f9;
+    z-index: 20;
+}
+
+.ds-scroll-list {
+    max-height: 460px;
+    overflow-y: auto;
+}
+
 @media print {
     header,
     footer,
@@ -92,6 +112,14 @@
     main {
         max-width: 100% !important;
         padding: 0 !important;
+    }
+
+    .ds-print-show {
+        display: block !important;
+    }
+
+    details[data-print-open] {
+        display: block !important;
     }
 
     section,

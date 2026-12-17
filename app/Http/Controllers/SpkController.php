@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Decision\SkalaLabelHelper;
 use App\Http\Requests\SpkAlternatifRequest;
 use App\Http\Requests\SpkKriteriaRequest;
+use App\Http\Requests\SpkPengaturanRentangRequest;
 use App\Http\Requests\SpkSesiRequest;
 use App\Models\Alternatif;
 use App\Models\Kriteria;
@@ -115,6 +116,51 @@ class SpkController extends Controller
         return redirect()
             ->route('dashboard')
             ->with('status', "Sesi \"{$nama}\" telah dihapus.");
+    }
+
+    public function pengaturanRentang(SesiKeputusan $sesi): View
+    {
+        $rentang = SkalaLabelHelper::normalisasiPengaturanRentang($sesi->pengaturan_rentang);
+
+        return view('spk.pengaturan-rentang', [
+            'sesi' => $sesi,
+            'rentang' => $rentang,
+            'pratinjauBiaya5' => SkalaLabelHelper::rentangUntukPreset('biaya', 5, $rentang),
+            'pratinjauBiaya3' => SkalaLabelHelper::rentangUntukPreset('biaya', 3, $rentang),
+            'pratinjauWaktu5' => SkalaLabelHelper::rentangUntukPreset('waktu', 5, $rentang),
+            'pratinjauWaktu3' => SkalaLabelHelper::rentangUntukPreset('waktu', 3, $rentang),
+        ]);
+    }
+
+    public function updatePengaturanRentang(SpkPengaturanRentangRequest $request, SesiKeputusan $sesi): RedirectResponse
+    {
+        $data = $request->validated();
+
+        $normalized = SkalaLabelHelper::normalisasiPengaturanRentang([
+            'biaya' => [
+                'opsi_5' => array_map('floatval', array_values($data['biaya']['opsi_5'])),
+                'opsi_3' => array_map('floatval', array_values($data['biaya']['opsi_3'])),
+            ],
+            'waktu' => [
+                'opsi_5' => array_map('floatval', array_values($data['waktu']['opsi_5'])),
+                'opsi_3' => array_map('floatval', array_values($data['waktu']['opsi_3'])),
+            ],
+        ]);
+
+        $sesi->update(['pengaturan_rentang' => $normalized]);
+
+        return redirect()
+            ->route('sesi.rentang', $sesi)
+            ->with('status', 'Pengaturan rentang Biaya dan Waktu sesi ini disimpan.');
+    }
+
+    public function resetPengaturanRentang(SesiKeputusan $sesi): RedirectResponse
+    {
+        $sesi->update(['pengaturan_rentang' => SkalaLabelHelper::defaultPengaturanRentang()]);
+
+        return redirect()
+            ->route('sesi.rentang', $sesi)
+            ->with('status', 'Pengaturan rentang dikembalikan ke nilai bawaan.');
     }
 
     public function alternatif(SesiKeputusan $sesi, SpkSessionAssembler $assembler): View

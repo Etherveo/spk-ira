@@ -4,9 +4,14 @@
 
 @section('content')
 <div class="max-w-md mx-auto py-8 sm:py-12 space-y-4">
+    <div class="flex items-center justify-center gap-2.5">
+        <img src="{{ asset('favicon.png') }}" alt="" width="32" height="32" class="w-8 h-8 rounded-md border border-slate-200 bg-white p-0.5">
+        <span class="text-lg font-bold text-slate-900 tracking-tight">SPK Prioritas TOPSIS</span>
+    </div>
+
     <x-card
-        title="SPK Ira Stationery Gorontalo"
-        subtitle="Sistem Pendukung Keputusan Prioritas Pengembangan Fitur Website (Metode TOPSIS)"
+        title="Masuk ke Akun"
+        subtitle="Kelola sesi keputusan prioritas fitur atau pilihan Anda dengan metode TOPSIS."
     >
         <form action="{{ route('login.attempt') }}" method="POST" class="space-y-4" data-loading-form>
             @csrf
@@ -38,7 +43,7 @@
                     :fullWidth="true"
                     loadingText="Memeriksa akun..."
                 >
-                    Masuk ke Sistem
+                    Masuk
                 </x-button>
 
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 text-sm">

@@ -94,12 +94,12 @@ class AuditLogAndErrorPagesTest extends TestCase
             ->assertNotFound();
 
         $res404->assertSee('Halaman Tidak Ditemukan')
-            ->assertSee('Kembali ke Dashboard')
+            ->assertSee('Kembali ke Sesi')
             ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
 
         $html419 = view('errors.419')->render();
         $this->assertStringContainsString('Sesi Formulir Kedaluwarsa', $html419);
-        $this->assertStringContainsString('Kembali ke Dashboard', $html419);
+        $this->assertStringContainsString('Kembali ke Sesi', $html419);
         $this->assertStringContainsString('<meta name="robots" content="noindex, nofollow">', $html419);
     }
 
