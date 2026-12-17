@@ -1,263 +1,152 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard')
+@section('title', 'Dashboard Sesi SPK TOPSIS')
 
 @section('content')
 @php
     use App\Support\FormatIndonesia;
-
-    $totalBobot = collect($kriteria)->sum('bobot');
-    $statusKeseluruhan = $validasi['status_keseluruhan'] ?? 'ADA YANG PERIKSA';
-    $statusVariant = match ($statusKeseluruhan) {
-        'SEMUA OK' => 'success',
-        'OK DENGAN PERHATIAN' => 'warning',
-        default => 'danger',
-    };
 @endphp
 
-@if ($sesi && $sesi->is_simulasi)
-    <x-alert variant="warning" title="DATA SIMULASI">
-        Sesi keputusan aktif ini berisi data simulasi dari workbook
-        <code class="font-mono text-xs bg-yellow-100 px-1.5 py-0.5 rounded">Perhitungan TOPSIS_Ira_Stationery_v3.xlsx</code>
-        untuk pengujian sistem, bukan data survei nyata toko.
-    </x-alert>
-@endif
+<x-card title="Selamat datang, {{ auth()->user()->nama }}" subtitle="Kelola sesi penentuan prioritas TOPSIS milik akun Anda. Setiap sesi berjalan mengikuti 5 langkah murni TOPSIS.">
+    <x-slot:actions>
+        <x-button variant="ghost" size="sm" :href="route('welcome.show')">
+            Panduan Alur
+        </x-button>
+    </x-slot:actions>
 
-<x-card>
-    <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="space-y-1">
-            <div class="flex flex-wrap items-center gap-2">
-                <h1 class="text-xl sm:text-2xl font-bold text-slate-900">
-                    Selamat datang, {{ auth()->user()->nama }}
-                </h1>
-                @if ($sesi && $sesi->is_simulasi)
-                    <x-badge variant="simulasi">DATA SIMULASI</x-badge>
-                @endif
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Buat Sesi Baru dari Nol</h2>
+                <p class="mt-1 text-sm text-slate-700">
+                    Susun daftar alternatif, kriteria (Benefit atau Cost lengkap dengan 5 label skor), bobot total 100, dan pilihan skor Anda sendiri.
+                </p>
             </div>
-            <p class="text-sm text-slate-600">
-                @if ($sesi)
-                    Sesi aktif: <strong class="text-slate-900">{{ $sesi->nama }}</strong>.
-                    Ikuti langkah berurutan di bawah ini untuk mengelola alternatif, kriteria dan bobot, skor, estimasi biaya dan waktu, serta meninjau hasil TOPSIS.
-                @else
-                    Ruang kerja akun Anda masih kosong. Muat contoh studi kasus Ira Stationery atau baca panduan untuk memulai.
-                @endif
-            </p>
+
+            <form action="{{ route('sesi.store') }}" method="POST" class="space-y-3" data-loading-form>
+                @csrf
+
+                <x-input
+                    name="nama"
+                    label="Nama Sesi Keputusan"
+                    placeholder="Contoh: Prioritas Fitur Website Ira Stationery"
+                    :required="true"
+                />
+
+                <x-textarea
+                    name="tujuan"
+                    label="Tujuan Keputusan (Opsional)"
+                    placeholder="Contoh: Menentukan fitur yang perlu dikembangkan paling awal."
+                    :rows="2"
+                />
+
+                <x-button type="submit" variant="primary" loadingText="Membuat sesi...">
+                    Buat Sesi Baru
+                </x-button>
+            </form>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-            @if ($sesi)
-                <x-button variant="primary" :href="route('hasil.index')">
-                    Lihat Hasil TOPSIS
+        <div class="rounded-xl border border-blue-200 bg-blue-50/70 p-4 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-base font-bold text-slate-900">Contoh Ira Stationery (5 Kriteria)</h2>
+                    <x-badge variant="simulasi">CONTOH SIMULASI</x-badge>
+                </div>
+                <p class="text-sm text-slate-700">
+                    Muat contoh siap hitung berisi 5 alternatif fitur Ira Stationery Gorontalo dan 5 kriteria berlabel
+                    (Manfaat bobot 25, Urgensi 30, Biaya 25, Waktu 10, Risiko 10) sebagai rujukan atau bahan ubah ulang di akun Anda.
+                </p>
+            </div>
+
+            <form action="{{ route('sesi.muatContohIra') }}" method="POST" data-loading-form>
+                @csrf
+                <x-button type="submit" variant="secondary" loadingText="Memuat contoh...">
+                    Muat Contoh Ira Stationery
                 </x-button>
-                <x-button variant="secondary" :href="route('alternatif.index')">
-                    Kelola Alternatif
-                </x-button>
-                @if ($sesi->is_simulasi)
-                    <form
-                        action="{{ route('sesi.resetSimulasi') }}"
-                        method="POST"
-                        data-confirm-message="Kembalikan seluruh data studi kasus akun Anda ke kondisi simulasi awal workbook v3?"
-                        data-loading-form
-                    >
-                        @csrf
-                        <x-button type="submit" variant="danger" size="sm" loadingText="Mengembalikan...">
-                            Kembalikan ke Data Simulasi Awal
-                        </x-button>
-                    </form>
-                @endif
-            @endif
-            <x-button variant="ghost" :href="route('modular.index')">
-                TOPSIS Modular
-            </x-button>
-            <x-button variant="ghost" :href="route('welcome.show')">
-                Panduan
-            </x-button>
+            </form>
         </div>
     </div>
 </x-card>
 
-@if (! $sesi)
-    <x-empty-state
-        title="Belum Ada Sesi Studi Kasus pada Akun Anda"
-        description="Akun baru tidak langsung diisi data contoh agar ruang kerja Anda tetap bersih. Anda bisa memuat salinan contoh studi kasus Ira Stationery kapan saja tanpa memengaruhi akun pengguna lain."
-    >
-        <x-slot:action>
-            <div class="flex flex-wrap items-center justify-center gap-3">
-                <form action="{{ route('welcome.loadStudiKasus') }}" method="POST" data-loading-form>
-                    @csrf
-                    <x-button type="submit" variant="primary" loadingText="Menyiapkan data...">
-                        Muat Contoh Studi Kasus Ira Stationery
-                    </x-button>
-                </form>
-                <x-button variant="secondary" :href="route('modular.index')">
-                    Buat Sesi TOPSIS Modular
-                </x-button>
-                <x-button variant="ghost" :href="route('welcome.show')">
-                    Baca Panduan Alur
-                </x-button>
-            </div>
-        </x-slot:action>
-    </x-empty-state>
-@else
-<x-stepper :steps="$steps" />
+<x-card title="Daftar Sesi SPK Anda" subtitle="Seluruh sesi tersimpan terisolasi per akun sehingga perhitungan Anda tidak memengaruhi pengguna lain.">
+    @if ($daftarSesi->isEmpty())
+        <x-empty-state
+            title="Belum Ada Sesi Keputusan di Akun Anda"
+            description="Buat sesi baru di atas untuk memulai dari nol, atau klik Muat Contoh Ira Stationery untuk mempelajari contoh lengkap 5 kriteria."
+        />
+    @else
+        <div class="space-y-3">
+            @foreach ($daftarSesi as $item)
+                @php
+                    $info = $ringkasanSesi[$item->id] ?? ['status' => 'PERLU PERBAIKAN', 'dapat_hitung' => false, 'prioritas_utama' => null];
+                    $badgeVar = match ($info['status']) {
+                        'SEMUA OK' => 'success',
+                        'OK DENGAN PERHATIAN' => 'warning',
+                        default => 'neutral',
+                    };
+                @endphp
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-    <x-card padding="p-4">
-        <p class="text-xs font-bold uppercase tracking-wide text-slate-600">Alternatif Fitur</p>
-        <p class="mt-1 text-2xl font-bold text-blue-900 tabular-nums">{{ count($alternatif) }}</p>
-        <p class="mt-1 text-xs text-slate-600">Arah Pengembangan</p>
-    </x-card>
+                <div class="rounded-xl border border-slate-200 bg-white p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="space-y-1.5 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-base font-bold text-slate-900">{{ $item->nama }}</h3>
+                            @if ($item->is_simulasi)
+                                <x-badge variant="simulasi">CONTOH SIMULASI</x-badge>
+                            @endif
+                            <x-badge :variant="$badgeVar">
+                                {{ $info['dapat_hitung'] ? $info['status'] : 'Draft Belum Lengkap' }}
+                            </x-badge>
+                        </div>
 
-    <x-card padding="p-4">
-        <p class="text-xs font-bold uppercase tracking-wide text-slate-600">Kriteria &amp; Total Bobot</p>
-        <p class="mt-1 text-2xl font-bold text-blue-900 tabular-nums">{{ count($kriteria) }} kriteria</p>
-        <p class="mt-1 text-xs text-slate-600 tabular-nums">
-            Total bobot: {{ FormatIndonesia::bulat($totalBobot) }} / 100 poin
-        </p>
-    </x-card>
+                        @if ($item->tujuan)
+                            <p class="text-sm text-slate-700">{{ $item->tujuan }}</p>
+                        @endif
 
-    <x-card padding="p-4">
-        <p class="text-xs font-bold uppercase tracking-wide text-slate-600">Status Validasi</p>
-        <div class="mt-2">
-            <x-badge :variant="$statusVariant">{{ $statusKeseluruhan }}</x-badge>
+                        <p class="text-xs text-slate-700">
+                            {{ $item->alternatif_count }} alternatif, {{ $item->kriteria_count }} kriteria
+                            @if ($info['prioritas_utama'])
+                                · Peringkat #1 saat ini:
+                                <strong class="text-blue-900">{{ $info['prioritas_utama']['kode'] }} ({{ $info['prioritas_utama']['nama'] }}, V = {{ FormatIndonesia::desimal($info['prioritas_utama']['v'], 4) }})</strong>
+                            @endif
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <x-button
+                            variant="primary"
+                            size="sm"
+                            :href="$info['dapat_hitung'] ? route('sesi.hasil', $item) : route('sesi.alternatif', $item)"
+                        >
+                            {{ $info['dapat_hitung'] ? 'Lihat Hasil' : 'Lanjutkan Pengisian' }}
+                        </x-button>
+
+                        <x-button variant="secondary" size="sm" :href="route('sesi.alternatif', $item)">
+                            Ubah Data
+                        </x-button>
+
+                        <form action="{{ route('sesi.duplicate', $item) }}" method="POST" data-loading-form>
+                            @csrf
+                            <x-button type="submit" variant="ghost" size="sm" loadingText="Menyalin...">
+                                Duplikat
+                            </x-button>
+                        </form>
+
+                        <form
+                            action="{{ route('sesi.destroy', $item) }}"
+                            method="POST"
+                            data-confirm-message="Hapus sesi '{{ $item->nama }}' secara permanen?"
+                            data-loading-form
+                        >
+                            @csrf
+                            @method('DELETE')
+                            <x-button type="submit" variant="danger" size="sm" loadingText="Menghapus...">
+                                Hapus
+                            </x-button>
+                        </form>
+                    </div>
+                </div>
+            @endforeach
         </div>
-        <p class="mt-2 text-xs text-slate-600">
-            {{ count($validasi['items'] ?? []) }} pemeriksaan aktif
-        </p>
-        <div class="mt-1">
-            <x-link :href="route('validasi.index')" class="text-xs">Lihat rincian validasi</x-link>
-        </div>
-    </x-card>
-
-    <x-card padding="p-4">
-        <p class="text-xs font-bold uppercase tracking-wide text-slate-600">Rekomendasi Prioritas #1</p>
-        @if ($prioritasUtama)
-            <p class="mt-1 text-lg font-bold text-blue-900">
-                {{ $prioritasUtama['kode'] }} · V = {{ FormatIndonesia::desimal($prioritasUtama['v'], 4) }}
-            </p>
-            <p class="mt-1 text-xs text-slate-700">{{ $prioritasUtama['nama'] }}</p>
-        @else
-            <p class="mt-1 text-base font-bold text-slate-700">Belum tersedia</p>
-            <p class="mt-1 text-xs text-slate-600">Lengkapi data masukan terlebih dahulu.</p>
-        @endif
-    </x-card>
-</div>
-
-@if ($prioritasUtama)
-    <x-alert variant="success" title="Ringkasan Rekomendasi Saat Ini">
-        {{ $hasilTopsis['rekomendasi'] }}
-    </x-alert>
-@endif
-
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-    <x-card title="Daftar Alternatif Fitur" subtitle="Sumber: Sheet Alternatif dan Estimasi_Biaya_Waktu">
-        <x-slot:actions>
-            <x-badge variant="neutral">{{ count($alternatif) }} item</x-badge>
-        </x-slot:actions>
-
-        @if (empty($alternatif))
-            <x-empty-state
-                title="Belum ada alternatif fitur"
-                description="Tambahkan alternatif fitur baru untuk memulai perhitungan prioritas TOPSIS."
-            />
-        @else
-            <x-table caption="Daftar Alternatif Fitur">
-                <thead>
-                    <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
-                        <th class="px-3 py-2.5 font-bold w-16">Kode</th>
-                        <th class="px-3 py-2.5 font-bold">Alternatif Fitur</th>
-                        <th class="px-3 py-2.5 font-bold text-right">Biaya (C4)</th>
-                        <th class="px-3 py-2.5 font-bold text-right">Waktu (C5)</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200">
-                    @foreach ($alternatif as $alt)
-                        <tr>
-                            <td class="px-3 py-2.5 font-bold text-slate-900">{{ $alt['kode'] }}</td>
-                            <td class="px-3 py-2.5">
-                                <div class="font-semibold text-slate-900">{{ $alt['nama'] }}</div>
-                                <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                                    <span class="text-xs text-slate-600">{{ $alt['pengguna_utama'] }}</span>
-                                    @if ($alt['khusus_admin'])
-                                        <x-badge variant="cost">Khusus Admin (C3 = 1)</x-badge>
-                                    @endif
-                                </div>
-                            </td>
-                            <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                                @if ($alt['estimasi_lengkap'])
-                                    {{ FormatIndonesia::rupiah($alt['biaya']) }}
-                                @else
-                                    <x-badge variant="warning">Belum Lengkap</x-badge>
-                                @endif
-                            </td>
-                            <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                                @if ($alt['estimasi_lengkap'])
-                                    {{ FormatIndonesia::bulat($alt['waktu']) }} mg
-                                @else
-                                    -
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </x-table>
-        @endif
-    </x-card>
-
-    <x-card title="Daftar Kriteria dan Bobot" subtitle="Sumber: Sheet Kriteria_Pedoman dan Input_Bobot">
-        <x-slot:actions>
-            <x-badge variant="primary">Total: {{ FormatIndonesia::bulat($totalBobot) }} poin</x-badge>
-        </x-slot:actions>
-
-        @if (empty($kriteria))
-            <x-empty-state
-                title="Belum ada kriteria penilaian"
-                description="Tambahkan kriteria benefit atau cost sebelum memberi bobot."
-            />
-        @else
-            <x-table caption="Daftar Kriteria dan Bobot">
-                <thead>
-                    <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
-                        <th class="px-3 py-2.5 font-bold w-14">Kode</th>
-                        <th class="px-3 py-2.5 font-bold">Kriteria</th>
-                        <th class="px-3 py-2.5 font-bold">Atribut</th>
-                        <th class="px-3 py-2.5 font-bold text-right">Bobot</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200">
-                    @foreach ($kriteria as $krit)
-                        <tr>
-                            <td class="px-3 py-2.5 font-bold text-slate-900">{{ $krit['kode'] }}</td>
-                            <td class="px-3 py-2.5">
-                                <div class="font-semibold text-slate-900">{{ $krit['nama'] }}</div>
-                                <div class="text-xs text-slate-600">{{ $krit['satuan'] }}</div>
-                            </td>
-                            <td class="px-3 py-2.5">
-                                <x-badge :variant="$krit['atribut'] === 'benefit' ? 'benefit' : 'cost'">
-                                    {{ ucfirst($krit['atribut']) }}
-                                </x-badge>
-                            </td>
-                            <td class="px-3 py-2.5 text-right font-bold text-slate-900">
-                                {{ FormatIndonesia::bulat($krit['bobot']) }}
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </x-table>
-        @endif
-    </x-card>
-</div>
-
-<x-collapsible title="Lihat panduan rumus TOPSIS (7 Langkah)">
-    <ol class="list-decimal pl-5 space-y-2 text-slate-800">
-        <li><strong>Matriks Keputusan (X):</strong> gabungan skor C1, C2, C3, C6 serta nilai nyata biaya C4 dan waktu C5.</li>
-        <li><strong>Normalisasi Vektor (R):</strong> <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">r_ij = x_ij / sqrt(Sigma x_kj^2)</code> berlaku untuk Benefit dan Cost.</li>
-        <li><strong>Normalisasi Terbobot (Y):</strong> <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">y_ij = w_j * r_ij</code> dengan <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">w_j = bobot_j / 100</code>.</li>
-        <li><strong>Solusi Ideal (A+ dan A-):</strong> untuk Benefit, A+ = nilai maksimum dan A- = nilai minimum; untuk Cost berlaku sebaliknya.</li>
-        <li><strong>Jarak Euclidean (D+ dan D-):</strong> jarak setiap alternatif terhadap A+ dan A-.</li>
-        <li><strong>Nilai Preferensi (V):</strong> <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">V_i = D-_i / (D+_i + D-_i)</code> dalam rentang 0 sampai 1.</li>
-        <li><strong>Peringkat &amp; Urutan Unik:</strong> diurutkan menurun berdasarkan V; jika seri, dipecah menurut urutan alternatif.</li>
-    </ol>
-</x-collapsible>
-@endif
+    @endif
+</x-card>
 @endsection

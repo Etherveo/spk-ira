@@ -14,19 +14,13 @@ class Alternatif extends Model
         'sesi_keputusan_id',
         'kode',
         'nama',
-        'masalah_dasar',
-        'pengguna_utama',
-        'khusus_admin',
         'catatan',
-        'biaya_non_sdm',
         'urutan',
     ];
 
     protected function casts(): array
     {
         return [
-            'khusus_admin' => 'boolean',
-            'biaya_non_sdm' => 'float',
             'urutan' => 'integer',
         ];
     }
@@ -39,12 +33,5 @@ class Alternatif extends Model
     public function nilaiSkor(): HasMany
     {
         return $this->hasMany(NilaiSkor::class, 'alternatif_id');
-    }
-
-    public function estimasiTugas(): HasMany
-    {
-        return $this->hasMany(EstimasiTugas::class, 'alternatif_id')
-            ->orderBy('urutan')
-            ->orderBy('id');
     }
 }

@@ -4,99 +4,89 @@
 
 @section('content')
 <div class="space-y-6">
-    <x-card title="Selamat Datang di Sistem Pendukung Keputusan TOPSIS" subtitle="Setiap akun memiliki ruang kerja tersendiri yang terpisah agar perhitungan antar pengguna tidak saling memengaruhi.">
+    <x-card title="Selamat Datang di SPK TOPSIS" subtitle="Setiap akun memiliki ruang kerja tersendiri yang terpisah agar perhitungan antar pengguna tidak saling bertabrakan.">
         <div class="space-y-3 text-sm leading-relaxed text-slate-700">
             <p>
                 <strong>Apa itu TOPSIS?</strong> TOPSIS adalah metode untuk mengurutkan pilihan fitur dari yang paling layak diprioritaskan hingga yang bisa ditunda.
-                Pilihan terbaik adalah fitur yang paling dekat dengan kondisi ideal yang menguntungkan dan paling jauh dari kondisi terburuk.
+                Pilihan teratas adalah yang paling dekat dengan solusi ideal positif dan paling jauh dari solusi ideal negatif.
             </p>
             <p>
-                <strong>Apa yang Anda dapatkan?</strong> Urutan prioritas fitur yang objektif beserta nilai preferensi <strong>V</strong> (antara 0 sampai 1),
-                rincian langkah perhitungan yang transparan, pemeriksaan kelayakan data, serta uji kepekaan bobot dan perbandingan metode.
+                <strong>Alur penyederhanaan TOPSIS:</strong> Cukup ikuti lima langkah berurutan yaitu
+                <strong>Alternatif</strong>, <strong>Kriteria</strong>, <strong>Bobot Kriteria</strong>, <strong>Input Skor (1 sampai 5 berlabel)</strong>, lalu <strong>Hasil</strong>.
+                Tidak ada rincian tugas maupun parameter tambahan di luar alur tersebut.
             </p>
         </div>
 
         <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="rounded-xl border border-blue-200 bg-blue-50/60 p-4 flex flex-col justify-between gap-4">
+            <div class="rounded-xl border border-blue-200 bg-blue-50/70 p-4 flex flex-col justify-between gap-4">
                 <div class="space-y-1.5">
-                    <div class="flex items-center gap-2">
-                        <h2 class="text-base font-bold text-slate-900">Contoh Studi Kasus Ira Stationery</h2>
-                        <x-badge variant="simulasi">DATA SIMULASI</x-badge>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-base font-bold text-slate-900">Muat Contoh Ira Stationery (5 Kriteria)</h2>
+                        <x-badge variant="simulasi">CONTOH SIMULASI</x-badge>
                     </div>
                     <p class="text-sm text-slate-700">
-                        Muat salinan lengkap studi kasus Ira Stationery Gorontalo (5 fitur, 6 kriteria, estimasi biaya dan waktu, plus skenario sensitivitas).
-                        Anda bebas mengubah angkanya, dan kapan saja bisa mengembalikannya ke data simulasi awal.
+                        Muat salinan contoh studi kasus Ira Stationery Gorontalo (5 usulan fitur dan 5 kriteria berlabel: Manfaat, Urgensi, Biaya, Waktu, Risiko)
+                        ke akun Anda (saat ini Anda memiliki {{ $jumlahSesi }} sesi). Semua isian contoh bebas Anda ubah atau susun ulang dari nol.
                     </p>
                 </div>
 
-                @if ($sesiStudiKasus)
-                    <div class="flex flex-wrap items-center gap-2">
-                        <x-button variant="primary" :href="route('dashboard')">
-                            Buka Dashboard Studi Kasus
-                        </x-button>
-                        <x-button variant="secondary" :href="route('hasil.index')">
-                            Langsung Lihat Hasil TOPSIS
-                        </x-button>
-                    </div>
-                @else
-                    <form action="{{ route('welcome.loadStudiKasus') }}" method="POST" data-loading-form>
-                        @csrf
-                        <x-button type="submit" variant="primary" loadingText="Menyiapkan data...">
-                            Muat Contoh Studi Kasus Ira Stationery
-                        </x-button>
-                    </form>
-                @endif
+                <form action="{{ route('sesi.muatContohIra') }}" method="POST" data-loading-form>
+                    @csrf
+                    <x-button type="submit" variant="primary" loadingText="Menyiapkan contoh...">
+                        Muat Contoh Ira Stationery
+                    </x-button>
+                </form>
             </div>
 
             <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 flex flex-col justify-between gap-4">
                 <div class="space-y-1.5">
-                    <div class="flex items-center gap-2">
-                        <h2 class="text-base font-bold text-slate-900">Sesi TOPSIS Mandiri (Modular)</h2>
-                        <x-badge variant="success">Tersedia</x-badge>
-                    </div>
+                    <h2 class="text-base font-bold text-slate-900">Mulai Sesi Baru dari Nol</h2>
                     <p class="text-sm text-slate-700">
-                        Hitung prioritas fitur atau pilihan dengan daftar alternatif, kriteria, bobot, dan nilai milik Anda sendiri,
-                        lengkap dengan contoh terisi yang dapat dipelajari lebih dulu. Saat ini Anda memiliki {{ $jumlahModular }} sesi mandiri.
+                        Buat sesi baru di halaman Dashboard untuk memasukkan daftar alternatif, kriteria (Benefit atau Cost lengkap dengan 5 label skor),
+                        bobot total 100, serta pilihan skor Anda sendiri.
                     </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <x-button variant="primary" :href="route('modular.index')">
-                        Buka TOPSIS Modular
-                    </x-button>
                     <x-button variant="secondary" :href="route('dashboard')">
-                        Ke Dashboard
+                        Buka Dashboard Sesi
                     </x-button>
                 </div>
             </div>
         </div>
     </x-card>
 
-    <x-card title="Alur 6 Langkah Studi Kasus" subtitle="Setiap halaman langkah sudah dilengkapi kotak panduan singkat tentang apa yang diisi dan mengapa langkah itu dibutuhkan.">
+    <x-card title="Alur 5 Langkah Inti & Aturan Arah Benefit vs Cost" subtitle="Memahami arah label skor 1 sampai 5 memastikan hasil urutan TOPSIS tidak terbalik.">
+        <div class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 space-y-1.5">
+            <p class="font-bold">Perbedaan Penting Benefit dan Cost pada Skor 1 sampai 5:</p>
+            <p>
+                <strong>Benefit (contoh: Manfaat, Urgensi):</strong> skor <strong>5 berarti paling baik</strong> (Sangat Bermanfaat / Sangat Mendesak) dan skor <strong>1 berarti paling buruk</strong>.
+            </p>
+            <p>
+                <strong>Cost (contoh: Biaya, Waktu, Risiko):</strong> skor <strong>5 berarti paling buruk</strong> (Sangat Mahal / Sangat Lama / Sangat Berisiko) dan skor <strong>1 berarti paling baik</strong> (Sangat Murah / Sangat Cepat / Sangat Aman). Cost tidak boleh disamakan dengan Benefit.
+            </p>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
             <div class="rounded-lg border border-slate-200 bg-white p-4 space-y-1.5">
-                <div class="font-bold text-blue-900">1. Alternatif Fitur</div>
-                <p class="text-slate-700">Daftar kandidat fitur yang akan dibandingkan prioritasnya beserta penanda apakah fitur membutuhkan akses khusus admin.</p>
+                <div class="font-bold text-blue-900">1. Alternatif</div>
+                <p class="text-slate-700">Masukkan daftar kandidat fitur yang akan dibandingkan (cukup nama dan keterangan opsional, minimal 2 alternatif).</p>
             </div>
             <div class="rounded-lg border border-slate-200 bg-white p-4 space-y-1.5">
-                <div class="font-bold text-blue-900">2. Kriteria &amp; Bobot</div>
-                <p class="text-slate-700">Tingkat kepentingan tiap kriteria penilaian. Total seluruh bobot harus tepat 100 sebelum hasil dihitung.</p>
+                <div class="font-bold text-blue-900">2. Kriteria</div>
+                <p class="text-slate-700">Tentukan nama kriteria, pilih atribut Benefit atau Cost, serta pilih atau sesuaikan 5 label skornya (minimal 2 kriteria).</p>
             </div>
             <div class="rounded-lg border border-slate-200 bg-white p-4 space-y-1.5">
-                <div class="font-bold text-blue-900">3. Input Skor Penilaian</div>
-                <p class="text-slate-700">Nilai skor skala 1 sampai 5 untuk kriteria non-biaya/waktu (C1, C2, C3, C6) lengkap dengan penilai dan alasannya.</p>
+                <div class="font-bold text-blue-900">3. Bobot Kriteria</div>
+                <p class="text-slate-700">Atur bobot kepentingan tiap kriteria hingga jumlah total tepat 100 (tersedia tombol normalisasi otomatis ke 100).</p>
             </div>
             <div class="rounded-lg border border-slate-200 bg-white p-4 space-y-1.5">
-                <div class="font-bold text-blue-900">4. Estimasi Biaya &amp; Waktu</div>
-                <p class="text-slate-700">Daftar tugas kerja per fitur beserta jam pengerjaan. Sistem menghitung otomatis total biaya (C4) dan lama pengerjaan (C5).</p>
+                <div class="font-bold text-blue-900">4. Input Skor</div>
+                <p class="text-slate-700">Pilih label skor 1 sampai 5 lewat dropdown pada tiap sel matriks. Jika tersedia rentang numerik seperti Biaya atau Waktu, dapat mengisi basis angka opsional untuk saran label otomatis.</p>
             </div>
             <div class="rounded-lg border border-slate-200 bg-white p-4 space-y-1.5">
-                <div class="font-bold text-blue-900">5. Hasil &amp; Validasi</div>
-                <p class="text-slate-700">Peringkat prioritas berdasarkan nilai V, rincian 7 langkah hitung, biaya kumulatif terhadap anggaran, dan pemeriksaan data.</p>
-            </div>
-            <div class="rounded-lg border border-slate-200 bg-white p-4 space-y-1.5">
-                <div class="font-bold text-blue-900">6. Analisis Lanjutan</div>
-                <p class="text-slate-700">Uji kepekaan bobot, uji ketahanan urutan jika satu fitur dihapus (Rank Reversal), dan perbandingan dengan metode SAW.</p>
+                <div class="font-bold text-blue-900">5. Hasil &amp; Analisis</div>
+                <p class="text-slate-700">Lihat peringkat prioritas berdasarkan nilai preferensi V (0 sampai 1), rincian 6 langkah TOPSIS, serta analisis OAT, Rank Reversal, dan pembanding SAW.</p>
             </div>
         </div>
     </x-card>

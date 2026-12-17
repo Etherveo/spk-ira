@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\SesiKeputusan;
-use App\Services\DecisionSessionAssembler;
 use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -99,27 +97,5 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login')->with('status', 'Anda telah keluar dari sistem.');
-    }
-
-    /**
-     * Tampilkan halaman dashboard ringkasan sesi keputusan aktif.
-     */
-    public function dashboard(Request $request, DecisionSessionAssembler $assembler): View
-    {
-        $user = $request->user();
-        $sesi = $user ? SesiKeputusan::aktifUntuk($user, SesiKeputusan::MODE_STUDI_KASUS) : null;
-        $konteks = $assembler->bangunKonteksSesi($sesi);
-
-        return view('dashboard', [
-            'konteks' => $konteks,
-            'sesi' => $konteks['sesi'],
-            'alternatif' => $konteks['alternatif'],
-            'kriteria' => $konteks['kriteria'],
-            'skenarioBobot' => $konteks['skenario_bobot'],
-            'validasi' => $konteks['validasi'],
-            'prioritasUtama' => $konteks['prioritas_utama'],
-            'hasilTopsis' => $konteks['hasil_topsis'],
-            'steps' => $konteks['steps'],
-        ]);
     }
 }

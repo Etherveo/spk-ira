@@ -34,7 +34,7 @@ class RegistrationAndWelcomeTest extends TestCase
         ]);
 
         $this->fixture = json_decode(
-            file_get_contents(base_path('tests/Fixtures/workbook_v3_expected.json')),
+            file_get_contents(base_path('tests/Fixtures/contoh_ira_5kriteria_expected.json')),
             true,
             512,
             JSON_THROW_ON_ERROR
@@ -76,7 +76,7 @@ class RegistrationAndWelcomeTest extends TestCase
         $this->actingAs($user)
             ->get('/selamat-datang')
             ->assertOk()
-            ->assertSee('Muat Contoh Studi Kasus Ira Stationery');
+            ->assertSee('Muat Contoh Ira Stationery');
 
         $user->refresh();
         $this->assertNotNull($user->welcome_seen_at);
@@ -139,8 +139,6 @@ class RegistrationAndWelcomeTest extends TestCase
     public function test_throttle_pendaftaran_per_ip_berfungsi(): void
     {
         RateLimiter::clear('register|127.0.0.1');
-
-        // Paksa kegagalan kuota agar hit rate limiter terakumulasi per IP tanpa mengubah batas 10
         config(['spk.registration.max_users' => 1]);
 
         for ($i = 0; $i < 5; $i++) {
@@ -162,11 +160,10 @@ class RegistrationAndWelcomeTest extends TestCase
         $this->assertStringContainsString('Terlalu banyak percobaan pendaftaran', $errors[0]);
     }
 
-    public function test_akun_baru_dashboard_kosong_muat_studi_kasus_dan_reset_terisolasi(): void
+    public function test_akun_baru_dashboard_kosong_muat_contoh_ira_dan_terisolasi_dari_direktur(): void
     {
         $direktur = User::where('username', 'direktur')->firstOrFail();
-        $sesiDirektur = SesiKeputusan::aktifUntuk($direktur, SesiKeputusan::MODE_STUDI_KASUS);
-        $this->assertNotNull($sesiDirektur);
+        $sesiDirektur = SesiKeputusan::where('user_id', $direktur->id)->firstOrFail();
 
         $baru = User::create([
             'nama' => 'teman_uji',
@@ -175,30 +172,29 @@ class RegistrationAndWelcomeTest extends TestCase
             'jabatan' => 'Pengguna',
         ]);
 
-        // Dashboard sebelum memuat studi kasus menampilkan empty state
+        // Dashboard akun baru kosong sebelum membuat sesi atau memuat contoh
         $this->actingAs($baru)
             ->get('/dashboard')
             ->assertOk()
-            ->assertSee('Belum Ada Sesi Studi Kasus pada Akun Anda')
-            ->assertSee('Muat Contoh Studi Kasus Ira Stationery');
+            ->assertSee('Belum Ada Sesi Keputusan di Akun Anda')
+            ->assertSee('Muat Contoh Ira Stationery');
 
-        // Muat contoh studi kasus
+        // Muat contoh Ira Stationery 5 kriteria
         $this->actingAs($baru)
-            ->post('/selamat-datang/muat-studi-kasus')
-            ->assertRedirect('/dashboard');
+            ->post('/sesi/muat-contoh-ira')
+            ->assertRedirect();
 
-        $sesiBaru = SesiKeputusan::aktifUntuk($baru, SesiKeputusan::MODE_STUDI_KASUS);
-        $this->assertNotNull($sesiBaru);
+        $sesiBaru = SesiKeputusan::where('user_id', $baru->id)->firstOrFail();
         $this->assertNotSame($sesiDirektur->id, $sesiBaru->id);
 
-        // Hasil /hasil untuk akun baru sama persis dengan workbook v3
-        $hasilResponse = $this->actingAs($baru)->get('/hasil')->assertOk();
-        foreach ($this->fixture['urutan_prioritas']['baris'] as $baris) {
+        // Hasil /sesi/{id}/hasil cocok persis dengan fixture contoh Ira 5 kriteria
+        $hasilResponse = $this->actingAs($baru)->get("/sesi/{$sesiBaru->id}/hasil")->assertOk();
+        foreach ($this->fixture['topsis']['urutan_prioritas'] as $baris) {
             $hasilResponse->assertSee($baris['kode']);
             $hasilResponse->assertSee(FormatIndonesia::desimal($baris['v'], 4));
         }
 
-        // Ubah nama alternatif A1 di akun baru, pastikan akun direktur tidak berubah
+        // Ubah nama alternatif A1 pada akun baru; akun direktur tetap tidak tersentuh
         $altBaruA1 = Alternatif::where('sesi_keputusan_id', $sesiBaru->id)
             ->where('kode', 'A1')
             ->firstOrFail();
@@ -208,15 +204,5 @@ class RegistrationAndWelcomeTest extends TestCase
             ->where('kode', 'A1')
             ->firstOrFail();
         $this->assertNotSame('Fitur Diubah Sementara', $altDirekturA1->nama);
-
-        // Reset data simulasi akun baru mengembalikan nama A1 tanpa menyentuh direktur
-        $this->actingAs($baru)
-            ->post('/sesi/reset-simulasi')
-            ->assertRedirect('/dashboard');
-
-        $altBaruA1SetelahReset = Alternatif::where('sesi_keputusan_id', $sesiBaru->id)
-            ->where('kode', 'A1')
-            ->firstOrFail();
-        $this->assertSame($altDirekturA1->nama, $altBaruA1SetelahReset->nama);
     }
 }

@@ -1,0 +1,237 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Kriteria;
+use App\Models\NilaiSkor;
+use App\Models\SesiKeputusan;
+use App\Models\User;
+use Database\Seeders\UserSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SpkUnifiedFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'spk.seed.direktur_username' => 'direktur',
+            'spk.seed.direktur_password' => 'SandiDirektur123!',
+            'spk.registration.max_users' => 10,
+        ]);
+
+        $this->seed(UserSeeder::class);
+
+        $this->user = User::create([
+            'nama' => 'Penguji Alur Tunggal',
+            'username' => 'penguji_spk',
+            'password' => bcrypt('Sandi1234'),
+            'jabatan' => 'Pengguna',
+        ]);
+    }
+
+    public function test_alur_lengkap_alternatif_kriteria_tanpa_satuan_bobot_skor_berlabel_dan_hasil_tanpa_estimasi(): void
+    {
+        // 1. Buat sesi baru dari dashboard
+        $this->actingAs($this->user)
+            ->post('/sesi', [
+                'nama' => 'Prioritas Layanan Pengiriman',
+                'tujuan' => 'Menentukan kurir paling hemat dan cepat.',
+            ])
+            ->assertRedirect();
+
+        $sesi = SesiKeputusan::where('user_id', $this->user->id)->firstOrFail();
+
+        // 2. Alternatif A1, A2, A3 otomatis; duplikat nama ditolak; tidak ada kolom masalah_dasar/pengguna_utama
+        $this->actingAs($this->user)
+            ->post("/sesi/{$sesi->id}/alternatif", ['nama' => 'Kurir A', 'catatan' => 'Pengiriman reguler'])
+            ->assertRedirect("/sesi/{$sesi->id}/alternatif");
+
+        $this->actingAs($this->user)
+            ->from("/sesi/{$sesi->id}/alternatif")
+            ->post("/sesi/{$sesi->id}/alternatif", ['nama' => 'kurir a'])
+            ->assertSessionHasErrors(['nama']);
+
+        $this->actingAs($this->user)
+            ->post("/sesi/{$sesi->id}/alternatif", ['nama' => 'Kurir B'])
+            ->assertRedirect("/sesi/{$sesi->id}/alternatif");
+
+        $this->actingAs($this->user)
+            ->post("/sesi/{$sesi->id}/alternatif", ['nama' => 'Kurir C'])
+            ->assertRedirect("/sesi/{$sesi->id}/alternatif");
+
+        $alts = $sesi->alternatif()->orderBy('urutan')->get();
+        $this->assertSame(['A1', 'A2', 'A3'], $alts->pluck('kode')->all());
+
+        // 3. Halaman kriteria menjelaskan tegas Benefit vs Cost; tambah kriteria dengan satuan & keterangan kosong berhasil (tidak 500!)
+        $this->actingAs($this->user)
+            ->get("/sesi/{$sesi->id}/kriteria")
+            ->assertOk()
+            ->assertSee('Cost tidak boleh disamakan dengan Benefit')
+            ->assertSee('Skor 5 = paling buruk');
+
+        $this->actingAs($this->user)
+            ->post("/sesi/{$sesi->id}/kriteria", [
+                'nama' => 'Kecepatan Antar',
+                'atribut' => 'benefit',
+                'preset_skala' => 'manfaat',
+                'satuan' => '',
+                'keterangan' => '',
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/kriteria");
+
+        $this->actingAs($this->user)
+            ->post("/sesi/{$sesi->id}/kriteria", [
+                'nama' => 'Biaya Ongkos Kirim',
+                'atribut' => 'cost',
+                'preset_skala' => 'biaya',
+                'satuan' => 'Rupiah',
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/kriteria");
+
+        $this->actingAs($this->user)
+            ->post("/sesi/{$sesi->id}/kriteria", [
+                'nama' => 'Keamanan Paket',
+                'atribut' => 'cost',
+                'preset_skala' => 'risiko',
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/kriteria");
+
+        $krits = $sesi->kriteria()->orderBy('urutan')->get();
+        $this->assertSame(['C1', 'C2', 'C3'], $krits->pluck('kode')->all());
+        [$k1, $k2, $k3] = [$krits[0], $krits[1], $krits[2]];
+        $this->assertNull($k1->satuan);
+        $this->assertNull($k1->keterangan);
+        $this->assertNull($k3->satuan);
+
+        // Pastikan mengubah atribut C3 ke benefit memperbarui pedoman skor agar tidak tertukar Cost vs Benefit
+        $this->actingAs($this->user)
+            ->put("/sesi/{$sesi->id}/kriteria/{$k3->id}", [
+                'nama' => 'Ketepatan SLA',
+                'atribut' => 'benefit',
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/kriteria");
+        $this->assertSame('benefit', $k3->fresh()->atribut);
+
+        // 4. Bobot: simpan draft lalu normalisasi otomatis, dan izinkan bobot 0 dengan peringatan
+        $this->actingAs($this->user)
+            ->put("/sesi/{$sesi->id}/bobot", [
+                'bobot' => [
+                    $k1->id => 30,
+                    $k2->id => 20,
+                    $k3->id => 0,
+                ],
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/bobot")
+            ->assertSessionHas('warning');
+
+        $this->actingAs($this->user)
+            ->post("/sesi/{$sesi->id}/bobot/normalisasi")
+            ->assertRedirect("/sesi/{$sesi->id}/bobot")
+            ->assertSessionHas('status');
+
+        $this->assertEqualsWithDelta(60.0, (float) $k1->fresh()->bobot, 1e-6);
+        $this->assertEqualsWithDelta(40.0, (float) $k2->fresh()->bobot, 1e-6);
+        $this->assertEqualsWithDelta(0.0, (float) $k3->fresh()->bobot, 1e-6);
+
+        // 5. Input Skor: dropdown 1..5, tolak skor di luar 1..5, dukung basis_angka opsional, kolom seragam jadi PERHATIAN
+        [$a1, $a2, $a3] = [$alts[0], $alts[1], $alts[2]];
+
+        $this->actingAs($this->user)
+            ->get("/sesi/{$sesi->id}/skor")
+            ->assertOk()
+            ->assertSee('Sangat Murah')
+            ->assertSee('Sangat Mahal')
+            ->assertSee('Basis Angka Opsional');
+
+        $this->actingAs($this->user)
+            ->from("/sesi/{$sesi->id}/skor")
+            ->put("/sesi/{$sesi->id}/skor", [
+                'aksi' => 'simpan',
+                'skor' => [
+                    $a1->id => [$k1->id => 6, $k2->id => 2, $k3->id => 3],
+                    $a2->id => [$k1->id => 4, $k2->id => 1, $k3->id => 3],
+                    $a3->id => [$k1->id => 3, $k2->id => 4, $k3->id => 3],
+                ],
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/skor")
+            ->assertSessionHasErrors(["skor.{$a1->id}.{$k1->id}"]);
+
+        $this->actingAs($this->user)
+            ->put("/sesi/{$sesi->id}/skor", [
+                'aksi' => 'simpan',
+                'skor' => [
+                    $a1->id => [$k1->id => 5, $k2->id => 2, $k3->id => 3],
+                    $a2->id => [$k1->id => 4, $k2->id => 1, $k3->id => 3],
+                    $a3->id => [$k1->id => 3, $k2->id => 4, $k3->id => 3],
+                ],
+                'basis_angka' => [
+                    $a1->id => [$k2->id => 3200000],
+                    $a2->id => [$k2->id => 1500000],
+                    $a3->id => [$k2->id => 7200000],
+                ],
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/ringkasan");
+
+        $skorA1C2 = NilaiSkor::where('alternatif_id', $a1->id)->where('kriteria_id', $k2->id)->firstOrFail();
+        $this->assertEquals(2.0, $skorA1C2->nilai);
+        $this->assertEquals(3200000.0, $skorA1C2->basis_angka);
+
+        // 6. Ringkasan dan Hasil: memastikan TIDAK ADA anggaran/biaya kumulatif/estimasi/khusus_admin
+        $this->actingAs($this->user)
+            ->get("/sesi/{$sesi->id}/ringkasan")
+            ->assertOk()
+            ->assertSee('3.200.000 Rupiah')
+            ->assertSee('Hitung &amp; Lihat Hasil TOPSIS', false);
+
+        $hasilRes = $this->actingAs($this->user)->get("/sesi/{$sesi->id}/hasil")->assertOk();
+        $hasilRes->assertSee('bukan persen dan bukan peluang')
+            ->assertSee('tidak berpengaruh pada peringkat')
+            ->assertSee('memiliki skor sama')
+            ->assertSee('Lihat rincian 6 langkah perhitungan TOPSIS')
+            ->assertDontSee('Biaya Kumulatif')
+            ->assertDontSee('Muat Anggaran')
+            ->assertDontSee('Anggaran Ilustrasi');
+
+        // 7. Duplikat dan Hapus sesi
+        $this->actingAs($this->user)
+            ->post("/sesi/{$sesi->id}/duplikat")
+            ->assertRedirect();
+
+        $salinan = SesiKeputusan::where('user_id', $this->user->id)
+            ->where('id', '!=', $sesi->id)
+            ->firstOrFail();
+
+        $this->assertSame(3, $salinan->alternatif()->count());
+        $this->assertSame(3, $salinan->kriteria()->count());
+
+        $this->actingAs($this->user)
+            ->delete("/sesi/{$salinan->id}")
+            ->assertRedirect('/dashboard');
+        $this->assertNull($salinan->fresh());
+    }
+
+    public function test_muat_contoh_ira_menghasilkan_peringkat_dan_nilai_v_persis_contoh_5_kriteria(): void
+    {
+        $this->actingAs($this->user)
+            ->post('/sesi/muat-contoh-ira')
+            ->assertRedirect();
+
+        $sesi = SesiKeputusan::where('user_id', $this->user->id)->firstOrFail();
+
+        $hasilRes = $this->actingAs($this->user)->get("/sesi/{$sesi->id}/hasil")->assertOk();
+        $hasilRes->assertSee('0,7829')
+            ->assertSee('0,7035')
+            ->assertSee('0,6136')
+            ->assertSee('0,3936')
+            ->assertSee('0,2578')
+            ->assertDontSee('Jumlah pengguna terdampak')
+            ->assertDontSee('Biaya Kumulatif');
+    }
+}

@@ -2,12 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\EstimasiTugas;
 use App\Models\SesiKeputusan;
-use App\Models\SkenarioBobot;
 use App\Models\User;
-use App\Services\DecisionSessionAssembler;
 use App\Services\ProvisionSimulasiSession;
+use App\Services\SpkSessionAssembler;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -31,33 +29,9 @@ class DataIsolationTest extends TestCase
         ]);
 
         $provisioner = app(ProvisionSimulasiSession::class);
-        $sesiB = $provisioner->buatUntukUser($userB);
-        $sesiModB = $provisioner->buatSesiModularContoh($userB);
-
+        $sesiB = $provisioner->buatContohIra($userB);
         $altB = $sesiB->alternatif()->firstOrFail();
-        $kritSkorB = $sesiB->kriteria()->where('tipe_input', 'skor')->firstOrFail();
-        $tugasB = EstimasiTugas::where('alternatif_id', $altB->id)->firstOrFail();
-        $skenarioKustomB = SkenarioBobot::create([
-            'sesi_keputusan_id' => $sesiB->id,
-            'kode' => 'KUSTOM_B',
-            'nama' => 'Skenario Khusus B',
-            'deskripsi' => 'Tidak boleh disentuh user A',
-            'is_bawaan' => false,
-            'bobot_map' => ['C1' => 20, 'C2' => 25, 'C3' => 15, 'C4' => 20, 'C5' => 10, 'C6' => 10],
-            'urutan' => 99,
-        ]);
-
-        $altModB = $sesiModB->alternatif()->firstOrFail();
-        $kritModB = $sesiModB->kriteria()->firstOrFail();
-        $skenarioModB = SkenarioBobot::create([
-            'sesi_keputusan_id' => $sesiModB->id,
-            'kode' => 'KUSTOM_MOD_B',
-            'nama' => 'Skenario Modular B',
-            'deskripsi' => 'Terisolasi milik B',
-            'is_bawaan' => false,
-            'bobot_map' => ['C1' => 40, 'C2' => 20, 'C3' => 20, 'C4' => 20],
-            'urutan' => 1,
-        ]);
+        $kritB = $sesiB->kriteria()->firstOrFail();
 
         // Bangkitkan daftar seluruh route ber-parameter dari Route::getRoutes()
         $parameterizedRoutes = [];
@@ -77,16 +51,7 @@ class DataIsolationTest extends TestCase
         $paramMap = [
             'sesi' => $sesiB->id,
             'alternatif' => $altB->id,
-            'kriteria' => $kritSkorB->id,
-            'tugas' => $tugasB->id,
-            'skenario' => $skenarioKustomB->id,
-        ];
-
-        $modularParamMap = [
-            'sesi' => $sesiModB->id,
-            'alternatif' => $altModB->id,
-            'kriteria' => $kritModB->id,
-            'skenario' => $skenarioModB->id,
+            'kriteria' => $kritB->id,
         ];
 
         $this->actingAs($userA);
@@ -95,16 +60,15 @@ class DataIsolationTest extends TestCase
         foreach ($parameterizedRoutes as $route) {
             $uri = $route->uri();
             $paramNames = $route->parameterNames();
-            $activeMap = str_starts_with($uri, 'modular/') ? $modularParamMap : $paramMap;
 
             $resolvedUri = $uri;
             foreach ($paramNames as $name) {
                 $this->assertArrayHasKey(
                     $name,
-                    $activeMap,
+                    $paramMap,
                     "Parameter route '{$name}' pada '{$uri}' belum dipetakan di DataIsolationTest."
                 );
-                $resolvedUri = str_replace('{' . $name . '}', (string) $activeMap[$name], $resolvedUri);
+                $resolvedUri = str_replace('{' . $name . '}', (string) $paramMap[$name], $resolvedUri);
             }
 
             foreach ($route->methods() as $method) {
@@ -122,53 +86,56 @@ class DataIsolationTest extends TestCase
             }
         }
 
-        $this->assertGreaterThanOrEqual(25, $checkedCount);
+        $this->assertGreaterThanOrEqual(16, $checkedCount);
 
-        // Pastikan seluruh data Pengguna B di database tetap utuh
+        // Data Pengguna B di basis data tetap utuh
         $this->assertSame('A1', $altB->fresh()->kode);
-        $this->assertSame($altB->nama, $altB->fresh()->nama);
-        $this->assertNotNull($tugasB->fresh());
-        $this->assertNotNull($skenarioKustomB->fresh());
         $this->assertSame(5, $sesiB->alternatif()->count());
-        $this->assertNotNull($sesiModB->fresh());
-        $this->assertSame(4, $sesiModB->alternatif()->count());
+        $this->assertSame(5, $sesiB->kriteria()->count());
     }
 
-    public function test_perubahan_data_pengguna_a_tidak_mengubah_skor_v_atau_data_pengguna_b(): void
+    public function test_perubahan_sesi_pengguna_a_tidak_mengubah_skor_v_atau_data_pengguna_b(): void
     {
         $this->seed(DatabaseSeeder::class);
 
         $userA = User::where('username', config('spk.seed.username'))->firstOrFail();
+        $sesiA = SesiKeputusan::where('user_id', $userA->id)->firstOrFail();
+
         $userB = User::create([
             'nama' => 'Pengguna B',
             'username' => 'pengguna_b2',
             'password' => Hash::make('SandiAman123'),
             'jabatan' => 'Pengguna',
         ]);
-        $sesiB = app(ProvisionSimulasiSession::class)->buatUntukUser($userB);
+        $sesiB = app(ProvisionSimulasiSession::class)->buatContohIra($userB);
 
-        $assembler = app(DecisionSessionAssembler::class);
-        $vBBefore = $assembler->bangunKonteksSesi($sesiB->fresh())['hasil_topsis']['v'];
+        $assembler = app(SpkSessionAssembler::class);
+        $vBBefore = $assembler->bangunKonteks($sesiB->fresh())['hasil_topsis']['v'];
 
-        // Pengguna A mengubah bobot dan menambah alternatif baru
+        // Pengguna A mengubah bobot dan menambah alternatif pada sesinya sendiri
         $this->actingAs($userA);
-        $this->put('/kriteria-bobot', [
-            'bobot' => ['C1' => 50, 'C2' => 10, 'C3' => 10, 'C4' => 10, 'C5' => 10, 'C6' => 10],
-        ])->assertRedirect('/kriteria-bobot');
+        $kritA = $sesiA->kriteria()->orderBy('urutan')->get();
+        $this->put("/sesi/{$sesiA->id}/bobot", [
+            'bobot' => [
+                $kritA[0]->id => 60,
+                $kritA[1]->id => 10,
+                $kritA[2]->id => 10,
+                $kritA[3]->id => 10,
+                $kritA[4]->id => 10,
+            ],
+        ])->assertRedirect("/sesi/{$sesiA->id}/bobot");
 
-        $this->post('/alternatif', [
-            'kode' => 'A9',
+        $this->post("/sesi/{$sesiA->id}/alternatif", [
             'nama' => 'Fitur Khusus Uji A',
-            'biaya_non_sdm' => 100000,
-            'urutan' => 9,
-        ])->assertRedirect('/alternatif');
+            'catatan' => 'Milik A saja',
+        ])->assertRedirect("/sesi/{$sesiA->id}/alternatif");
 
         // Data dan hasil TOPSIS milik Pengguna B tetap tidak berubah sedikit pun
-        $sesiBFresh = SesiKeputusan::aktifUntuk($userB);
+        $sesiBFresh = $sesiB->fresh();
         $this->assertNotNull($sesiBFresh);
         $this->assertSame(5, $sesiBFresh->alternatif()->count());
-        $vBAfter = $assembler->bangunKonteksSesi($sesiBFresh)['hasil_topsis']['v'];
+        $vBAfter = $assembler->bangunKonteks($sesiBFresh)['hasil_topsis']['v'];
         $this->assertSame($vBBefore, $vBAfter);
-        $this->assertEqualsWithDelta(0.801007329994945, $vBAfter['A1'], 1e-9);
+        $this->assertEqualsWithDelta(0.782919, $vBAfter['A1'], 1e-5);
     }
 }
