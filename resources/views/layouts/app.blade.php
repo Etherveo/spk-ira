@@ -28,6 +28,9 @@
                 <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                     Dashboard
                 </x-nav-link>
+                <x-nav-link :href="route('modular.index')" :active="request()->routeIs('modular.*')">
+                    TOPSIS Modular
+                </x-nav-link>
                 <x-nav-link :href="route('welcome.show')" :active="request()->routeIs('welcome.*')">
                     Panduan
                 </x-nav-link>
@@ -88,6 +91,9 @@
 
             <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" :mobile="true">
                 Dashboard
+            </x-nav-link>
+            <x-nav-link :href="route('modular.index')" :active="request()->routeIs('modular.*')" :mobile="true">
+                TOPSIS Modular
             </x-nav-link>
             <x-nav-link :href="route('welcome.show')" :active="request()->routeIs('welcome.*')" :mobile="true">
                 Panduan

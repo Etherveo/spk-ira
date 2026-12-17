@@ -26,4 +26,19 @@ class FormatIndonesia
     {
         return number_format((float) $nilai, 0, ',', '.');
     }
+
+    public static function angka(float|int $nilai, int $maksDesimal = 4): string
+    {
+        $val = (float) $nilai;
+        if (abs($val) < 1e-9) {
+            return '0';
+        }
+        if (abs($val - round($val)) < 1e-9) {
+            return number_format($val, 0, ',', '.');
+        }
+
+        $formatted = number_format($val, $maksDesimal, ',', '.');
+
+        return rtrim(rtrim($formatted, '0'), ',');
+    }
 }

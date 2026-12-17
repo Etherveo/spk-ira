@@ -66,6 +66,9 @@
                     </form>
                 @endif
             @endif
+            <x-button variant="ghost" :href="route('modular.index')">
+                TOPSIS Modular
+            </x-button>
             <x-button variant="ghost" :href="route('welcome.show')">
                 Panduan
             </x-button>
@@ -86,7 +89,10 @@
                         Muat Contoh Studi Kasus Ira Stationery
                     </x-button>
                 </form>
-                <x-button variant="secondary" :href="route('welcome.show')">
+                <x-button variant="secondary" :href="route('modular.index')">
+                    Buat Sesi TOPSIS Modular
+                </x-button>
+                <x-button variant="ghost" :href="route('welcome.show')">
                     Baca Panduan Alur
                 </x-button>
             </div>

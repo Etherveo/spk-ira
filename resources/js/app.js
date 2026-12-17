@@ -171,6 +171,21 @@ const initUiInteractions = () => {
             }
         });
     });
+
+    // 7. Sinkronisasi nilai antar tampilan tabel desktop dan kartu mobile pada matriks modular
+    document.querySelectorAll('[data-sync-nilai-key]').forEach((input) => {
+        input.addEventListener('input', () => {
+            const key = input.getAttribute('data-sync-nilai-key');
+            if (! key) {
+                return;
+            }
+            document.querySelectorAll(`[data-sync-nilai-key="${key}"]`).forEach((other) => {
+                if (other !== input && other.value !== input.value) {
+                    other.value = input.value;
+                }
+            });
+        });
+    });
 };
 
 if (document.readyState === 'loading') {

@@ -3,8 +3,16 @@
     'currentStep' => null,
 ])
 
+@php
+    $gridLgClass = match (count($steps)) {
+        5 => 'lg:grid-cols-5',
+        4 => 'lg:grid-cols-4',
+        default => 'lg:grid-cols-6',
+    };
+@endphp
+
 <nav aria-label="Alur Langkah SPK" class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs">
-    <ol class="flex items-stretch gap-2 overflow-x-auto pb-1 lg:grid lg:grid-cols-6 lg:overflow-visible lg:pb-0">
+    <ol class="flex items-stretch gap-2 overflow-x-auto pb-1 lg:grid {{ $gridLgClass }} lg:overflow-visible lg:pb-0">
         @foreach ($steps as $step)
             @php
                 $nomor = $step['nomor'] ?? $loop->iteration;

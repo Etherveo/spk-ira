@@ -6,6 +6,7 @@ use App\Http\Controllers\EstimasiController;
 use App\Http\Controllers\HasilController;
 use App\Http\Controllers\KriteriaBobotController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\ModularController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SesiController;
 use App\Http\Controllers\SkorController;
@@ -80,4 +81,39 @@ Route::middleware('auth')->group(function () {
     Route::delete('/analisis/skenario/{skenario}', [AnalisisController::class, 'destroySkenario'])->name('analisis.skenario.destroy');
     Route::get('/analisis/rank-reversal', [AnalisisController::class, 'rankReversal'])->name('analisis.rankReversal');
     Route::get('/analisis/banding-saw', [AnalisisController::class, 'bandingSaw'])->name('analisis.bandingSaw');
+
+    // Mode TOPSIS Modular (fleksibel N alternatif x M kriteria)
+    Route::prefix('modular')->name('modular.')->group(function () {
+        Route::get('/', [ModularController::class, 'index'])->name('index');
+        Route::post('/', [ModularController::class, 'store'])->name('store');
+        Route::post('/muat-contoh', [ModularController::class, 'muatContoh'])->name('muatContoh');
+        Route::put('/{sesi}/nama', [ModularController::class, 'rename'])->name('rename');
+        Route::post('/{sesi}/duplikat', [ModularController::class, 'duplicate'])->name('duplicate');
+        Route::delete('/{sesi}', [ModularController::class, 'destroy'])->name('destroy');
+
+        // Langkah 1: Tujuan & Alternatif
+        Route::get('/{sesi}/alternatif', [ModularController::class, 'alternatif'])->name('alternatif');
+        Route::post('/{sesi}/alternatif', [ModularController::class, 'storeAlternatif'])->name('alternatif.store');
+        Route::put('/{sesi}/alternatif/{alternatif}', [ModularController::class, 'updateAlternatif'])->name('alternatif.update');
+        Route::delete('/{sesi}/alternatif/{alternatif}', [ModularController::class, 'destroyAlternatif'])->name('alternatif.destroy');
+
+        // Langkah 2: Kriteria
+        Route::get('/{sesi}/kriteria', [ModularController::class, 'kriteria'])->name('kriteria');
+        Route::post('/{sesi}/kriteria', [ModularController::class, 'storeKriteria'])->name('kriteria.store');
+        Route::put('/{sesi}/kriteria/{kriteria}', [ModularController::class, 'updateKriteria'])->name('kriteria.update');
+        Route::delete('/{sesi}/kriteria/{kriteria}', [ModularController::class, 'destroyKriteria'])->name('kriteria.destroy');
+
+        // Langkah 3: Bobot
+        Route::get('/{sesi}/bobot', [ModularController::class, 'bobot'])->name('bobot');
+        Route::put('/{sesi}/bobot', [ModularController::class, 'updateBobot'])->name('bobot.update');
+        Route::post('/{sesi}/bobot/normalisasi', [ModularController::class, 'normalisasiBobot'])->name('bobot.normalisasi');
+
+        // Langkah 4: Matriks Nilai
+        Route::get('/{sesi}/nilai', [ModularController::class, 'nilai'])->name('nilai');
+        Route::put('/{sesi}/nilai', [ModularController::class, 'updateNilai'])->name('nilai.update');
+
+        // Langkah 5: Ringkasan & Hasil
+        Route::get('/{sesi}/ringkasan', [ModularController::class, 'ringkasan'])->name('ringkasan');
+        Route::get('/{sesi}/hasil', [ModularController::class, 'hasil'])->name('hasil');
+    });
 });

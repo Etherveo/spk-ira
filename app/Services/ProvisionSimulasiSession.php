@@ -140,6 +140,208 @@ class ProvisionSimulasiSession
         ]);
     }
 
+    /**
+     * Buat contoh sesi TOPSIS modular yang sudah terisi lengkap (4 alternatif x 4 kriteria)
+     * agar pengguna baru dapat melihat bentuk akhir sebelum mengisi datanya sendiri.
+     */
+    public function buatSesiModularContoh(User $user): SesiKeputusan
+    {
+        return DB::transaction(function () use ($user): SesiKeputusan {
+            $sesi = SesiKeputusan::create([
+                'user_id' => $user->id,
+                'mode' => SesiKeputusan::MODE_MODULAR,
+                'nama' => 'Contoh Prioritas Modul Aplikasi Kasir Toko (Simulasi Modular)',
+                'deskripsi' => 'Contoh sesi TOPSIS modular terisi 4 alternatif dan 4 kriteria campuran benefit dan cost.',
+                'tujuan' => 'Menentukan modul aplikasi kasir yang paling layak dikerjakan lebih dulu dengan anggaran Rp12.000.000.',
+                'is_simulasi' => true,
+                'is_aktif' => true,
+                'tarif_per_jam' => 0,
+                'kapasitas_tim_per_minggu' => 1,
+                'ump_referensi' => 0,
+                'jam_kerja_per_bulan' => 1,
+                'anggaran_ilustrasi' => 12000000,
+                'biaya_kriteria_id' => null,
+            ]);
+
+            $altData = [
+                ['kode' => 'A1', 'nama' => 'Kasir Barcode Cepat', 'catatan' => 'Mempercepat antrean kasir harian.', 'urutan' => 1],
+                ['kode' => 'A2', 'nama' => 'Rekap Stok Harian Otomatis', 'catatan' => 'Memantau barang hampir habis setiap tutup toko.', 'urutan' => 2],
+                ['kode' => 'A3', 'nama' => 'Program Poin Pelanggan', 'catatan' => 'Mendorong pelanggan belanja ulang.', 'urutan' => 3],
+                ['kode' => 'A4', 'nama' => 'Katalog Harga Grosir Bertingkat', 'catatan' => 'Mendukung penjualan lusin dan karton.', 'urutan' => 4],
+            ];
+
+            $altModels = [];
+            foreach ($altData as $item) {
+                $altModels[$item['kode']] = Alternatif::create(array_merge($item, [
+                    'sesi_keputusan_id' => $sesi->id,
+                ]));
+            }
+
+            $kritData = [
+                [
+                    'kode' => 'C1',
+                    'nama' => 'Dampak Penjualan Harian',
+                    'atribut' => 'benefit',
+                    'tipe_input' => 'skor',
+                    'satuan' => 'Skor 1-5',
+                    'keterangan' => 'Seberapa besar kontribusi fitur terhadap omzet harian.',
+                    'bobot' => 35,
+                    'urutan' => 1,
+                ],
+                [
+                    'kode' => 'C2',
+                    'nama' => 'Kemudahan Dipakai Kasir',
+                    'atribut' => 'benefit',
+                    'tipe_input' => 'skor',
+                    'satuan' => 'Skor 1-5',
+                    'keterangan' => 'Semakin tinggi berarti makin mudah dipelajari pegawai baru.',
+                    'bobot' => 25,
+                    'urutan' => 2,
+                ],
+                [
+                    'kode' => 'C3',
+                    'nama' => 'Biaya Pengembangan',
+                    'atribut' => 'cost',
+                    'tipe_input' => 'skor',
+                    'satuan' => 'Rupiah',
+                    'keterangan' => 'Estimasi biaya pembuatan dan pemasangan modul.',
+                    'bobot' => 25,
+                    'urutan' => 3,
+                ],
+                [
+                    'kode' => 'C4',
+                    'nama' => 'Waktu Pengerjaan',
+                    'atribut' => 'cost',
+                    'tipe_input' => 'skor',
+                    'satuan' => 'Minggu',
+                    'keterangan' => 'Perkiraan lama pengerjaan sampai siap dipakai.',
+                    'bobot' => 15,
+                    'urutan' => 4,
+                ],
+            ];
+
+            $kritModels = [];
+            foreach ($kritData as $item) {
+                $kritModels[$item['kode']] = Kriteria::create(array_merge($item, [
+                    'sesi_keputusan_id' => $sesi->id,
+                ]));
+            }
+
+            $sesi->update([
+                'biaya_kriteria_id' => $kritModels['C3']->id,
+            ]);
+
+            $matriks = [
+                'A1' => ['C1' => 5, 'C2' => 4, 'C3' => 4500000, 'C4' => 3],
+                'A2' => ['C1' => 4, 'C2' => 5, 'C3' => 3500000, 'C4' => 2],
+                'A3' => ['C1' => 3, 'C2' => 3, 'C3' => 6000000, 'C4' => 5],
+                'A4' => ['C1' => 4, 'C2' => 4, 'C3' => 5000000, 'C4' => 4],
+            ];
+
+            foreach ($matriks as $kodeAlt => $kolom) {
+                foreach ($kolom as $kodeKrit => $nilai) {
+                    NilaiSkor::create([
+                        'alternatif_id' => $altModels[$kodeAlt]->id,
+                        'kriteria_id' => $kritModels[$kodeKrit]->id,
+                        'nilai' => $nilai,
+                    ]);
+                }
+            }
+
+            return $sesi->fresh();
+        });
+    }
+
+    /**
+     * Duplikat satu sesi TOPSIS modular beserta seluruh alternatif, kriteria, bobot, nilai, dan skenario.
+     */
+    public function duplikatSesiModular(SesiKeputusan $sumber, User $user, ?string $namaBaru = null): SesiKeputusan
+    {
+        $sumber->loadMissing(['alternatif.nilaiSkor', 'kriteria', 'skenarioBobot']);
+
+        return DB::transaction(function () use ($sumber, $user, $namaBaru): SesiKeputusan {
+            $duplikat = SesiKeputusan::create([
+                'user_id' => $user->id,
+                'mode' => SesiKeputusan::MODE_MODULAR,
+                'nama' => $namaBaru ?? ($sumber->nama . ' (Salinan)'),
+                'deskripsi' => $sumber->deskripsi,
+                'tujuan' => $sumber->tujuan,
+                'is_simulasi' => false,
+                'is_aktif' => true,
+                'tarif_per_jam' => 0,
+                'kapasitas_tim_per_minggu' => 1,
+                'ump_referensi' => 0,
+                'jam_kerja_per_bulan' => 1,
+                'anggaran_ilustrasi' => $sumber->anggaran_ilustrasi,
+                'biaya_kriteria_id' => null,
+            ]);
+
+            $kritMap = [];
+            foreach ($sumber->kriteria as $krit) {
+                $kritBaru = Kriteria::create([
+                    'sesi_keputusan_id' => $duplikat->id,
+                    'kode' => $krit->kode,
+                    'nama' => $krit->nama,
+                    'atribut' => $krit->atribut,
+                    'tipe_input' => $krit->tipe_input,
+                    'aturan_khusus' => $krit->aturan_khusus,
+                    'satuan' => $krit->satuan,
+                    'keterangan' => $krit->keterangan,
+                    'sumber_penilai' => $krit->sumber_penilai,
+                    'bobot' => $krit->bobot,
+                    'alasan_bobot' => $krit->alasan_bobot,
+                    'pedoman_skor' => $krit->pedoman_skor,
+                    'urutan' => $krit->urutan,
+                ]);
+                $kritMap[$krit->id] = $kritBaru->id;
+            }
+
+            if ($sumber->biaya_kriteria_id && isset($kritMap[$sumber->biaya_kriteria_id])) {
+                $duplikat->update(['biaya_kriteria_id' => $kritMap[$sumber->biaya_kriteria_id]]);
+            }
+
+            foreach ($sumber->alternatif as $alt) {
+                $altBaru = Alternatif::create([
+                    'sesi_keputusan_id' => $duplikat->id,
+                    'kode' => $alt->kode,
+                    'nama' => $alt->nama,
+                    'masalah_dasar' => $alt->masalah_dasar,
+                    'pengguna_utama' => $alt->pengguna_utama,
+                    'khusus_admin' => $alt->khusus_admin,
+                    'catatan' => $alt->catatan,
+                    'biaya_non_sdm' => $alt->biaya_non_sdm,
+                    'urutan' => $alt->urutan,
+                ]);
+
+                foreach ($alt->nilaiSkor as $ns) {
+                    if (isset($kritMap[$ns->kriteria_id])) {
+                        NilaiSkor::create([
+                            'alternatif_id' => $altBaru->id,
+                            'kriteria_id' => $kritMap[$ns->kriteria_id],
+                            'nilai' => $ns->nilai,
+                            'sumber_penilai' => $ns->sumber_penilai,
+                            'alasan' => $ns->alasan,
+                        ]);
+                    }
+                }
+            }
+
+            foreach ($sumber->skenarioBobot as $sken) {
+                SkenarioBobot::create([
+                    'sesi_keputusan_id' => $duplikat->id,
+                    'kode' => $sken->kode,
+                    'nama' => $sken->nama,
+                    'deskripsi' => $sken->deskripsi,
+                    'is_bawaan' => false,
+                    'bobot_map' => $sken->bobot_map,
+                    'urutan' => $sken->urutan,
+                ]);
+            }
+
+            return $duplikat->fresh();
+        });
+    }
+
     private function isiDataWorkbookV3(SesiKeputusan $sesi): void
     {
         // 1. Alternatif (A1-A5)

@@ -32,6 +32,7 @@ class DataIsolationTest extends TestCase
 
         $provisioner = app(ProvisionSimulasiSession::class);
         $sesiB = $provisioner->buatUntukUser($userB);
+        $sesiModB = $provisioner->buatSesiModularContoh($userB);
 
         $altB = $sesiB->alternatif()->firstOrFail();
         $kritSkorB = $sesiB->kriteria()->where('tipe_input', 'skor')->firstOrFail();
@@ -45,6 +46,9 @@ class DataIsolationTest extends TestCase
             'bobot_map' => ['C1' => 20, 'C2' => 25, 'C3' => 15, 'C4' => 20, 'C5' => 10, 'C6' => 10],
             'urutan' => 99,
         ]);
+
+        $altModB = $sesiModB->alternatif()->firstOrFail();
+        $kritModB = $sesiModB->kriteria()->firstOrFail();
 
         // Bangkitkan daftar seluruh route ber-parameter dari Route::getRoutes()
         $parameterizedRoutes = [];
@@ -69,21 +73,29 @@ class DataIsolationTest extends TestCase
             'skenario' => $skenarioKustomB->id,
         ];
 
+        $modularParamMap = [
+            'sesi' => $sesiModB->id,
+            'alternatif' => $altModB->id,
+            'kriteria' => $kritModB->id,
+            'skenario' => $skenarioKustomB->id,
+        ];
+
         $this->actingAs($userA);
 
         $checkedCount = 0;
         foreach ($parameterizedRoutes as $route) {
             $uri = $route->uri();
             $paramNames = $route->parameterNames();
+            $activeMap = str_starts_with($uri, 'modular/') ? $modularParamMap : $paramMap;
 
             $resolvedUri = $uri;
             foreach ($paramNames as $name) {
                 $this->assertArrayHasKey(
                     $name,
-                    $paramMap,
+                    $activeMap,
                     "Parameter route '{$name}' pada '{$uri}' belum dipetakan di DataIsolationTest."
                 );
-                $resolvedUri = str_replace('{' . $name . '}', (string) $paramMap[$name], $resolvedUri);
+                $resolvedUri = str_replace('{' . $name . '}', (string) $activeMap[$name], $resolvedUri);
             }
 
             foreach ($route->methods() as $method) {
@@ -101,7 +113,7 @@ class DataIsolationTest extends TestCase
             }
         }
 
-        $this->assertGreaterThanOrEqual(11, $checkedCount);
+        $this->assertGreaterThanOrEqual(25, $checkedCount);
 
         // Pastikan seluruh data Pengguna B di database tetap utuh
         $this->assertSame('A1', $altB->fresh()->kode);
@@ -109,6 +121,8 @@ class DataIsolationTest extends TestCase
         $this->assertNotNull($tugasB->fresh());
         $this->assertNotNull($skenarioKustomB->fresh());
         $this->assertSame(5, $sesiB->alternatif()->count());
+        $this->assertNotNull($sesiModB->fresh());
+        $this->assertSame(4, $sesiModB->alternatif()->count());
     }
 
     public function test_perubahan_data_pengguna_a_tidak_mengubah_skor_v_atau_data_pengguna_b(): void

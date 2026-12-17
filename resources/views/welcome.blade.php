@@ -52,17 +52,20 @@
                 <div class="space-y-1.5">
                     <div class="flex items-center gap-2">
                         <h2 class="text-base font-bold text-slate-900">Sesi TOPSIS Mandiri (Modular)</h2>
-                        <x-badge variant="info">Segera hadir</x-badge>
+                        <x-badge variant="success">Tersedia</x-badge>
                     </div>
                     <p class="text-sm text-slate-700">
-                        Untuk menghitung prioritas dengan daftar fitur, kriteria, dan bobot Anda sendiri tanpa aturan tetap studi kasus Ira Stationery.
-                        Saat ini Anda memiliki {{ $jumlahModular }} sesi mandiri; ruang kerja modular disiapkan di pembaruan berikutnya.
+                        Hitung prioritas fitur atau pilihan dengan daftar alternatif, kriteria, bobot, dan nilai milik Anda sendiri,
+                        lengkap dengan contoh terisi yang dapat dipelajari lebih dulu. Saat ini Anda memiliki {{ $jumlahModular }} sesi mandiri.
                     </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    <x-button variant="primary" :href="route('modular.index')">
+                        Buka TOPSIS Modular
+                    </x-button>
                     <x-button variant="secondary" :href="route('dashboard')">
-                        Ke Halaman Dashboard
+                        Ke Dashboard
                     </x-button>
                 </div>
             </div>
