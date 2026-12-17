@@ -33,13 +33,15 @@
         <p class="text-sm text-slate-700">
             Tentukan kriteria penilaian (minimal 2), tipe baik atau buruknya, dan opsi label skornya.
         </p>
-        <x-info-popup id="info-langkah-kriteria" title="Tentang Kriteria, Benefit/Cost, &amp; Risiko" buttonLabel="Bantuan langkah Kriteria">
+        <x-info-popup id="info-langkah-kriteria" title="Tentang Kriteria, Sifat, &amp; Makna Risiko" buttonLabel="Bantuan langkah Kriteria">
             <p>
-                <strong>Benefit (Makin besar makin baik):</strong> Contoh Manfaat dan Urgensi. Nilai besar menunjukkan keuntungan lebih tinggi.
+                Pada seluruh kriteria, skor tertinggi (5 atau 3) selalu bermakna paling baik, dan skor 1 selalu paling buruk.
             </p>
             <p>
-                <strong>Cost (Makin besar makin buruk):</strong> Contoh Biaya, Waktu, dan Risiko. Pada dropdown skor, seluruh kriteria dibuat searah:
-                skor tertinggi (5 atau 3) selalu bermakna kondisi paling baik (paling murah, paling cepat, atau paling aman), sedangkan skor 1 paling buruk (paling mahal, paling lama, atau paling berisiko).
+                <strong>Yang dicari nilai terbesar (Benefit):</strong> Contoh Manfaat dan Urgensi. Kondisi paling menguntungkan mendapat skor tertinggi, paling lemah skor 1.
+            </p>
+            <p>
+                <strong>Yang dicari beban terkecil (Cost):</strong> Contoh Biaya, Waktu, dan Risiko. Beban paling ringan (paling murah, paling cepat, atau paling aman) mendapat skor tertinggi; beban paling berat mendapat skor 1.
             </p>
             <p>
                 <strong>Makna kriteria Risiko:</strong> Mengukur risiko terhadap sistem yang sedang berjalan bila fitur diterapkan (potensi sistem down, transaksi terganggu, data rusak/hilang, dan sulit dibatalkan), bukan sekadar tingkat kesulitan pengembangannya.
@@ -47,9 +49,14 @@
         </x-info-popup>
     </div>
 
-    {{-- Chip saran cepat 5 kriteria contoh --}}
+    {{-- Chip tambah cepat 5 kriteria siap pakai --}}
     <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 space-y-2">
-        <div class="text-xs font-semibold text-slate-600">Saran cepat kriteria umum (sekali klik langsung ditambahkan):</div>
+        <div class="space-y-0.5">
+            <div class="text-sm font-bold text-slate-900">Tambah cepat kriteria siap pakai</div>
+            <p class="text-xs text-slate-600">
+                Satu klik langsung menambahkan kriteria ke daftar di bawah, lengkap dengan sifat dan label standarnya.
+            </p>
+        </div>
         <div class="flex flex-wrap items-center gap-2">
             @foreach ($saranCepat as $saranKey => $saran)
                 @php
@@ -72,8 +79,8 @@
         </div>
     </div>
 
-    {{-- Form tambah kriteria 3 keputusan: Nama, Tipe, Label 3/5 opsi --}}
-    <x-card title="Tambah Kriteria">
+    {{-- Form tambah kriteria sendiri (tanpa penomoran bercabang) --}}
+    <x-card title="Tambah kriteria sendiri" subtitle="Gunakan formulir ini untuk kriteria baru di luar pilihan cepat; pilih pola label awal lalu ubah teks tiap skor jika diperlukan.">
         <form
             action="{{ route('sesi.kriteria.store', $sesi) }}"
             method="POST"
@@ -90,14 +97,14 @@
                 <x-input
                     id="tambah-nama-kriteria"
                     name="nama"
-                    label="1. Nama Kriteria"
+                    label="Nama Kriteria"
                     placeholder="Mis. Manfaat bagi pelanggan"
                     :required="true"
                 />
 
                 <x-type-selector
                     name="jumlah_opsi"
-                    legend="3a. Jumlah Opsi Penilaian"
+                    legend="Jumlah Opsi Penilaian"
                     selected="5"
                     :options="[
                         '5' => ['title' => '5 Opsi (Skor 1 sampai 5)', 'desc' => 'Lebih rinci (disarankan)'],
@@ -108,16 +115,16 @@
 
             <x-type-selector
                 name="atribut"
-                legend="2. Sifat Kriteria"
+                legend="Sifat Kriteria"
                 selected="benefit"
                 :options="[
                     'benefit' => [
-                        'title' => 'Makin besar makin baik',
-                        'desc' => 'Benefit: contoh Manfaat, Urgensi. Kondisi paling menguntungkan mendapat skor tertinggi.',
+                        'title' => 'Yang dicari nilai terbesar (Benefit)',
+                        'desc' => 'Contoh: Manfaat, Urgensi. Kondisi paling menguntungkan mendapat skor 5 (tertinggi), paling lemah skor 1.',
                     ],
                     'cost' => [
-                        'title' => 'Makin besar makin buruk',
-                        'desc' => 'Cost: contoh Biaya, Waktu, Risiko. Beban paling ringan/murah/aman mendapat skor tertinggi.',
+                        'title' => 'Yang dicari beban terkecil (Cost)',
+                        'desc' => 'Contoh: Biaya, Waktu, Risiko. Beban paling ringan, murah, cepat, atau aman mendapat skor 5 (tertinggi); beban paling berat skor 1.',
                     ],
                 ]"
             />
@@ -127,7 +134,7 @@
                     <x-select
                         id="add-preset-skala"
                         name="preset_skala"
-                        label="3b. Preset Label (mengikuti sifat)"
+                        label="Pola Label Awal (mengikuti sifat)"
                         :options="[]"
                         data-preset-select
                     >
@@ -140,7 +147,7 @@
 
                     <div class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
                         <span class="font-semibold text-slate-900">Pratinjau skala:</span>
-                        <span data-skala-preview class="ml-1">1 Kurang · 2 Sedikit · 3 Cukup · 4 Baik · 5 Sangat Baik</span>
+                        <span data-skala-preview class="ml-1">1 Sangat Kurang · 2 Kurang · 3 Cukup · 4 Baik · 5 Sangat Baik</span>
                     </div>
                 </div>
 
@@ -187,8 +194,8 @@
                     @foreach ($kriteria as $krit)
                         @php
                             $sifatText = $krit['atribut'] === 'benefit'
-                                ? 'Makin besar makin baik (Benefit)'
-                                : 'Makin besar makin buruk (Cost)';
+                                ? 'Yang dicari nilai terbesar (Benefit)'
+                                : 'Yang dicari beban terkecil (Cost)';
                             $previewLabels = [];
                             foreach (array_reverse($krit['opsi_skala'], true) as $s => $opt) {
                                 $previewLabels[] = "{$s} {$opt['label']}";
@@ -250,8 +257,8 @@
                                         name="atribut"
                                         label="Sifat"
                                         :options="[
-                                            'benefit' => 'Makin besar makin baik (Benefit)',
-                                            'cost' => 'Makin besar makin buruk (Cost)',
+                                            'benefit' => 'Yang dicari nilai terbesar (Benefit)',
+                                            'cost' => 'Yang dicari beban terkecil (Cost)',
                                         ]"
                                         :selected="$krit['atribut']"
                                         data-atribut-select
@@ -260,7 +267,7 @@
                                     <x-select
                                         :id="'edit-preset-' . $krit['id']"
                                         name="preset_skala"
-                                        label="Preset Label"
+                                        label="Pola Label"
                                         :options="[]"
                                         data-preset-select
                                     >

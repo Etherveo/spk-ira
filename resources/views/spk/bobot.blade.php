@@ -87,7 +87,7 @@
                                 <span class="font-bold text-slate-900">{{ $krit['nama'] }}</span>
                             </div>
                             <p class="text-xs text-slate-600">
-                                {{ $krit['atribut'] === 'benefit' ? 'Makin besar makin baik (Benefit)' : 'Makin besar makin buruk (Cost)' }}
+                                {{ $krit['atribut'] === 'benefit' ? 'Yang dicari nilai terbesar (Benefit)' : 'Yang dicari beban terkecil (Cost)' }}
                             </p>
                         </div>
 
@@ -110,17 +110,13 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
-                <x-button type="submit" variant="primary" loadingText="Menyimpan bobot...">
+                <x-button type="submit" name="aksi" value="simpan" variant="primary" loadingText="Menyimpan bobot...">
                     Simpan Bobot
                 </x-button>
+                <x-button type="submit" name="aksi" value="normalisasi" variant="secondary" loadingText="Menyesuaikan...">
+                    Normalisasi Otomatis ke 100
+                </x-button>
             </div>
-        </form>
-
-        <form action="{{ route('sesi.bobot.normalisasi', $sesi) }}" method="POST" data-loading-form data-preserve-scroll>
-            @csrf
-            <x-button type="submit" variant="secondary" loadingText="Menyesuaikan...">
-                Normalisasi Otomatis ke 100
-            </x-button>
         </form>
     @endif
 

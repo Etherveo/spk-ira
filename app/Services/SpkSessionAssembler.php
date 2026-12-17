@@ -42,7 +42,8 @@ class SpkSessionAssembler
                 $krit->pedoman_skor,
                 $jumlahOpsi,
                 $pengaturanRentang,
-                $krit->nama
+                $krit->nama,
+                $isFormatLama
             );
             $presetKey = SkalaLabelHelper::deteksiPresetKey(
                 (string) $krit->atribut,
@@ -131,12 +132,14 @@ class SpkSessionAssembler
                 $penjelasanHasil = $this->bangunPenjelasanSederhana(
                     $hasilTopsis,
                     $kriteriaArray,
-                    $matriksX
+                    $matriksX,
+                    $isFormatLama
                 );
                 $tagAlasan = $this->bangunTagAlasanAlternatif(
                     $hasilTopsis,
                     $kriteriaArray,
-                    $matriksX
+                    $matriksX,
+                    $isFormatLama
                 );
             }
         }
@@ -220,8 +223,12 @@ class SpkSessionAssembler
      * @param  array<string, array<string, mixed>>  $matriksX
      * @return array{unggul: string, tertinggal: string, keunggulan_p1: string, kekurangan_p1: string}|null
      */
-    private function bangunPenjelasanSederhana(array $hasilTopsis, array $kriteria, array $matriksX): ?array
-    {
+    private function bangunPenjelasanSederhana(
+        array $hasilTopsis,
+        array $kriteria,
+        array $matriksX,
+        bool $isFormatLama = false
+    ): ?array {
         $urutan = $hasilTopsis['urutan_prioritas'] ?? [];
         if (count($urutan) < 2) {
             return null;
@@ -244,14 +251,22 @@ class SpkSessionAssembler
             $nilaiSkor = (int) ($matriksX[$teratas['kode']][$kodeK] ?? 0);
             $labelSkor = SkalaLabelHelper::labelUntukNilai($krit['opsi_skala'], $nilaiSkor);
 
+            // Pada sesi format lama yang memakai cost terbalik (skor kecil = baik), balik rasio kebaikan
+            $isCostTerbalikLama = $isFormatLama && (($krit['atribut'] ?? 'benefit') === 'cost');
+            $rasioBaik = $maxOpsi > 0
+                ? ($isCostTerbalikLama ? (($maxOpsi + 1 - $nilaiSkor) / $maxOpsi) : ($nilaiSkor / $maxOpsi))
+                : 0.0;
+
             $kelebihanTeratas[] = [
+                'kode' => $kodeK,
                 'skor_keunggulan' => $distToMinus - $distToPlus,
-                'rasio' => $maxOpsi > 0 ? ($nilaiSkor / $maxOpsi) : 0.0,
+                'rasio' => $rasioBaik,
                 'teks' => "{$krit['nama']} ({$labelSkor})",
             ];
 
             $kekuranganTeratas[] = [
-                'rasio' => $maxOpsi > 0 ? ($nilaiSkor / $maxOpsi) : 1.0,
+                'kode' => $kodeK,
+                'rasio' => $rasioBaik,
                 'jarak_ke_ideal' => $distToPlus,
                 'teks' => "{$krit['nama']} ({$labelSkor})",
             ];
@@ -263,17 +278,29 @@ class SpkSessionAssembler
             return $cmp !== 0 ? $cmp : ($b['rasio'] <=> $a['rasio']);
         });
 
-        usort($kekuranganTeratas, static function (array $a, array $b): int {
+        $keunggulanTerpilih = $kelebihanTeratas[0] ?? null;
+        $keunggulanKode = $keunggulanTerpilih['kode'] ?? null;
+        $keunggulanP1 = $keunggulanTerpilih['teks'] ?? '';
+
+        // Keunggulan dan catatan tidak boleh berasal dari kriteria yang sama
+        $kandidatKekurangan = array_values(array_filter(
+            $kekuranganTeratas,
+            static fn (array $item): bool => $item['kode'] !== $keunggulanKode
+        ));
+        if (empty($kandidatKekurangan)) {
+            $kandidatKekurangan = $kekuranganTeratas;
+        }
+
+        usort($kandidatKekurangan, static function (array $a, array $b): int {
             $cmp = $a['rasio'] <=> $b['rasio'];
 
             return $cmp !== 0 ? $cmp : ($b['jarak_ke_ideal'] <=> $a['jarak_ke_ideal']);
         });
 
-        $keunggulanP1 = $kelebihanTeratas[0]['teks'] ?? '';
-        $kekuranganKandidat = $kekuranganTeratas[0] ?? null;
+        $kekuranganKandidat = $kandidatKekurangan[0] ?? null;
         $kekuranganP1 = ($kekuranganKandidat && $kekuranganKandidat['rasio'] < 1.0)
             ? $kekuranganKandidat['teks']
-            : 'Tidak ada kelemahan menonjol (seluruh kriteria mendapat skor maksimal)';
+            : 'Seluruh kriteria lain sudah mendapat skor baik maksimal';
 
         $vAtasFmt = FormatIndonesia::desimal((float) $teratas['v'], 2);
         $kalimatUnggul = "Keunggulan utama: {$keunggulanP1}. Catatan terlemah: {$kekuranganP1}.";
@@ -287,8 +314,13 @@ class SpkSessionAssembler
             $nilaiSkor = (int) ($matriksX[$terbawah['kode']][$kodeK] ?? 0);
             $labelSkor = SkalaLabelHelper::labelUntukNilai($krit['opsi_skala'], $nilaiSkor);
 
+            $isCostTerbalikLama = $isFormatLama && (($krit['atribut'] ?? 'benefit') === 'cost');
+            $rasioBaik = $maxOpsi > 0
+                ? ($isCostTerbalikLama ? (($maxOpsi + 1 - $nilaiSkor) / $maxOpsi) : ($nilaiSkor / $maxOpsi))
+                : 1.0;
+
             $kelemahanBawah[] = [
-                'rasio' => $maxOpsi > 0 ? ($nilaiSkor / $maxOpsi) : 1.0,
+                'rasio' => $rasioBaik,
                 'jarak_ke_ideal' => $distToPlus,
                 'teks' => "{$krit['nama']} ({$labelSkor})",
             ];
@@ -322,8 +354,12 @@ class SpkSessionAssembler
      * @param  array<string, array<string, mixed>>  $matriksX
      * @return array<string, array<int, string>>
      */
-    private function bangunTagAlasanAlternatif(array $hasilTopsis, array $kriteria, array $matriksX): array
-    {
+    private function bangunTagAlasanAlternatif(
+        array $hasilTopsis,
+        array $kriteria,
+        array $matriksX,
+        bool $isFormatLama = false
+    ): array {
         $urutan = $hasilTopsis['urutan_prioritas'] ?? [];
         $matriksY = $hasilTopsis['matriks_y'] ?? [];
         $aPlus = $hasilTopsis['a_plus'] ?? [];
@@ -338,7 +374,10 @@ class SpkSessionAssembler
                 $kodeK = $krit['kode'];
                 $maxOpsi = ((int) ($krit['jumlah_opsi'] ?? 5)) === 3 ? 3 : 5;
                 $nilaiSkor = (int) ($matriksX[$kodeAlt][$kodeK] ?? 0);
-                $rasio = $maxOpsi > 0 ? ($nilaiSkor / $maxOpsi) : 0.0;
+                $isCostTerbalikLama = $isFormatLama && (($krit['atribut'] ?? 'benefit') === 'cost');
+                $rasio = $maxOpsi > 0
+                    ? ($isCostTerbalikLama ? (($maxOpsi + 1 - $nilaiSkor) / $maxOpsi) : ($nilaiSkor / $maxOpsi))
+                    : 0.0;
                 $yVal = (float) ($matriksY[$kodeAlt][$kodeK] ?? 0.0);
                 $distToPlus = abs((float) ($aPlus[$kodeK] ?? 0.0) - $yVal);
                 $distToMinus = abs($yVal - (float) ($aMinus[$kodeK] ?? 0.0));

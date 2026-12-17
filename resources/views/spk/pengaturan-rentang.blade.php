@@ -44,7 +44,7 @@
         @method('PUT')
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <x-card title="Rentang Kriteria Biaya (Rupiah)" subtitle="Makin mahal biaya makin rendah skornya.">
+            <x-card title="Rentang Kriteria Biaya (Rupiah)" subtitle="Yang dicari beban terkecil (Cost): biaya paling murah mendapat skor tertinggi (5 atau 3), paling mahal skor 1.">
                 <div class="space-y-4">
                     <div class="space-y-3">
                         <h3 class="text-sm font-bold text-slate-900">Batas untuk Skala 5 Opsi</h3>
@@ -140,7 +140,7 @@
                 </div>
             </x-card>
 
-            <x-card title="Rentang Kriteria Waktu (Minggu)" subtitle="Makin lama durasi makin rendah skornya.">
+            <x-card title="Rentang Kriteria Waktu (Minggu)" subtitle="Yang dicari beban terkecil (Cost): waktu paling cepat mendapat skor tertinggi (5 atau 3), paling lama skor 1.">
                 <div class="space-y-4">
                     <div class="space-y-3">
                         <h3 class="text-sm font-bold text-slate-900">Batas untuk Skala 5 Opsi</h3>

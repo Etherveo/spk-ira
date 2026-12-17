@@ -90,6 +90,7 @@
         @endif
 
         <form
+            id="form-input-skor"
             action="{{ route('sesi.skor.update', $sesi) }}"
             method="POST"
             class="space-y-5"
@@ -186,7 +187,7 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
-                <x-button type="submit" variant="primary" loadingText="Menyimpan skor...">
+                <x-button type="submit" name="aksi" value="simpan" variant="secondary" loadingText="Menyimpan skor...">
                     Simpan Skor
                 </x-button>
             </div>
@@ -201,14 +202,20 @@
 
             <div class="flex flex-col items-end gap-1">
                 <x-button
+                    type="submit"
+                    form="form-input-skor"
+                    name="aksi"
+                    value="lanjut"
                     variant="primary"
-                    :href="route('sesi.hasil', $sesi)"
-                    :disabled="! $bolehHasil"
+                    :disabled="! $siapSkor"
+                    loadingText="Menyimpan..."
                 >
                     Lanjut: Hasil
                 </x-button>
-                @if (! $bolehHasil)
-                    <span class="text-xs text-slate-600">Lengkapi seluruh skor &amp; total bobot 100.</span>
+                @if (! $siapSkor)
+                    <span class="text-xs text-slate-600">Lengkapi minimal 2 alternatif &amp; 2 kriteria.</span>
+                @elseif (! $bolehHasil)
+                    <span class="text-xs text-slate-600">Menyimpan skor otomatis lalu membuka Hasil.</span>
                 @endif
             </div>
         </div>

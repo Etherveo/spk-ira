@@ -34,11 +34,11 @@
 
         <x-card title="Arah Penilaian Skor (Semua Kriteria Searah)">
             <p class="text-sm text-slate-700 leading-relaxed">
-                Semua kriteria memakai arah yang seragam: <strong>skor tertinggi berarti kondisi paling baik</strong> dan <strong>skor 1 paling buruk</strong>.
+                Semua kriteria memakai arah yang seragam: <strong>skor tertinggi (5 atau 3) selalu bermakna paling baik</strong> dan <strong>skor 1 paling buruk</strong>.
             </p>
             <ul class="mt-2.5 text-sm text-slate-700 space-y-1.5 list-disc pl-5">
-                <li><strong>Makin besar makin baik (Benefit):</strong> Manfaat &amp; Urgensi, skor 5 paling bermanfaat/mendesak.</li>
-                <li><strong>Makin besar makin buruk (Cost):</strong> Biaya, Waktu, &amp; Risiko, skor 5 tetap berarti paling murah, paling cepat, atau paling aman; skor 1 paling mahal, lama, atau berisiko.</li>
+                <li><strong>Yang dicari nilai terbesar (Benefit):</strong> Manfaat &amp; Urgensi. Kondisi paling menguntungkan mendapat skor 5, paling lemah skor 1.</li>
+                <li><strong>Yang dicari beban terkecil (Cost):</strong> Biaya, Waktu, &amp; Risiko. Beban paling ringan (paling murah, paling cepat, atau paling aman) mendapat skor 5; beban paling berat mendapat skor 1.</li>
             </ul>
         </x-card>
     </div>

@@ -8,7 +8,7 @@ class SkalaLabelHelper
 {
     /**
      * Daftar preset skala berlabel arah Opsi 2 untuk 5 opsi dan 3 opsi:
-     * Baik Benefit ("Makin besar makin baik") maupun Cost ("Makin besar makin buruk")
+     * Baik Benefit ("Yang dicari nilai terbesar") maupun Cost ("Yang dicari beban terkecil")
      * memakai arah konsisten: skor tertinggi (5 atau 3) = paling baik, skor terendah (1) = paling buruk.
      *
      * @return array<string, array{
@@ -62,7 +62,7 @@ class SkalaLabelHelper
             'benefit_umum' => [
                 'atribut' => 'benefit',
                 'nama' => 'Umum (Baik)',
-                'keterangan' => 'Skala umum untuk kriteria makin besar makin baik.',
+                'keterangan' => 'Skala umum untuk kriteria yang mencari nilai terbesar (skor tertinggi paling baik).',
                 'satuan_default' => null,
                 'opsi' => [
                     5 => ['skor' => 5, 'label' => 'Sangat Baik', 'deskripsi' => 'Kondisi paling unggul untuk kriteria ini.', 'min' => null, 'max' => null, 'rentang_teks' => null],
@@ -80,7 +80,7 @@ class SkalaLabelHelper
             'biaya' => [
                 'atribut' => 'cost',
                 'nama' => 'Biaya',
-                'keterangan' => 'Makin besar biaya makin buruk: biaya murah skor 5, biaya mahal skor 1.',
+                'keterangan' => 'Yang dicari biaya terkecil: biaya paling murah mendapat skor tertinggi (5 atau 3), biaya paling mahal skor 1.',
                 'satuan_default' => null,
                 'opsi' => [
                     5 => ['skor' => 5, 'label' => 'Sangat Murah', 'deskripsi' => 'Biaya paling ringan dibanding pilihan lain.', 'min' => 0.0, 'max' => 2000000.0, 'rentang_teks' => '<= Rp 2.000.000'],
@@ -98,7 +98,7 @@ class SkalaLabelHelper
             'waktu' => [
                 'atribut' => 'cost',
                 'nama' => 'Waktu',
-                'keterangan' => 'Makin lama waktu makin buruk: waktu cepat skor 5, waktu lama skor 1.',
+                'keterangan' => 'Yang dicari durasi tercepat: waktu paling cepat mendapat skor tertinggi (5 atau 3), paling lama skor 1.',
                 'satuan_default' => null,
                 'opsi' => [
                     5 => ['skor' => 5, 'label' => 'Sangat Cepat', 'deskripsi' => 'Selesai paling cepat dengan durasi terpendek.', 'min' => 0.0, 'max' => 1.0, 'rentang_teks' => '<= 1 minggu'],
@@ -116,7 +116,7 @@ class SkalaLabelHelper
             'risiko' => [
                 'atribut' => 'cost',
                 'nama' => 'Risiko',
-                'keterangan' => 'Risiko gangguan terhadap sistem yang sedang berjalan (down, transaksi terganggu, data rusak/hilang, sulit dibatalkan). Makin tinggi risiko, makin rendah skornya.',
+                'keterangan' => 'Risiko gangguan terhadap sistem yang sedang berjalan (down, transaksi terganggu, data rusak/hilang, sulit dibatalkan). Makin aman sistem mendapat skor tertinggi (5 atau 3), makin berisiko skor 1.',
                 'satuan_default' => null,
                 'opsi' => [
                     5 => ['skor' => 5, 'label' => 'Sangat Aman', 'deskripsi' => 'Berjalan terpisah dari transaksi inti dan data utama; sangat mudah dimatikan bila terjadi kendala.', 'min' => null, 'max' => null, 'rentang_teks' => null],
@@ -134,7 +134,7 @@ class SkalaLabelHelper
             'cost_umum' => [
                 'atribut' => 'cost',
                 'nama' => 'Umum (Ringan)',
-                'keterangan' => 'Skala umum untuk kriteria makin besar makin buruk (skor tinggi berarti paling ringan/aman).',
+                'keterangan' => 'Skala umum untuk kriteria yang mencari beban terkecil (skor tertinggi berarti paling ringan/aman).',
                 'satuan_default' => null,
                 'opsi' => [
                     5 => ['skor' => 5, 'label' => 'Sangat Ringan', 'deskripsi' => 'Beban paling ringan atau dampak buruk paling kecil.', 'min' => null, 'max' => null, 'rentang_teks' => null],
@@ -301,7 +301,8 @@ class SkalaLabelHelper
         mixed $pedomanSkor,
         int $jumlahOpsi = 5,
         ?array $pengaturanRentang = null,
-        ?string $namaKriteria = null
+        ?string $namaKriteria = null,
+        bool $arahLamaCostTerbalik = false
     ): array {
         $opsiCount = $jumlahOpsi === 3 ? 3 : 5;
         $presets = self::presets();
@@ -316,12 +317,21 @@ class SkalaLabelHelper
             : [];
 
         $skorRange = $opsiCount === 3 ? [3, 2, 1] : [5, 4, 3, 2, 1];
+        $fallbackFor = static function (int $skor) use ($defaultOpsi, $opsiCount, $arahLamaCostTerbalik, $atribut): array {
+            $lookup = ($arahLamaCostTerbalik && strtolower($atribut) === 'cost')
+                ? ($opsiCount + 1 - $skor)
+                : $skor;
+            $item = $defaultOpsi[$lookup];
+            $item['skor'] = $skor;
+
+            return $item;
+        };
 
         if (! is_array($pedomanSkor) || empty($pedomanSkor)) {
             $hasil = [];
             foreach ($skorRange as $skor) {
-                $item = $defaultOpsi[$skor];
-                if (isset($rentangSesi[$skor])) {
+                $item = $fallbackFor($skor);
+                if (isset($rentangSesi[$skor]) && ! $arahLamaCostTerbalik) {
                     $item['min'] = $rentangSesi[$skor]['min'];
                     $item['max'] = $rentangSesi[$skor]['max'];
                     $item['rentang_teks'] = $rentangSesi[$skor]['rentang_teks'];
@@ -335,18 +345,18 @@ class SkalaLabelHelper
         $hasil = [];
         foreach ($skorRange as $skor) {
             $raw = $pedomanSkor[(string) $skor] ?? ($pedomanSkor[$skor] ?? null);
-            $fallback = $defaultOpsi[$skor];
+            $fallback = $fallbackFor($skor);
 
             if (is_array($raw)) {
                 $label = trim((string) ($raw['label'] ?? ''));
                 $deskripsi = trim((string) ($raw['deskripsi'] ?? ''));
-                $min = isset($rentangSesi[$skor])
+                $min = (isset($rentangSesi[$skor]) && ! $arahLamaCostTerbalik)
                     ? $rentangSesi[$skor]['min']
                     : (isset($raw['min']) && $raw['min'] !== '' && is_numeric($raw['min']) ? (float) $raw['min'] : null);
-                $max = isset($rentangSesi[$skor])
+                $max = (isset($rentangSesi[$skor]) && ! $arahLamaCostTerbalik)
                     ? $rentangSesi[$skor]['max']
                     : (isset($raw['max']) && $raw['max'] !== '' && is_numeric($raw['max']) ? (float) $raw['max'] : null);
-                $rentangTeks = isset($rentangSesi[$skor])
+                $rentangTeks = (isset($rentangSesi[$skor]) && ! $arahLamaCostTerbalik)
                     ? $rentangSesi[$skor]['rentang_teks']
                     : (isset($raw['rentang_teks']) && trim((string) $raw['rentang_teks']) !== ''
                         ? trim((string) $raw['rentang_teks'])
@@ -365,13 +375,13 @@ class SkalaLabelHelper
                     'skor' => $skor,
                     'label' => trim($raw),
                     'deskripsi' => $fallback['deskripsi'],
-                    'min' => $rentangSesi[$skor]['min'] ?? null,
-                    'max' => $rentangSesi[$skor]['max'] ?? null,
-                    'rentang_teks' => $rentangSesi[$skor]['rentang_teks'] ?? null,
+                    'min' => (! $arahLamaCostTerbalik ? ($rentangSesi[$skor]['min'] ?? null) : null),
+                    'max' => (! $arahLamaCostTerbalik ? ($rentangSesi[$skor]['max'] ?? null) : null),
+                    'rentang_teks' => (! $arahLamaCostTerbalik ? ($rentangSesi[$skor]['rentang_teks'] ?? null) : null),
                 ];
             } else {
                 $item = $fallback;
-                if (isset($rentangSesi[$skor])) {
+                if (isset($rentangSesi[$skor]) && ! $arahLamaCostTerbalik) {
                     $item['min'] = $rentangSesi[$skor]['min'];
                     $item['max'] = $rentangSesi[$skor]['max'];
                     $item['rentang_teks'] = $rentangSesi[$skor]['rentang_teks'];

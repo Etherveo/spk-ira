@@ -68,6 +68,19 @@ const initUiInteractions = () => {
             if (event.defaultPrevented) {
                 return;
             }
+
+            // Salin name & value tombol submit yang diklik sebelum tombol dinonaktifkan agar nilai aksi ikut terkirim
+            const submitter = event.submitter;
+            form.querySelectorAll('input[data-submitter-mirror]').forEach((el) => el.remove());
+            if (submitter && submitter.name) {
+                const hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = submitter.name;
+                hidden.value = submitter.value ?? '';
+                hidden.setAttribute('data-submitter-mirror', 'true');
+                form.appendChild(hidden);
+            }
+
             const submitButtons = form.querySelectorAll('[data-submit-button]');
             submitButtons.forEach((btn) => {
                 if (btn.disabled) {

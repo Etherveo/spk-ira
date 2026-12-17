@@ -421,32 +421,26 @@ class SpkController extends Controller
                 ->with('warning', 'Tambahkan minimal 2 kriteria terlebih dahulu sebelum mengatur bobot.');
         }
 
-        $bobotInput = $request->input('bobot', []);
-        $errors = [];
-        $parsedBobot = [];
-        $total = 0.0;
-
-        foreach ($kriteriaList as $krit) {
-            $raw = $bobotInput[$krit->id] ?? null;
-            if ($raw === null || (is_string($raw) && trim($raw) === '')) {
-                $errors["bobot.{$krit->id}"] = "Bobot {$krit->kode} ({$krit->nama}) wajib diisi (boleh 0 jika tidak diprioritaskan).";
-                continue;
-            }
-            if (! is_numeric($raw)) {
-                $errors["bobot.{$krit->id}"] = "Bobot {$krit->kode} ({$krit->nama}) harus berupa angka.";
-                continue;
-            }
-            $val = (float) $raw;
-            if ($val < 0.0 || ! is_finite($val)) {
-                $errors["bobot.{$krit->id}"] = "Bobot {$krit->kode} ({$krit->nama}) tidak boleh negatif.";
-                continue;
-            }
-            $parsedBobot[$krit->id] = $val;
-            $total += $val;
+        $parsed = $this->parseBobotInput($kriteriaList, (array) $request->input('bobot', []));
+        if (! empty($parsed['errors'])) {
+            return back()->withErrors($parsed['errors'])->withInput();
         }
 
-        if (! empty($errors)) {
-            return back()->withErrors($errors)->withInput();
+        $parsedBobot = $parsed['values'];
+        $total = $parsed['total'];
+
+        if ($request->input('aksi') === 'normalisasi') {
+            if ($total <= 0.0) {
+                return back()
+                    ->withErrors(['bobot_total' => 'Semua bobot bernilai 0 sehingga tidak dapat dinormalisasi otomatis. Isi minimal satu kriteria lebih dari 0.'])
+                    ->withInput();
+            }
+
+            $this->terapkanNormalisasiBobot($kriteriaList, $parsedBobot, $total);
+
+            return redirect()
+                ->route('sesi.bobot', $sesi)
+                ->with('status', 'Bobot dari isian Anda berhasil dinormalisasi otomatis sehingga totalnya tepat 100.');
         }
 
         DB::transaction(function () use ($kriteriaList, $parsedBobot): void {
@@ -469,7 +463,7 @@ class SpkController extends Controller
             ->with('status', 'Bobot kriteria (total 100) berhasil disimpan.');
     }
 
-    public function normalisasiBobot(SesiKeputusan $sesi): RedirectResponse
+    public function normalisasiBobot(Request $request, SesiKeputusan $sesi): RedirectResponse
     {
         $kriteriaList = $sesi->kriteria()->get();
         if ($kriteriaList->count() < 2) {
@@ -478,20 +472,87 @@ class SpkController extends Controller
                 ->with('warning', 'Tambahkan minimal 2 kriteria terlebih dahulu.');
         }
 
-        $total = (float) $kriteriaList->sum('bobot');
+        if ($request->has('bobot')) {
+            $parsed = $this->parseBobotInput($kriteriaList, (array) $request->input('bobot', []));
+            if (! empty($parsed['errors'])) {
+                return back()->withErrors($parsed['errors'])->withInput();
+            }
+            $sumberBobot = $parsed['values'];
+            $total = $parsed['total'];
+        } else {
+            $sumberBobot = [];
+            $total = 0.0;
+            foreach ($kriteriaList as $krit) {
+                $val = max(0.0, (float) $krit->bobot);
+                $sumberBobot[$krit->id] = $val;
+                $total += $val;
+            }
+        }
+
         if ($total <= 0.0) {
             return redirect()
                 ->route('sesi.bobot', $sesi)
-                ->withErrors(['bobot_total' => 'Semua bobot bernilai 0 sehingga tidak dapat dinormalisasi otomatis. Isi minimal satu kriteria lebih dari 0.']);
+                ->withErrors(['bobot_total' => 'Semua bobot bernilai 0 sehingga tidak dapat dinormalisasi otomatis. Isi minimal satu kriteria lebih dari 0.'])
+                ->withInput();
         }
 
+        $this->terapkanNormalisasiBobot($kriteriaList, $sumberBobot, $total);
+
+        return redirect()
+            ->route('sesi.bobot', $sesi)
+            ->with('status', 'Bobot berhasil dinormalisasi otomatis sehingga totalnya tepat 100.');
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Kriteria>  $kriteriaList
+     * @param  array<int|string, mixed>  $bobotInput
+     * @return array{errors: array<string, string>, values: array<int, float>, total: float}
+     */
+    private function parseBobotInput($kriteriaList, array $bobotInput): array
+    {
+        $errors = [];
+        $values = [];
+        $total = 0.0;
+
+        foreach ($kriteriaList as $krit) {
+            $raw = $bobotInput[$krit->id] ?? null;
+            if ($raw === null || (is_string($raw) && trim($raw) === '')) {
+                $errors["bobot.{$krit->id}"] = "Bobot {$krit->kode} ({$krit->nama}) wajib diisi (boleh 0 jika tidak diprioritaskan).";
+                continue;
+            }
+            if (! is_numeric($raw)) {
+                $errors["bobot.{$krit->id}"] = "Bobot {$krit->kode} ({$krit->nama}) harus berupa angka.";
+                continue;
+            }
+            $val = (float) $raw;
+            if ($val < 0.0 || ! is_finite($val)) {
+                $errors["bobot.{$krit->id}"] = "Bobot {$krit->kode} ({$krit->nama}) tidak boleh negatif.";
+                continue;
+            }
+            $values[$krit->id] = $val;
+            $total += $val;
+        }
+
+        return [
+            'errors' => $errors,
+            'values' => $values,
+            'total' => $total,
+        ];
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Kriteria>  $kriteriaList
+     * @param  array<int, float>  $sumberBobot
+     */
+    private function terapkanNormalisasiBobot($kriteriaList, array $sumberBobot, float $total): void
+    {
         $baru = [];
         $akumulasi = 0.0;
         $terbesarId = null;
         $terbesarVal = -1.0;
 
         foreach ($kriteriaList as $krit) {
-            $b = (float) $krit->bobot;
+            $b = (float) ($sumberBobot[$krit->id] ?? 0.0);
             $proporsi = round(($b / $total) * 100.0, 2);
             $baru[$krit->id] = $proporsi;
             $akumulasi += $proporsi;
@@ -511,10 +572,6 @@ class SpkController extends Controller
                 $krit->update(['bobot' => $baru[$krit->id]]);
             }
         });
-
-        return redirect()
-            ->route('sesi.bobot', $sesi)
-            ->with('status', 'Bobot berhasil dinormalisasi otomatis sehingga totalnya tepat 100.');
     }
 
     public function skor(SesiKeputusan $sesi, SpkSessionAssembler $assembler): View
@@ -582,6 +639,12 @@ class SpkController extends Controller
             return redirect()
                 ->route('sesi.skor', $sesi)
                 ->with('warning', "Skor sementara tersimpan. Masih ada {$emptyCount} sel kosong yang perlu dipilih sebelum melihat Hasil.");
+        }
+
+        if ($request->input('aksi') === 'lanjut') {
+            return redirect()
+                ->route('sesi.hasil', $sesi)
+                ->with('status', 'Skor penilaian berhasil disimpan.');
         }
 
         return redirect()

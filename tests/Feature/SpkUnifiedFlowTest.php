@@ -69,13 +69,17 @@ class SpkUnifiedFlowTest extends TestCase
         $alts = $sesi->alternatif()->orderBy('urutan')->get();
         $this->assertSame(['A1', 'A2', 'A3'], $alts->pluck('kode')->all());
 
-        // 3. Halaman kriteria memakai pilihan awam (Makin besar makin baik / buruk) & chip saran cepat
+        // 3. Halaman kriteria memakai pilihan satu arah Opsi 2, tanpa penomoran bercabang, & membedakan chip vs form manual
         $this->actingAs($this->user)
             ->get("/sesi/{$sesi->id}/kriteria")
             ->assertOk()
-            ->assertSee('Makin besar makin baik')
-            ->assertSee('Makin besar makin buruk')
+            ->assertSee('Yang dicari nilai terbesar (Benefit)')
+            ->assertSee('Yang dicari beban terkecil (Cost)')
+            ->assertSee('Tambah cepat kriteria siap pakai')
+            ->assertSee('Tambah kriteria sendiri')
             ->assertSee('Pratinjau skala:')
+            ->assertDontSee('Makin besar makin buruk')
+            ->assertDontSee('3a.')
             ->assertDontSee('Satuan (Opsional)');
 
         // Tambah lewat chip saran cepat (Manfaat) lalu pastikan chip nonaktif di tampilan
@@ -376,5 +380,124 @@ class SpkUnifiedFlowTest extends TestCase
             ->assertOk()
             ->assertSee('Sesi Arsip Pra-Revisi')
             ->assertSee('Format lama');
+    }
+
+    public function test_sesi_format_lama_tidak_menyamakan_keunggulan_dan_catatan_serta_label_cost_tidak_terbalik(): void
+    {
+        $sesiLama = SesiKeputusan::create([
+            'user_id' => $this->user->id,
+            'mode' => SesiKeputusan::MODE_SPK,
+            'nama' => 'Sesi Arsip Cost Lama',
+            'is_simulasi' => true,
+            'is_aktif' => true,
+        ]);
+
+        $a1 = $sesiLama->alternatif()->create(['kode' => 'A1', 'nama' => 'Fitur Satu', 'urutan' => 1]);
+        $a2 = $sesiLama->alternatif()->create(['kode' => 'A2', 'nama' => 'Fitur Dua', 'urutan' => 2]);
+
+        // Format lama 6 kriteria: C4 Biaya pengembangan memakai skor kecil = murah
+        $k1 = $sesiLama->kriteria()->create(['kode' => 'C1', 'nama' => 'Manfaat', 'atribut' => 'benefit', 'tipe_input' => 'skor', 'bobot' => 20, 'urutan' => 1]);
+        $k2 = $sesiLama->kriteria()->create(['kode' => 'C2', 'nama' => 'Urgensi', 'atribut' => 'benefit', 'tipe_input' => 'skor', 'bobot' => 25, 'urutan' => 2]);
+        $k3 = $sesiLama->kriteria()->create(['kode' => 'C3', 'nama' => 'Terdampak', 'atribut' => 'benefit', 'tipe_input' => 'skor', 'bobot' => 15, 'urutan' => 3]);
+        $k4 = $sesiLama->kriteria()->create(['kode' => 'C4', 'nama' => 'Biaya pengembangan', 'atribut' => 'cost', 'tipe_input' => 'skor', 'bobot' => 20, 'urutan' => 4]);
+        $k5 = $sesiLama->kriteria()->create(['kode' => 'C5', 'nama' => 'Waktu pengembangan', 'atribut' => 'cost', 'tipe_input' => 'skor', 'bobot' => 10, 'urutan' => 5]);
+        $k6 = $sesiLama->kriteria()->create(['kode' => 'C6', 'nama' => 'Risiko teknis', 'atribut' => 'cost', 'tipe_input' => 'skor', 'bobot' => 10, 'urutan' => 6]);
+
+        // A1 murah & cepat (skor kecil 1), A2 mahal & lama (skor besar 5)
+        foreach ([$k1, $k2, $k3] as $k) {
+            NilaiSkor::create(['alternatif_id' => $a1->id, 'kriteria_id' => $k->id, 'nilai' => 4]);
+            NilaiSkor::create(['alternatif_id' => $a2->id, 'kriteria_id' => $k->id, 'nilai' => 3]);
+        }
+        foreach ([$k4, $k5, $k6] as $k) {
+            NilaiSkor::create(['alternatif_id' => $a1->id, 'kriteria_id' => $k->id, 'nilai' => 1]);
+            NilaiSkor::create(['alternatif_id' => $a2->id, 'kriteria_id' => $k->id, 'nilai' => 5]);
+        }
+
+        $konteks = app(\App\Services\SpkSessionAssembler::class)->bangunKonteks($sesiLama);
+        $this->assertTrue($konteks['is_format_lama']);
+        $penjelasan = $konteks['penjelasan_hasil'];
+        $this->assertNotNull($penjelasan);
+
+        $namaUnggul = trim(explode('(', $penjelasan['keunggulan_p1'])[0]);
+        $namaCatatan = trim(explode('(', $penjelasan['kekurangan_p1'])[0]);
+        $this->assertNotSame($namaUnggul, $namaCatatan);
+        $this->assertStringNotContainsString('Sangat Mahal', $penjelasan['keunggulan_p1']);
+
+        $this->actingAs($this->user)
+            ->get("/sesi/{$sesiLama->id}/hasil")
+            ->assertOk()
+            ->assertSee('Format lama')
+            ->assertDontSee('Biaya pengembangan (Sangat Mahal). <strong>Catatan:</strong> Biaya pengembangan');
+    }
+
+    public function test_normalisasi_bobot_otomatis_bekerja_langsung_dari_nilai_isian_tampil_tanpa_simpan_dulu(): void
+    {
+        $sesi = app(\App\Services\ProvisionSimulasiSession::class)->buatSesiKosong($this->user, 'Uji Normalisasi Langsung');
+        $k1 = $sesi->kriteria()->create(['kode' => 'C1', 'nama' => 'Manfaat', 'atribut' => 'benefit', 'jumlah_opsi' => 5, 'tipe_input' => 'skor', 'bobot' => 0, 'urutan' => 1]);
+        $k2 = $sesi->kriteria()->create(['kode' => 'C2', 'nama' => 'Biaya', 'atribut' => 'cost', 'jumlah_opsi' => 5, 'tipe_input' => 'skor', 'bobot' => 0, 'urutan' => 2]);
+        $k3 = $sesi->kriteria()->create(['kode' => 'C3', 'nama' => 'Risiko', 'atribut' => 'cost', 'jumlah_opsi' => 5, 'tipe_input' => 'skor', 'bobot' => 0, 'urutan' => 3]);
+
+        // Bobot DB masih 0/0/0, langsung kirim aksi=normalisasi dengan nilai 30/10/10 yang sedang tampil
+        $this->actingAs($this->user)
+            ->put("/sesi/{$sesi->id}/bobot", [
+                'aksi' => 'normalisasi',
+                'bobot' => [
+                    $k1->id => 30,
+                    $k2->id => 10,
+                    $k3->id => 10,
+                ],
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/bobot")
+            ->assertSessionHas('status');
+
+        $this->assertEqualsWithDelta(60.0, (float) $k1->fresh()->bobot, 1e-6);
+        $this->assertEqualsWithDelta(20.0, (float) $k2->fresh()->bobot, 1e-6);
+        $this->assertEqualsWithDelta(20.0, (float) $k3->fresh()->bobot, 1e-6);
+    }
+
+    public function test_lanjut_dari_halaman_skor_langsung_menyimpan_skor_dan_membuka_hasil(): void
+    {
+        $sesi = app(\App\Services\ProvisionSimulasiSession::class)->buatSesiKosong($this->user, 'Uji Lanjut Auto-Simpan');
+        $a1 = $sesi->alternatif()->create(['kode' => 'A1', 'nama' => 'Fitur A', 'urutan' => 1]);
+        $a2 = $sesi->alternatif()->create(['kode' => 'A2', 'nama' => 'Fitur B', 'urutan' => 2]);
+        $k1 = $sesi->kriteria()->create(['kode' => 'C1', 'nama' => 'Manfaat', 'atribut' => 'benefit', 'jumlah_opsi' => 5, 'tipe_input' => 'skor', 'bobot' => 50, 'urutan' => 1]);
+        $k2 = $sesi->kriteria()->create(['kode' => 'C2', 'nama' => 'Biaya', 'atribut' => 'cost', 'jumlah_opsi' => 5, 'tipe_input' => 'skor', 'bobot' => 50, 'urutan' => 2]);
+
+        // Belum ada skor tersimpan di DB; halaman skor tombol Lanjut: Hasil harus tidak disabled
+        $skorHtml = $this->actingAs($this->user)->get("/sesi/{$sesi->id}/skor")->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/name="aksi"\s+value="lanjut"/', $skorHtml);
+
+        // Lanjut dengan skor masih sebagian kosong -> simpan sebagian lalu kembali ke /skor dengan warning
+        $this->actingAs($this->user)
+            ->put("/sesi/{$sesi->id}/skor", [
+                'aksi' => 'lanjut',
+                'skor' => [
+                    $a1->id => [$k1->id => 5, $k2->id => 4],
+                    $a2->id => [$k1->id => 3, $k2->id => ''],
+                ],
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/skor")
+            ->assertSessionHas('warning');
+
+        $this->assertEquals(5.0, (float) NilaiSkor::where('alternatif_id', $a1->id)->where('kriteria_id', $k1->id)->value('nilai'));
+
+        // Lanjut dengan seluruh skor lengkap -> langsung menyimpan ke DB dan redirect ke /hasil
+        $this->actingAs($this->user)
+            ->put("/sesi/{$sesi->id}/skor", [
+                'aksi' => 'lanjut',
+                'skor' => [
+                    $a1->id => [$k1->id => 5, $k2->id => 4],
+                    $a2->id => [$k1->id => 3, $k2->id => 2],
+                ],
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/hasil")
+            ->assertSessionHas('status');
+
+        $this->assertEquals(2.0, (float) NilaiSkor::where('alternatif_id', $a2->id)->where('kriteria_id', $k2->id)->value('nilai'));
+
+        $this->actingAs($this->user)
+            ->get("/sesi/{$sesi->id}/hasil")
+            ->assertOk()
+            ->assertSee('Kembangkan dulu: Fitur A');
     }
 }
