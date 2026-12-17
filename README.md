@@ -1,8 +1,8 @@
 # SPK Prioritas Pengembangan Fitur Website Ira Stationery Gorontalo
 
-Aplikasi web **Sistem Pendukung Keputusan (SPK)** berbasis **Laravel 13 + SQLite** menggunakan metode **TOPSIS** (*Technique for Order of Preference by Similarity to Ideal Solution*) untuk menentukan prioritas pengembangan fitur website **Toko Online Ira Stationery Gorontalo**.
+Aplikasi web **Sistem Pendukung Keputusan (SPK)** berbasis **Laravel 13 + SQLite** menggunakan metode **TOPSIS** (*Technique for Order of Preference by Similarity to Ideal Solution*) dengan alur murni **Alternatif -> Kriteria -> Bobot Kriteria -> Input Skor (Skala Label 1 sampai 5) -> Hasil**.
 
-Seluruh logika perhitungan, aturan validasi, dan data awal mengikuti workbook acuan `Perhitungan TOPSIS_Ira_Stationery_v3.xlsx` (8 sheet). Data bawaan hasil seeder diberi tanda **DATA SIMULASI** dan ditujukan untuk pengujian sistem sebelum diisi data nyata toko.
+Aplikasi dilengkapi contoh bawaan studi kasus penentuan prioritas fitur website **Toko Online Ira Stationery Gorontalo** (5 alternatif fitur x 5 kriteria berlabel) beserta analisis sensitivitas (OAT otomatis), pembanding metode SAW, dan uji Rank Reversal. Setiap akun pengguna memiliki ruang kerja terisolasi agar beberapa penguji dapat mencoba skenario masing-masing tanpa saling bertabrakan.
 
 ---
 
@@ -185,12 +185,12 @@ sudo chmod 664 database/database.sqlite
 ### 9. Verifikasi Cepat Setelah Setup
 
 1. Login lewat `/login`.
-2. Buka `/hasil` dan pastikan urutan prioritas serta nilai preferensi `V` bawaan simulasi v3 sesuai:
-   - `#1` **A1** (Pengingat jadwal pengambilan): **`0,8010`**
-   - `#2` **A3** (Harga grosir (rim dan karton)): **`0,5218`**
-   - `#3` **A2** (Notifikasi stok menipis untuk admin): **`0,5154`**
-   - `#4` **A5** (Rating dan ulasan produk): **`0,4757`**
-   - `#5` **A4** (Laporan penjualan otomatis): **`0,2228`**
+2. Buka sesi contoh Ira Stationery (`/dashboard` -> klik **Lihat Hasil** pada sesi simulasi bawaan) dan pastikan urutan prioritas serta nilai preferensi `V` untuk 5 kriteria (bobot usulan interim `25 / 30 / 25 / 10 / 10`) sesuai hitung manual TOPSIS:
+   - `#1` **A1** (Pengingat jadwal pengambilan): **`0,7829`**
+   - `#2` **A2** (Notifikasi stok menipis untuk admin): **`0,7035`**
+   - `#3` **A3** (Harga grosir (rim dan karton)): **`0,6136`**
+   - `#4` **A5** (Rating dan ulasan produk): **`0,3936`**
+   - `#5` **A4** (Laporan penjualan otomatis): **`0,2578`**
 3. Bila memasang dependensi penuh (`composer install` tanpa `--no-dev`), verifikasi seluruh suite tes otomatis:
    ```sh
    php artisan test
@@ -202,13 +202,13 @@ sudo chmod 664 database/database.sqlite
 
 - **Menjalankan `php artisan db:seed` dua kali:**
   - `UserSeeder` memakai `User::updateOrCreate(['username' => ...])`. Akun dengan `username` sama akan diperbarui (`nama`, `password`, `jabatan`) tanpa membuat akun ganda; apabila `SEED_DIREKTUR_USERNAME` diubah di `.env`, akan dibuat akun baru dengan username tersebut.
-  - `WorkbookSimulasiSeeder` memakai `updateOrCreate` untuk sesi simulasi, 5 alternatif (`A1`-`A5`), 6 kriteria (`C1`-`C6`), 20 nilai skor, dan 6 skenario bawaan, serta menghapus lalu mengisi ulang 28 rincian tugas kerja untuk `A1`-`A5`.
-  - Efeknya: **data bawaan v3 diperbarui ulang tanpa duplikasi**, tetapi **alternatif tambahan buatan pengguna (`A6`, dst.) maupun skenario bobot kustom tetap ada dan tidak dihapus** oleh `db:seed`.
+  - `WorkbookSimulasiSeeder` memanggil `ProvisionSimulasiSession::sinkronkanUntukDirektur()` yang memperbarui sesi simulasi (`is_simulasi = true`) milik akun direktur ke contoh 5 alternatif (`A1`-`A5`), 5 kriteria berlabel (`C1`-`C5`), dan 25 sel skor `1..5` (plus `basis_angka` rujukan untuk `C3` Biaya dan `C4` Waktu).
+  - Sesi lain buatan pengguna tetap aman dan tidak dihapus oleh `db:seed`.
 - **Mengembalikan basis data benar-benar ke kondisi awal bersih:**
   ```sh
   php artisan migrate:fresh --seed --force
   ```
-  *(Peringatan: `migrate:fresh` menghapus seluruh tabel SQLite termasuk data input manual, skenario kustom, dan sesi login aktif, lalu membangun ulang dari migrasi dan seeder v3.)*
+  *(Peringatan: `migrate:fresh` menghapus seluruh tabel SQLite termasuk akun pendaftar tambahan, sesi buatan pengguna, dan sesi login aktif, lalu membangun ulang migrasi dan seeder contoh 5 kriteria.)*
 
 ---
 
@@ -224,30 +224,50 @@ sudo chmod 664 database/database.sqlite
 
 ---
 
-## Alur Fitur Fase 1
+## Alur Tunggal Aplikasi (5 Langkah Murni TOPSIS)
 
-1. **Dashboard (`/dashboard`):** Ringkasan jumlah alternatif, kriteria & total bobot, status validasi, rekomendasi #1, dan indikator alur 6 langkah.
-2. **Langkah 1 - Alternatif (`/alternatif`):** Tambah, edit, dan hapus alternatif fitur beserta penanda `khusus_admin` (mengunci skor `C3 = 1` otomatis; melepas penanda ini mengembalikan `C3` ke kondisi belum diisi dan menahan perhitungan TOPSIS sampai `C3` dinilai ulang). Alternatif baru dapat disimpan tanpa tugas (status `Belum Lengkap`), namun hasil TOPSIS ditahan hingga minimal 1 tugas kerja (`> 0` jam) dan seluruh skor terisi.
-3. **Langkah 2 - Kriteria & Bobot (`/kriteria-bobot`):** Ubah bobot kriteria (`total = 100`, live counter, bobot `0` diizinkan dengan catatan `PERHATIAN`), serta edit nama, sumber penilai, alasan bobot, dan pedoman skor 1 sampai 5. *(Keputusan Fase 1: kode/atribut benefit-cost `C1`-`C6` tidak ditambah/hapus dari UI agar aturan `C3`, `C4`, `C5`, dan skenario bawaan tetap utuh.)*
-4. **Langkah 3 - Input Skor (`/skor`):** Pengisian skor bulat 1 sampai 5 untuk kriteria `C1`, `C2`, `C3`, `C6` lengkap dengan pedoman skor, sumber penilai, dan alasan.
-5. **Langkah 4 - Estimasi Biaya & Waktu (`/estimasi`):** Pengaturan parameter global (`tarif_per_jam`, `kapasitas_tim_per_minggu`, `ump_referensi`, `jam_kerja_per_bulan`, `anggaran_ilustrasi`), referensi tarif UMP otomatis, `biaya_non_sdm`, dan CRUD rincian tugas kerja untuk menghitung `C4` (biaya) dan `C5 = ROUNDUP(total_jam / kapasitas)` (waktu minggu).
-6. **Langkah 5 - Hasil & Validasi (`/hasil`, `/validasi`):** Urutan prioritas TOPSIS lengkap dengan nilai preferensi `V`, bar proporsional, simulasi biaya kumulatif vs anggaran ilustrasi (dapat diubah langsung via `PUT /hasil/anggaran`), panel `Lihat langkah perhitungan` (7 tahap), mode cetak `@media print`, serta checklist 9 pemeriksaan aktif di `/validasi` (dari total 12 pemeriksaan workbook v3: #1-#8 aktif, #9-#11 berbasis log ditunda ke Fase 2, dan #12 total bobot skenario aktif pada nomor 9).
-7. **Langkah 6 - Analisis Lanjutan (`/analisis/sensitivitas`, `/analisis/rank-reversal`, `/analisis/banding-saw`):** Perbandingan 7 skenario bobot + tambah/hapus skenario kustom *(keputusan Fase 1: tanpa fitur edit skenario kustom)* + 36 uji OAT, uji rank reversal penghapusan alternatif (normalisasi & ideal dihitung ulang tiap penghapusan), serta pembandingan metode SAW vs TOPSIS.
+Seluruh pengguna memakai satu alur yang sama baik untuk menyusun kasus baru dari nol maupun mencoba contoh Ira Stationery:
+
+1. **Dashboard (`/dashboard`) & Panduan (`/selamat-datang`):**
+   - Daftar sesi keputusan milik akun yang sedang login (membuat sesi baru kosong, menekan **Muat Contoh Ira Stationery** untuk mengisi data contoh secara deterministik, menduplikat sesi, mengganti nama/tujuan, atau menghapus sesi).
+2. **Langkah 1 - Alternatif (`/sesi/{sesi}/alternatif`):**
+   - Input kandidat alternatif cukup dengan **Nama Alternatif** (unik per sesi) dan **Keterangan Opsional**. Kode `A1`, `A2`, ... dibuat otomatis oleh sistem. Minimal dibutuhkan 2 alternatif.
+3. **Langkah 2 - Kriteria & Skala Label (`/sesi/{sesi}/kriteria`):**
+   - Input kriteria (minimal 2 kriteria, kode `C1`, `C2`, ... otomatis), pilih sifat **Benefit** atau **Cost**, serta pilih preset 5 label skor atau sesuaikan teks labelnya. Kolom `Satuan` dan `Keterangan` bersifat opsional (boleh kosong).
+   - **Arah label ditegaskan di UI:** pada **Benefit**, skor `5` berarti paling baik (`Sangat Bermanfaat` s.d. `1 Tidak Bermanfaat`); pada **Cost**, skor `5` berarti paling buruk (`Sangat Mahal` / `Sangat Lama` / `Sangat Berisiko`) dan `1` berarti paling baik (`Sangat Murah` / `Sangat Cepat` / `Sangat Aman`).
+4. **Langkah 3 - Bobot Kriteria (`/sesi/{sesi}/bobot`):**
+   - Isi bobot kepentingan tiap kriteria (`>= 0`) dengan indikator total live menuju tepat `100`. Tersedia tombol **Normalisasi Otomatis ke 100**. Bobot `0` diizinkan dengan peringatan bahwa kriteria tersebut tidak memengaruhi peringkat.
+5. **Langkah 4 - Input Skor Berlabel (`/sesi/{sesi}/skor`):**
+   - Pengisian dilakukan melalui **dropdown 5 opsi berlabel** per kriteria (tampil sebagai kartu per alternatif pada layar HP `< 768px` dan tabel pada layar lebih lebar).
+   - Untuk kriteria dengan rentang numerik seperti **Biaya (`Rupiah`)** dan **Waktu (`Minggu`)**, tersedia kolom opsional **Basis Angka** pendamping yang memberi saran skor label secara deterministik (`Terapkan Saran`). Yang masuk perhitungan TOPSIS tetap skor label `1` sampai `5`.
+6. **Langkah 5 - Ringkasan, Hasil TOPSIS, & Analisis Lanjutan (`/sesi/{sesi}/ringkasan`, `/hasil`, `/analisis/*`):**
+   - Halaman ringkasan memudahkan pengecekan seluruh alternatif, bobot, dan matriks skor beserta jalan pintas edit sebelum melihat hasil.
+   - Halaman hasil menampilkan peringkat utama, bar proporsional `V`, penegasan bahwa `V` (`0` sampai `1`) bukan persen dan bukan peluang, peringatan apabila selisih `V < 0,02`, penjelasan kalimat sederhana mengapa peringkat #1 unggul dan peringkat bawah tertinggal, rincian 6 langkah perhitungan buka-tutup (`X`, `R`, `Y`, `A+/A-`, `D+/D-`, `V`), serta mode cetak `@media print`.
+   - Tersedia 3 halaman analisis baca setelah hasil: **Sensitivitas Ubah Satu Bobot Otomatis (OAT)** (`-50%`, `-25%`, `-10%`, `+10%`, `+25%`, `+50%`), **Uji Rank Reversal** (`N - 1`), dan **Pembanding SAW vs TOPSIS**.
 
 ---
 
-## Pemetaan 8 Sheet Workbook v3 ke Fitur Aplikasi (Fase 1)
+## Set 5 Kriteria Contoh Ira & Verifikasi Silang terhadap Excel
 
-| No | Nama Sheet Workbook v3 | Halaman / Fitur Aplikasi | Status |
-|---|---|---|---|
-| 1 | `Panduan` | Alur 6 langkah (`Stepper`, navigasi berurutan, dan `Dashboard`) | Selesai |
-| 2 | `Data` | Indikator operasional, 174 log pesanan dummy, log kejadian, dan agregasi skor `C2`/`C3` otomatis | Ditunda ke Fase 2 *(penanda `khusus_admin` A2 & A4 sudah aktif)* |
-| 3 | `Kriteria` | Daftar 6 kriteria, pedoman skor 1 sampai 5, dan pengaturan bobot total = 100 (`/kriteria-bobot`, `/kriteria-bobot/{id}/edit`) | Selesai |
-| 4 | `Alternatif` | Kelola 5 alternatif (`/alternatif`), skor 1 sampai 5 + alasan (`/skor`), serta estimasi tugas/biaya/waktu `C4`/`C5` (`/estimasi`) | Selesai |
-| 5 | `TOPSIS` | `TopsisEngine`, `DecisionSessionAssembler`, dan panel 7 langkah perhitungan pada `/hasil` | Selesai |
-| 6 | `Hasil` | Urutan prioritas `/hasil`, bar `V`, simulasi & ubah anggaran, dan mode cetak `@media print` | Selesai *(ekspor PDF/Excel: Ditunda ke Fase 3)* |
-| 7 | `Uji` | Skenario bobot, 36 uji OAT (`/analisis/sensitivitas`), pembanding SAW (`/analisis/banding-saw`), dan rank reversal (`/analisis/rank-reversal`) | Selesai |
-| 8 | `Validasi` | Halaman `/validasi` & `DecisionMatrixValidator` (9 aktif: #1-#8 dan #12 menjadi #9; 3 pemeriksaan log #9-#11 ditunda ke Fase 2) serta 24 data uji (`ValidasiDataUjiTest`, `TopsisEngineTest`, dll.) | Selesai *(kecuali #9-#11 berbasis log Fase 2)* |
+Set contoh Ira Stationery memakai 5 kriteria dengan rentang basis numerik deterministik berikut:
+
+| Kode | Kriteria | Sifat | Bobot Usulan (Interim) | Skala Label 1 sampai 5 |
+|---|---|---|---|---|
+| `C1` | Manfaat | Benefit | `25` | `5` Sangat Bermanfaat s.d. `1` Tidak Bermanfaat |
+| `C2` | Urgensi kebutuhan | Benefit | `30` | `5` Sangat Mendesak s.d. `1` Tidak Mendesak |
+| `C3` | Biaya pengembangan | Cost | `25` | `1` Sangat Murah (`<= Rp 2 jt`), `2` Murah (`<= Rp 4 jt`), `3` Sedang (`<= Rp 6 jt`), `4` Mahal (`<= Rp 8 jt`), `5` Sangat Mahal (`> Rp 8 jt`) |
+| `C4` | Waktu pengembangan | Cost | `10` | `1` Sangat Cepat (`<= 1 mgg`), `2` Cepat (`<= 2 mgg`), `3` Sedang (`<= 3 mgg`), `4` Lama (`<= 4 mgg`), `5` Sangat Lama (`> 4 mgg`) |
+| `C5` | Risiko teknis | Cost | `10` | `1` Sangat Aman s.d. `5` Sangat Berisiko |
+
+**Cara memverifikasi perhitungan web dengan Excel:**
+1. Salin matriks skor bulat `1..5` (kolom `C1`..`C5`, baris `A1`..`A5`) yang tampil pada bagian **Langkah 1: Matriks Keputusan (X)** di halaman `/sesi/{sesi}/hasil` ke Excel.
+2. Pada contoh Ira Stationery, matriks `X` yang masuk perhitungan TOPSIS adalah:
+   - `A1`: `[4, 4, 2, 2, 4]` -> `V = 0,7829` (Peringkat `#1`)
+   - `A2`: `[4, 3, 2, 2, 2]` -> `V = 0,7035` (Peringkat `#2`)
+   - `A3`: `[5, 3, 3, 3, 4]` -> `V = 0,6136` (Peringkat `#3`)
+   - `A5`: `[3, 2, 3, 3, 3]` -> `V = 0,3936` (Peringkat `#4`)
+   - `A4`: `[3, 3, 5, 4, 3]` -> `V = 0,2578` (Peringkat `#5`)
+3. Hitung di Excel memakai rumus normalisasi vektor `r_ij = x_ij / SQRT(SUMSQ(kolom_j))`, terbobot `y_ij = (bobot_j / 100) * r_ij`, solusi ideal `A+`/`A-` (`MAX`/`MIN` untuk Benefit, `MIN`/`MAX` untuk Cost), jarak Euclidean `D+`/`D-`, dan `V = D- / (D+ + D-)`. Cocokkan angka setiap langkah dengan panel **Lihat rincian 6 langkah perhitungan TOPSIS** di halaman hasil.
 
 ---
 
@@ -259,22 +279,8 @@ sudo chmod 664 database/database.sqlite
    - Pendaftaran dibatasi kuota maksimal `SPK_MAX_USERS` (default `10` akun, termasuk `direktur` hasil seed) di dalam transaksi database agar aman dari pendaftaran bersamaan, serta dilindungi rate limiter per IP (maksimal 5 percobaan gagal per 600 detik).
    - Belum ada fitur lupa kata sandi; pemilik akun perlu menyimpan kredensialnya.
 2. **Panduan Awal (`/selamat-datang`) & Data Terisolasi:**
-   - Akun yang baru mendaftar tidak dipaksa masuk ke data studi kasus toko. Pengguna diarahkan ke `/selamat-datang` untuk memahami alur TOPSIS, lalu dapat memilih **memuat salinan contoh studi kasus Ira Stationery** atau bekerja di ruang kerja **TOPSIS Modular**.
-   - Setiap akun memiliki salinan `sesi_keputusan` tersendiri; akun dengan `is_simulasi = true` dapat menekan **Kembalikan ke Data Simulasi Awal** pada dashboard tanpa memengaruhi akun lain.
-   - Seluruh rute ber-ID dilindungi *scoped route binding* di `AppServiceProvider` sehingga akses lintas pengguna selalu mengembalikan `404`.
-
----
-
-## Mode TOPSIS Modular (`/modular`)
-
-Selain studi kasus Ira Stationery yang memiliki aturan khusus (`C3` admin dan estimasi tugas `C4`/`C5`), aplikasi menyediakan mode **TOPSIS Modular** agar pengguna dapat menyusun keputusan prioritas dengan data sendiri (`N` alternatif x `M` kriteria):
-
-1. **Kelola Sesi (`/modular`):** Buat sesi kosong baru, muat contoh terisi modular (4 alternatif modul kasir x 4 kriteria), ganti nama & tujuan, duplikat sesi untuk menguji skenario lain, atau hapus sesi.
-2. **Langkah 1 - Tujuan & Alternatif:** Kode `A1`, `A2`, ... dibuat otomatis oleh sistem; nama kosong atau duplikat ditolak. Minimal dibutuhkan 2 alternatif.
-3. **Langkah 2 - Kriteria:** Kode `C1`, `C2`, ... dibuat otomatis oleh sistem, dilengkapi penjelasan langsung antara **Benefit** (makin besar makin baik) dan **Cost** (makin besar makin buruk), satuan, dan keterangan opsional. Minimal dibutuhkan 2 kriteria.
-4. **Langkah 3 - Bobot Kriteria:** Indikator total bobot tampil secara live menuju tepat 100. Pengguna dapat menyimpan draft bobot dan menekan **Normalisasi Otomatis ke 100**, memberi bobot `0` (dengan peringatan), serta menandai opsional satu kriteria bertipe `Cost` sebagai kriteria biaya beserta batas anggaran.
-5. **Langkah 4 - Matriks Nilai:** Mendukung angka `>= 0` (termasuk desimal dan satuan nyata seperti Rupiah, Persen, Jam) beserta bantuan opsional skala 1 sampai 5, tersimpan sebagai draft, dan otomatis tampil sebagai kartu per alternatif pada layar kecil (`< 768px`). Kolom yang seluruhnya bernilai `0` ditolak; kolom dengan nilai seragam diberi peringatan.
-6. **Langkah 5 - Ringkasan, Hasil & Analisis Lanjutan:** Ringkasan memberi jalan pintas edit sebelum menghitung. Halaman hasil menampilkan urutan peringkat, nilai preferensi `V` pada rentang `0` sampai `1` (**bukan persen dan bukan peluang**), catatan bila selisih `V` antar peringkat `< 0,02`, penjelasan kalimat sederhana keunggulan peringkat teratas dan tertinggalnya peringkat terbawah, rincian 6 langkah buka-tutup, biaya kumulatif opsional bila kriteria biaya & anggaran diisi, serta 3 tab **Analisis Lanjutan** (Sensitivitas Bobot & OAT, Uji Rank Reversal, Pembandingan SAW).
+   - Akun yang baru mendaftar tidak langsung dipaksa masuk ke data contoh. Pengguna diarahkan ke `/selamat-datang` untuk memahami alur 5 langkah TOPSIS, lalu dapat memilih **Muat Contoh Ira Stationery** atau membuat sesi baru dari nol di `/dashboard`.
+   - Setiap akun memiliki salinan sesi keputusan tersendiri yang terisolasi via *scoped route binding* di `AppServiceProvider`, sehingga akses lintas pengguna ke route ber-ID selalu mengembalikan `404`.
 
 ---
 
@@ -289,7 +295,7 @@ Aplikasi menulis dua log harian dengan retensi bawaan 30 hari:
      grep "ERR-20261217" storage/logs/laravel-2026-12-17.log
      ```
 2. **Log Audit Autentikasi & Sesi (`storage/logs/audit-YYYY-MM-DD.log`):**
-   - Mencatat peristiwa `login.success`, `login.failed`, `login.throttled`, `logout`, `register.success`, `register.quota_exceeded`, `register.throttled`, `sesi.studi_kasus_loaded`, `sesi.simulasi_reset`, dan aksi pembuatan/duplikasi/penghapusan sesi modular beserta `user_id`, `username`, `ip`, `method`, dan `url`.
+   - Mencatat peristiwa `login.success`, `login.failed`, `login.throttled`, `logout`, `register.success`, `register.quota_exceeded`, `register.throttled`, `sesi.created`, `sesi.contoh_ira_loaded`, `sesi.duplicated`, dan `sesi.deleted` beserta `user_id`, `username`, `ip`, `method`, dan `url`.
    - `AuditLogger` menyaring kolom `password`, `password_confirmation`, dan `token` sehingga kata sandi tidak pernah tercatat ke dalam log.
 
 ---
