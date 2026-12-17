@@ -54,11 +54,16 @@
     </div>
 </div>
 
-{{-- Popup status aksi konsisten: processing -> success / warning / error --}}
+{{-- Popup status aksi konsisten: processing -> success (auto-tutup 1,1 detik) / warning / error --}}
+@php
+    $isSuccessInitial = $initialVariant === 'success';
+    $popupRole = $initialVariant === 'error' ? 'alertdialog' : ($isSuccessInitial ? 'status' : 'dialog');
+@endphp
 <div
     id="spk-action-popup"
-    role="{{ $initialVariant === 'error' ? 'alertdialog' : 'dialog' }}"
-    aria-modal="true"
+    role="{{ $popupRole }}"
+    aria-modal="{{ $isSuccessInitial ? 'false' : 'true' }}"
+    @if ($isSuccessInitial) aria-live="polite" @endif
     aria-labelledby="spk-action-popup-title"
     data-initial-variant="{{ $initialVariant ?? '' }}"
     data-current-variant="{{ $initialVariant ?? '' }}"
@@ -96,8 +101,9 @@
             <button
                 type="button"
                 data-action-popup-close
+                data-popup-close-top
                 aria-label="Tutup pemberitahuan"
-                class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 shrink-0"
+                class="{{ $isSuccessInitial ? 'hidden' : 'inline-flex' }} items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 shrink-0"
             >
                 <span aria-hidden="true" class="text-base font-bold">&times;</span>
             </button>
@@ -116,7 +122,10 @@
             @endif
         </div>
 
-        <div class="pt-2 border-t border-slate-200 flex justify-end">
+        <div
+            data-popup-footer
+            class="{{ $isSuccessInitial ? 'hidden' : 'flex' }} pt-2 border-t border-slate-200 justify-end"
+        >
             <button
                 type="button"
                 data-action-popup-close

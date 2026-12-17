@@ -45,6 +45,12 @@ class SpkAnalisisLanjutanTest extends TestCase
             ->assertSee('1. Uji Perubahan Bobot (Sensitivitas OAT)')
             ->assertSee('2. Pembanding Metode Lain (SAW)')
             ->assertSee('3. Uji Rank Reversal (Hapus Satu Alternatif)')
+            ->assertSee('info-analisis-oat')
+            ->assertSee('info-analisis-saw')
+            ->assertSee('info-analisis-rr')
+            ->assertSee('Analogi timbangan:')
+            ->assertSee('skenario geseran bobot yang dihitung ulang otomatis dari bobot saat ini')
+            ->assertSee('Lihat rincian')
             ->assertSee('30')
             ->assertSee('sama pada 5 dari 5 alternatif')
             ->assertSee('Tanpa Pengingat jadwal pengambilan');

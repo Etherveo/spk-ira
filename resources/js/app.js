@@ -71,6 +71,16 @@ const initUiInteractions = () => {
     const actionPopupMessage = actionPopup ? actionPopup.querySelector('[data-popup-message]') : null;
     const actionPopupList = actionPopup ? actionPopup.querySelector('[data-popup-list]') : null;
     const actionPopupSpinner = actionPopup ? actionPopup.querySelector('[data-popup-spinner]') : null;
+    const actionPopupCloseTop = actionPopup ? actionPopup.querySelector('[data-popup-close-top]') : null;
+    const actionPopupFooter = actionPopup ? actionPopup.querySelector('[data-popup-footer]') : null;
+    let actionPopupAutoHideTimer = null;
+
+    const clearActionPopupTimer = () => {
+        if (actionPopupAutoHideTimer !== null) {
+            window.clearTimeout(actionPopupAutoHideTimer);
+            actionPopupAutoHideTimer = null;
+        }
+    };
 
     const popupStyles = {
         processing: {
@@ -95,13 +105,37 @@ const initUiInteractions = () => {
         },
     };
 
+    const closeActionPopup = () => {
+        clearActionPopupTimer();
+        if (actionPopup) {
+            actionPopup.classList.add('hidden');
+        }
+    };
+
+    const scheduleSuccessAutoHide = () => {
+        clearActionPopupTimer();
+        actionPopupAutoHideTimer = window.setTimeout(() => {
+            closeActionPopup();
+        }, 1100);
+    };
+
     const showActionPopup = (variant, title, message, extraItems = []) => {
         if (! actionPopup || ! actionPopupPanel) {
             return;
         }
+        clearActionPopupTimer();
+
+        const isSuccess = variant === 'success';
         const style = popupStyles[variant] || popupStyles.processing;
         actionPopup.setAttribute('data-current-variant', variant);
-        actionPopup.setAttribute('role', variant === 'error' ? 'alertdialog' : 'dialog');
+        actionPopup.setAttribute('role', variant === 'error' ? 'alertdialog' : (isSuccess ? 'status' : 'dialog'));
+        actionPopup.setAttribute('aria-modal', isSuccess ? 'false' : 'true');
+        if (isSuccess) {
+            actionPopup.setAttribute('aria-live', 'polite');
+        } else {
+            actionPopup.removeAttribute('aria-live');
+        }
+
         actionPopupPanel.className = style.panel;
         if (actionPopupBadge) {
             actionPopupBadge.className = style.badge;
@@ -115,6 +149,14 @@ const initUiInteractions = () => {
         }
         if (actionPopupSpinner) {
             actionPopupSpinner.classList.toggle('hidden', variant !== 'processing');
+        }
+        if (actionPopupCloseTop) {
+            actionPopupCloseTop.classList.toggle('hidden', isSuccess);
+            actionPopupCloseTop.classList.toggle('inline-flex', ! isSuccess);
+        }
+        if (actionPopupFooter) {
+            actionPopupFooter.classList.toggle('hidden', isSuccess);
+            actionPopupFooter.classList.toggle('flex', ! isSuccess);
         }
         if (actionPopupList) {
             actionPopupList.innerHTML = '';
@@ -130,15 +172,17 @@ const initUiInteractions = () => {
             }
         }
         actionPopup.classList.remove('hidden');
-    };
 
-    const closeActionPopup = () => {
-        if (actionPopup) {
-            actionPopup.classList.add('hidden');
+        if (isSuccess) {
+            scheduleSuccessAutoHide();
         }
     };
 
     window.showSpkActionPopup = showActionPopup;
+
+    if (actionPopup && actionPopup.getAttribute('data-initial-variant') === 'success') {
+        scheduleSuccessAutoHide();
+    }
 
     if (actionPopup) {
         actionPopup.querySelectorAll('[data-action-popup-close]').forEach((btn) => {
@@ -484,8 +528,33 @@ const initUiInteractions = () => {
 
         btn.addEventListener('click', () => {
             const expanded = btn.getAttribute('aria-expanded') === 'true';
-            panel.classList.toggle('hidden', expanded);
-            btn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+            const nextExpanded = ! expanded;
+            panel.classList.toggle('hidden', ! nextExpanded);
+            btn.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+
+            const closedLabel = btn.getAttribute('data-label-closed');
+            const openLabel = btn.getAttribute('data-label-open');
+            const titleLabel = btn.getAttribute('data-title-label');
+            if (closedLabel && openLabel) {
+                const activeLabel = nextExpanded ? openLabel : closedLabel;
+                btn.textContent = activeLabel;
+                if (titleLabel) {
+                    btn.setAttribute('aria-label', `${activeLabel} untuk ${titleLabel}`);
+                }
+            }
+
+            // Saat menekan Batal/Tutup, reset perubahan form di panel agar tidak tertinggal tanpa tersimpan
+            if (! nextExpanded) {
+                panel.querySelectorAll('form').forEach((form) => {
+                    form.reset();
+                    if (form.hasAttribute('data-kriteria-preset-form')) {
+                        const checkedOpt = form.querySelector('input[name="jumlah_opsi"]:checked');
+                        if (checkedOpt) {
+                            checkedOpt.dispatchEvent(new Event('change'));
+                        }
+                    }
+                });
+            }
         });
     });
 

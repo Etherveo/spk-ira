@@ -87,6 +87,15 @@ class ContohIraTopsisTest extends TestCase
         }
 
         $this->assertSame(['A1', 'A2', 'A3', 'A5', 'A4'], array_column($hasil['urutan_prioritas'], 'kode'));
+
+        // Verifikasi label template Risiko terbaru tersimpan di contoh Ira hasil seeder tanpa mengubah V
+        $kritRisiko = collect($konteks['kriteria'])->firstWhere('kode', 'C5');
+        $this->assertNotNull($kritRisiko);
+        $this->assertSame('Sangat Aman', $kritRisiko['opsi_skala'][5]['label']);
+        $this->assertSame('Aman', $kritRisiko['opsi_skala'][4]['label']);
+        $this->assertSame('Kurang Aman', $kritRisiko['opsi_skala'][3]['label']);
+        $this->assertSame('Cukup Berisiko', $kritRisiko['opsi_skala'][2]['label']);
+        $this->assertSame('Sangat Berisiko', $kritRisiko['opsi_skala'][1]['label']);
     }
 
     public function test_oat_rank_reversal_dan_saw_contoh_ira_lima_kriteria(): void

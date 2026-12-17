@@ -121,14 +121,14 @@ class SkalaLabelHelper
                 'opsi' => [
                     5 => ['skor' => 5, 'label' => 'Sangat Aman', 'deskripsi' => 'Berjalan terpisah dari transaksi inti dan data utama; sangat mudah dimatikan bila terjadi kendala.', 'min' => null, 'max' => null, 'rentang_teks' => null],
                     4 => ['skor' => 4, 'label' => 'Aman', 'deskripsi' => 'Hanya membaca data atau mengirim notifikasi internal; dampak ke transaksi hampir nihil dan mudah dibatalkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    3 => ['skor' => 3, 'label' => 'Cukup Aman', 'deskripsi' => 'Berinteraksi dengan layanan eksternal atau konten pengguna; gangguan masih terlokalisasi dan dapat dipulihkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    2 => ['skor' => 2, 'label' => 'Berisiko', 'deskripsi' => 'Menyentuh alur operasional penting atau data transaksi; kesalahan dapat mengganggu sebagian layanan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    3 => ['skor' => 3, 'label' => 'Kurang Aman', 'deskripsi' => 'Berinteraksi dengan layanan eksternal atau konten pengguna; gangguan masih terlokalisasi dan dapat dipulihkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    2 => ['skor' => 2, 'label' => 'Cukup Berisiko', 'deskripsi' => 'Menyentuh alur operasional penting atau data transaksi; kesalahan dapat mengganggu sebagian layanan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
                     1 => ['skor' => 1, 'label' => 'Sangat Berisiko', 'deskripsi' => 'Mengubah logika harga, pembayaran, atau data transaksi inti; kesalahan berpotensi mengganggu transaksi, merusak data, dan sulit dibatalkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
                 ],
                 'opsi_3' => [
                     3 => ['skor' => 3, 'label' => 'Aman', 'deskripsi' => 'Tidak mengganggu transaksi inti atau data utama dan mudah dibatalkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    2 => ['skor' => 2, 'label' => 'Cukup Aman', 'deskripsi' => 'Berinteraksi dengan layanan tambahan atau konten pengguna yang masih terkendali.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    1 => ['skor' => 1, 'label' => 'Berisiko', 'deskripsi' => 'Menyentuh transaksi inti atau berisiko membuat sistem down/data rusak bila keliru.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    2 => ['skor' => 2, 'label' => 'Kurang Aman', 'deskripsi' => 'Berinteraksi dengan layanan tambahan atau konten pengguna yang masih terkendali.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    1 => ['skor' => 1, 'label' => 'Sangat Berisiko', 'deskripsi' => 'Menyentuh transaksi inti atau berisiko membuat sistem down/data rusak bila keliru.', 'min' => null, 'max' => null, 'rentang_teks' => null],
                 ],
             ],
             'cost_umum' => [

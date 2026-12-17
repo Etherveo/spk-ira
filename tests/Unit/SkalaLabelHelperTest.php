@@ -27,7 +27,11 @@ class SkalaLabelHelperTest extends TestCase
 
         $this->assertSame('cost', $presets['risiko']['atribut']);
         $this->assertSame('Sangat Aman', $presets['risiko']['opsi'][5]['label']);
+        $this->assertSame('Aman', $presets['risiko']['opsi'][4]['label']);
+        $this->assertSame('Kurang Aman', $presets['risiko']['opsi'][3]['label']);
+        $this->assertSame('Cukup Berisiko', $presets['risiko']['opsi'][2]['label']);
         $this->assertSame('Sangat Berisiko', $presets['risiko']['opsi'][1]['label']);
+        $this->assertSame('Kurang Aman', $presets['risiko']['opsi_3'][2]['label']);
         $this->assertStringContainsString('transaksi', mb_strtolower($presets['risiko']['opsi'][1]['deskripsi']));
 
         // Tidak ada opsi terbawah memakai kata "Tidak"

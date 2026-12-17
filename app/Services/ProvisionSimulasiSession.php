@@ -233,7 +233,7 @@ class ProvisionSimulasiSession
         // A3 Rp 6,0jt -> 3 (Sedang), A4 Rp 8,5jt -> 1 (Sangat Mahal), A5 Rp 5,0jt -> 3 (Sedang).
         // C4 (Waktu) diturunkan dari minggu lama lewat rentang: A1 2 mgg -> 4 (Cepat), A2 2 mgg -> 4 (Cepat),
         // A3 3 mgg -> 3 (Sedang), A4 4 mgg -> 2 (Lama), A5 3 mgg -> 3 (Sedang).
-        // C5 (Risiko sistem berjalan): A2 & A4 = 4 (Aman), A1 & A5 = 3 (Cukup Aman), A3 = 1 (Sangat Berisiko).
+        // C5 (Risiko sistem berjalan): A2 & A4 = 4 (Aman), A1 & A5 = 3 (Kurang Aman), A3 = 1 (Sangat Berisiko).
         $matriks = [
             'A1' => ['C1' => 4, 'C2' => 4, 'C3' => 4, 'C4' => 4, 'C5' => 3],
             'A2' => ['C1' => 4, 'C2' => 3, 'C3' => 4, 'C4' => 4, 'C5' => 4],

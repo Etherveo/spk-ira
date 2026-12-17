@@ -500,4 +500,33 @@ class SpkUnifiedFlowTest extends TestCase
             ->assertOk()
             ->assertSee('Kembangkan dulu: Fitur A');
     }
+
+    public function test_popup_success_menyembunyikan_tombol_tutup_sedangkan_warning_tetap_memakai_tutup_dan_disclosure_batal(): void
+    {
+        $sesi = app(\App\Services\ProvisionSimulasiSession::class)->buatContohIra($this->user);
+
+        // SSR status (success): role="status", footer & close-top disembunyikan
+        $successHtml = $this->actingAs($this->user)
+            ->withSession(['status' => 'Skor berhasil disimpan.'])
+            ->get("/sesi/{$sesi->id}/alternatif")
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('data-initial-variant="success"', $successHtml);
+        $this->assertStringContainsString('role="status"', $successHtml);
+        $this->assertStringContainsString('data-label-closed="Ubah"', $successHtml);
+        $this->assertStringContainsString('data-label-open="Batal"', $successHtml);
+        $this->assertMatchesRegularExpression('/data-popup-footer\s+class="[^"]*\bhidden\b/', $successHtml);
+
+        // SSR warning: role="dialog", footer & close-top tetap tampil (tidak hidden)
+        $warningHtml = $this->actingAs($this->user)
+            ->withSession(['warning' => 'Bobot belum 100.'])
+            ->get("/sesi/{$sesi->id}/bobot")
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('data-initial-variant="warning"', $warningHtml);
+        $this->assertStringContainsString('role="dialog"', $warningHtml);
+        $this->assertMatchesRegularExpression('/data-popup-footer\s+class="flex\b/', $warningHtml);
+    }
 }

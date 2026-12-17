@@ -473,80 +473,231 @@
         </x-collapsible>
     @else
         {{-- Tab Analisis: Sensitivitas OAT, Pembanding SAW, dan Uji Rank Reversal --}}
+        @php
+            $pemenangKode = (string) ($konteks['prioritas_utama']['kode'] ?? ($hasil['urutan_prioritas'][0]['kode'] ?? '-'));
+            $pemenangNama = (string) ($konteks['prioritas_utama']['nama'] ?? ($hasil['urutan_prioritas'][0]['nama'] ?? '-'));
+            $kritContoh = $kriteria[0] ?? null;
+            $kritContohBobot = $kritContoh ? (float) $kritContoh['bobot'] : 25.0;
+            $pemenangDasarLabel = implode(' / ', array_map(
+                fn ($u) => (string) $u['kode'],
+                array_filter($hasil['urutan_prioritas'] ?? [], fn ($u) => (int) ($u['peringkat'] ?? 0) === 1)
+            ));
+            if ($pemenangDasarLabel === '') {
+                $pemenangDasarLabel = $pemenangKode;
+            }
+        @endphp
+
         <div class="space-y-6">
             {{-- 1. Sensitivitas Bobot (OAT) --}}
             <section id="analisis-sensitivitas" class="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div>
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
                         <h2 class="text-base sm:text-lg font-bold text-slate-900">1. Uji Perubahan Bobot (Sensitivitas OAT)</h2>
-                        <p class="text-sm text-slate-600">
-                            Menunjukkan apakah urutan kokoh atau mudah goyah apabila bobot satu per satu kriteria digeser -50% sampai +50%.
+                        <p class="text-sm text-slate-600 mt-0.5">
+                            Menguji apakah pemenang atau urutan peringkat berubah apabila bobot kriteria digeser -50% sampai +50% satu per satu.
                         </p>
                     </div>
-                    @if ($sub === 'sensitivitas')
-                        <x-badge variant="info">Fokus Aktif</x-badge>
-                    @endif
+                    <div class="flex items-center gap-2 shrink-0">
+                        @if ($sub === 'sensitivitas')
+                            <x-badge variant="info">Fokus Aktif</x-badge>
+                        @endif
+                        <x-info-popup id="info-analisis-oat" title="Apa Itu Uji Perubahan Bobot?" buttonLabel="Penjelasan Uji Perubahan Bobot">
+                            <p>
+                                <strong>Apa yang dijawab uji ini?</strong> Apakah pemenang utama akan berganti seandainya perkiraan bobot Anda meleset?
+                            </p>
+                            <p>
+                                <strong>Analogi timbangan:</strong> Bayangkan tiap bobot kriteria seperti batu timbangan di meja rapat. Jika salah satu batu timbangan digeser hingga separuh lebih ringan atau lebih berat lalu pilihan terbaik tidak ikut oleng, artinya keputusan sudah mantap.
+                            </p>
+                            @if ($kritContoh)
+                                <p>
+                                    <strong>Contoh di sesi Anda:</strong> Bobot <strong>{{ $kritContoh['nama'] }}</strong> saat ini <strong>{{ FormatIndonesia::angka($kritContohBobot) }}</strong>. Sistem menguji jika angka itu digeser sampai separuhnya (-50% sekitar {{ FormatIndonesia::angka(round($kritContohBobot * 0.5, 2)) }} hingga +50% sekitar {{ FormatIndonesia::angka(round($kritContohBobot * 1.5, 2)) }} lalu disetarakan kembali ke total 100), apakah <strong>{{ $pemenangNama }}</strong> tetap menjadi pilihan #1.
+                                </p>
+                            @endif
+                            <p>
+                                <strong>Cara membaca kondisi keputusan:</strong>
+                            </p>
+                            <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+                                <li><strong>Kokoh:</strong> Pemenang bertahan di posisi #1 meski bobot digeser sampai separuh (-50% s.d. +50%).</li>
+                                <li><strong>Perlu diwaspadai (sensitif):</strong> Geseran kecil (-10% atau +10%) saja langsung mengganti pemenang #1.</li>
+                                <li><strong>Perlu dicek ulang (tidak bergerak):</strong> Bobot diubah sebesar apa pun tetapi seluruh peringkat tetap kaku, biasanya menandakan satu opsi unggul jauh di segala sisi atau skor terlalu seragam.</li>
+                            </ul>
+                        </x-info-popup>
+                    </div>
                 </div>
 
                 @if ($oat)
-                    <div class="rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-3 text-sm text-slate-800">
-                        Dari <strong>{{ $oat['ringkasan']['jumlah_uji'] }}</strong> simulasi perubahan bobot:
-                        <strong>{{ $oat['ringkasan']['uji_peringkat_1_berubah'] }}</strong> uji mengganti pemenang #1 dan
-                        <strong>{{ $oat['ringkasan']['uji_urutan_berubah'] }}</strong> uji mengubah urutan peringkat.
+                    @php
+                        $jumlahUjiOat = (int) ($oat['ringkasan']['jumlah_uji'] ?? 0);
+                        $ujiP1Berubah = (int) ($oat['ringkasan']['uji_peringkat_1_berubah'] ?? 0);
+                        $ujiUrutanBerubah = (int) ($oat['ringkasan']['uji_urutan_berubah'] ?? 0);
+
+                        $barisBerubah = [];
+                        $barisTetap = [];
+                        $gantiPemenangKecil = false;
+
+                        foreach ($oat['baris'] as $row) {
+                            $isP1Berubah = (string) ($row['peringkat_1'] ?? '') !== $pemenangDasarLabel;
+                            $isUrutanBerubah = ((int) ($row['jumlah_berubah'] ?? 0)) > 0 || $isP1Berubah;
+                            if ($isP1Berubah && abs((float) ($row['delta'] ?? 0)) <= 0.10 + 1e-9) {
+                                $gantiPemenangKecil = true;
+                            }
+
+                            $row['is_p1_berubah'] = $isP1Berubah;
+                            if ($isUrutanBerubah) {
+                                $barisBerubah[] = $row;
+                            } else {
+                                $barisTetap[] = $row;
+                            }
+                        }
+
+                        if ($ujiUrutanBerubah === 0) {
+                            $oatSummaryTitle = 'Seluruh Urutan Tidak Bergerak di Semua Uji';
+                            $oatSummaryVariant = 'border-amber-300 bg-amber-50/70 text-slate-900';
+                            $oatSummaryDesc = "Dalam {$jumlahUjiOat} skenario geseran bobot (-50% s.d. +50%), pemenang maupun seluruh urutan peringkat tidak berubah sama sekali. Pastikan skor tiap alternatif memang sudah cukup membedakan pilihan.";
+                        } elseif ($ujiP1Berubah === 0) {
+                            $oatSummaryTitle = "Keputusan Kokoh: Pemenang #1 ({$pemenangNama}) Tidak Pernah Tergeser";
+                            $oatSummaryVariant = 'border-emerald-300 bg-emerald-50/70 text-slate-900';
+                            $oatSummaryDesc = "Walau bobot kriteria digeser sampai separuhnya pada {$jumlahUjiOat} skenario simulasi, 0 uji mengganti pemenang #1. Hanya posisi di bawahnya yang bergeser pada {$ujiUrutanBerubah} skenario.";
+                        } elseif ($gantiPemenangKecil) {
+                            $oatSummaryTitle = 'Sensitif Terhadap Perubahan Kecil';
+                            $oatSummaryVariant = 'border-amber-300 bg-amber-50/70 text-slate-900';
+                            $oatSummaryDesc = "Geseran bobot kecil (-10% atau +10%) sudah mengganti pemenang #1 ({$ujiP1Berubah} dari {$jumlahUjiOat} skenario mengganti pemenang #1). Sebaiknya tinjau ulang angka bobot yang paling menentukan sebelum memutuskan.";
+                        } else {
+                            $oatSummaryTitle = 'Pemenang #1 Berubah Saat Bobot Digeser Cukup Besar';
+                            $oatSummaryVariant = 'border-blue-200 bg-blue-50/70 text-slate-900';
+                            $oatSummaryDesc = "Dari {$jumlahUjiOat} simulasi perubahan bobot: {$ujiP1Berubah} uji mengganti pemenang #1 dan {$ujiUrutanBerubah} uji mengubah urutan peringkat.";
+                        }
+                    @endphp
+
+                    <div class="rounded-lg border {{ $oatSummaryVariant }} px-4 py-3 text-sm space-y-1">
+                        <div class="font-bold">{{ $oatSummaryTitle }}</div>
+                        <p class="text-slate-800">
+                            {{ $oatSummaryDesc }}
+                            <span class="text-xs text-slate-700 block mt-1">
+                                Ringkasan angka: <strong>{{ $jumlahUjiOat }}</strong> simulasi otomatis ({{ $ujiP1Berubah }} uji mengganti pemenang #1, {{ $ujiUrutanBerubah }} uji mengubah urutan peringkat).
+                            </span>
+                        </p>
                     </div>
 
-                    <x-table caption="Rincian Uji Sensitivitas Bobot" :scrollHint="true" :stickyFirstCol="true">
-                        <thead>
-                            <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
-                                <th scope="col" class="px-3 py-2.5 font-bold min-w-[160px]">Kriteria Diubah</th>
-                                <th scope="col" class="px-3 py-2.5 font-bold text-right">Geser Bobot</th>
-                                <th scope="col" class="px-3 py-2.5 font-bold">Pemenang #1</th>
-                                <th scope="col" class="px-3 py-2.5 font-bold text-right">Posisi Berubah</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-200">
-                            @foreach ($oat['baris'] as $row)
-                                <tr>
-                                    <th scope="row" class="px-3 py-2.5 text-left font-normal">
-                                        <span class="font-semibold text-slate-900">{{ $row['nama_kriteria'] }}</span>
-                                        <span class="text-xs font-mono text-slate-500">({{ $row['kriteria'] }})</span>
-                                    </th>
-                                    <td class="px-3 py-2.5 text-right tabular-nums">{{ FormatIndonesia::persen($row['delta'], 0, true) }}</td>
-                                    <td class="px-3 py-2.5">
-                                        <x-badge :variant="$row['jumlah_berubah'] > 0 ? 'warning' : 'success'">
-                                            {{ $row['peringkat_1'] }}
-                                        </x-badge>
-                                    </td>
-                                    <td class="px-3 py-2.5 text-right tabular-nums">{{ $row['jumlah_berubah'] }} alternatif</td>
+                    <p class="text-xs text-slate-600">
+                        Catatan: daftar ini adalah <strong>skenario geseran bobot yang dihitung ulang otomatis dari bobot saat ini</strong>, bukan riwayat atau log perubahan yang pernah Anda simpan.
+                    </p>
+
+                    @if (! empty($barisBerubah))
+                        <x-table caption="Skenario Uji Bobot yang Mengubah Peringkat" :scrollHint="true" :stickyFirstCol="true">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
+                                    <th scope="col" class="px-3 py-2.5 font-bold min-w-[160px]">Kriteria Diubah</th>
+                                    <th scope="col" class="px-3 py-2.5 font-bold text-right">Geser Bobot</th>
+                                    <th scope="col" class="px-3 py-2.5 font-bold">Pemenang #1</th>
+                                    <th scope="col" class="px-3 py-2.5 font-bold">Dampak Urutan</th>
                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </x-table>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                @foreach ($barisBerubah as $row)
+                                    <tr>
+                                        <th scope="row" class="px-3 py-2.5 text-left font-normal">
+                                            <span class="font-semibold text-slate-900">{{ $row['nama_kriteria'] }}</span>
+                                            <span class="text-xs font-mono text-slate-500">({{ $row['kriteria'] }})</span>
+                                        </th>
+                                        <td class="px-3 py-2.5 text-right tabular-nums">{{ FormatIndonesia::persen($row['delta'], 0, true) }}</td>
+                                        <td class="px-3 py-2.5 font-semibold text-slate-900">{{ $row['peringkat_1'] }}</td>
+                                        <td class="px-3 py-2.5">
+                                            <x-badge variant="warning">
+                                                @if ($row['is_p1_berubah'])
+                                                    Ganti pemenang #1 ({{ $row['jumlah_berubah'] }} posisi berubah)
+                                                @else
+                                                    {{ $row['jumlah_berubah'] }} posisi peringkat bertukar
+                                                @endif
+                                            </x-badge>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </x-table>
+                    @else
+                        <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                            Tidak ada skenario yang mengubah urutan peringkat atau mengganti pemenang #1.
+                        </div>
+                    @endif
+
+                    @if (! empty($barisTetap))
+                        <x-collapsible :title="'Lihat rincian ' . count($barisTetap) . ' skenario lainnya (urutan peringkat tetap)'">
+                            <x-table caption="Skenario Uji Bobot dengan Urutan Peringkat Tetap" :scrollHint="true" :stickyFirstCol="true">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
+                                        <th scope="col" class="px-3 py-2 font-bold min-w-[160px]">Kriteria Diubah</th>
+                                        <th scope="col" class="px-3 py-2 font-bold text-right">Geser Bobot</th>
+                                        <th scope="col" class="px-3 py-2 font-bold">Pemenang #1</th>
+                                        <th scope="col" class="px-3 py-2 font-bold text-right">Posisi Berubah</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200">
+                                    @foreach ($barisTetap as $row)
+                                        <tr>
+                                            <th scope="row" class="px-3 py-2 text-left font-normal">
+                                                <span class="font-semibold text-slate-900">{{ $row['nama_kriteria'] }}</span>
+                                                <span class="text-xs font-mono text-slate-500">({{ $row['kriteria'] }})</span>
+                                            </th>
+                                            <td class="px-3 py-2 text-right tabular-nums">{{ FormatIndonesia::persen($row['delta'], 0, true) }}</td>
+                                            <td class="px-3 py-2">
+                                                <x-badge variant="success">{{ $row['peringkat_1'] }}</x-badge>
+                                            </td>
+                                            <td class="px-3 py-2 text-right tabular-nums">{{ $row['jumlah_berubah'] }} alternatif</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </x-table>
+                        </x-collapsible>
+                    @endif
                 @endif
             </section>
 
             {{-- 2. Pembanding Metode SAW --}}
             <section id="analisis-saw" class="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div>
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
                         <h2 class="text-base sm:text-lg font-bold text-slate-900">2. Pembanding Metode Lain (SAW)</h2>
-                        <p class="text-sm text-slate-600">
-                            Menghitung urutan memakai metode Simple Additive Weighting dengan data dan bobot yang sama sebagai pembanding.
+                        <p class="text-sm text-slate-600 mt-0.5">
+                            Menghitung ulang data dan bobot yang sama memakai metode Simple Additive Weighting untuk mengecek apakah cara hitung lain memberi rekomendasi serupa.
                         </p>
                     </div>
-                    @if ($sub === 'banding-saw')
-                        <x-badge variant="info">Fokus Aktif</x-badge>
-                    @endif
+                    <div class="flex items-center gap-2 shrink-0">
+                        @if ($sub === 'banding-saw')
+                            <x-badge variant="info">Fokus Aktif</x-badge>
+                        @endif
+                        <x-info-popup id="info-analisis-saw" title="Apa Itu Pembanding Metode SAW?" buttonLabel="Penjelasan Pembanding Metode SAW">
+                            <p>
+                                <strong>Bahasa awamnya:</strong> SAW bekerja seperti menghitung nilai rapor rata-rata berbobot biasa: skor dikalikan bobot lalu dijumlahkan, tanpa mengukur jarak ke titik terbaik/terburuk seperti TOPSIS.
+                            </p>
+                            <p>
+                                <strong>Cara membaca hasilnya:</strong> Jika dua metode berbeda ini sepakat memilih pemenang yang sama (saat ini pemenang TOPSIS adalah <strong>{{ $pemenangNama }}</strong>), pilihan utama Anda makin meyakinkan. Jika ada peringkat yang bertukar, itu wajar karena TOPSIS lebih tegas menghukum alternatif yang memiliki satu skor sangat rendah.
+                            </p>
+                        </x-info-popup>
+                    </div>
                 </div>
 
                 @if ($bandingSaw)
                     @php
                         $totalAlt = count($bandingSaw['perbandingan']);
                         $jumlahSama = $totalAlt - (int) $bandingSaw['jumlah_berbeda'];
+                        $sawTopItem = collect($bandingSaw['perbandingan'])->firstWhere('peringkat_saw', 1);
+                        $sawPemenangSama = $sawTopItem && (int) ($sawTopItem['peringkat_topsis'] ?? 0) === 1;
                     @endphp
-                    <div class="rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-3 text-sm text-slate-800">
-                        Peringkat SAW dan TOPSIS <strong>sama pada {{ $jumlahSama }} dari {{ $totalAlt }} alternatif</strong>
-                        ({{ $bandingSaw['jumlah_berbeda'] }} alternatif berbeda).
+                    <div class="rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-3 text-sm text-slate-800 space-y-1">
+                        <div>
+                            Peringkat SAW dan TOPSIS <strong>sama pada {{ $jumlahSama }} dari {{ $totalAlt }} alternatif</strong>
+                            ({{ $bandingSaw['jumlah_berbeda'] }} alternatif berbeda).
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-700">
+                            @if ($jumlahSama === $totalAlt)
+                                Kedua metode sepakat penuh pada seluruh urutan peringkat dari #1 hingga #{{ $totalAlt }}, sehingga hasil prioritas sangat konsisten.
+                            @elseif ($sawPemenangSama)
+                                Pemenang utama (#1) tetap sama pada kedua metode, sedangkan selisih hanya terjadi pada urutan menengah/bawah akibat perbedaan cara pembagian skor SAW dan TOPSIS.
+                            @else
+                                Pemenang #1 berbeda antara TOPSIS dan SAW; periksa alternatif teratas di tab Peringkat untuk melihat kriteria mana yang paling memengaruhi perbedaan tersebut.
+                            @endif
+                        </p>
                     </div>
 
                     <x-table caption="Perbandingan Peringkat TOPSIS vs SAW" :scrollHint="true" :stickyFirstCol="true">
@@ -585,16 +736,29 @@
 
             {{-- 3. Uji Rank Reversal --}}
             <section id="analisis-rank-reversal" class="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div>
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
                         <h2 class="text-base sm:text-lg font-bold text-slate-900">3. Uji Rank Reversal (Hapus Satu Alternatif)</h2>
-                        <p class="text-sm text-slate-600">
-                            Menunjukkan apakah urutan sisa alternatif berbalik apabila salah satu alternatif dihapus dan normalisasi dihitung ulang.
+                        <p class="text-sm text-slate-600 mt-0.5">
+                            Menguji apakah urutan peringkat hasil di antara alternatif yang tersisa bertukar ketika satu alternatif dihapus lalu perhitungan diulang.
                         </p>
                     </div>
-                    @if ($sub === 'rank-reversal')
-                        <x-badge variant="info">Fokus Aktif</x-badge>
-                    @endif
+                    <div class="flex items-center gap-2 shrink-0">
+                        @if ($sub === 'rank-reversal')
+                            <x-badge variant="info">Fokus Aktif</x-badge>
+                        @endif
+                        <x-info-popup id="info-analisis-rr" title="Apa Itu Uji Rank Reversal?" buttonLabel="Penjelasan Uji Rank Reversal">
+                            <p>
+                                <strong>Apa yang diuji:</strong> Seolah-olah satu pilihan dibatalkan dan dikeluarkan dari daftar, lalu seluruh nilai TOPSIS dihitung ulang untuk pilihan yang tersisa.
+                            </p>
+                            <p>
+                                <strong>Arti status Tetap vs Berubah:</strong> Status <strong>Tetap</strong> berarti <strong>urutan peringkat hasil</strong> di antara pilihan yang tersisa tidak bertukar posisi satu sama lain (bukan urutan daftar alternatif saat Anda menginputnya). Status <strong>Berubah</strong> berarti ada dua pilihan tersisa yang saling menyalip.
+                            </p>
+                            <p>
+                                <strong>Apakah Berubah itu error?</strong> Bukan. Pada TOPSIS, nilai setiap opsi bergantung pada seluruh daftar pesaingnya; jika satu pesaing dihapus, titik pembanding ideal ikut bergeser sehingga urutan yang tipis bisa berbalik secara matematis.
+                            </p>
+                        </x-info-popup>
+                    </div>
                 </div>
 
                 @if (! ($rankReversal['tersedia'] ?? false))
@@ -602,6 +766,19 @@
                         {{ $rankReversal['pesan'] ?? 'Uji rank reversal membutuhkan minimal 3 alternatif.' }}
                     </x-alert>
                 @else
+                    @php
+                        $rrTotal = count($rankReversal['ringkasan'] ?? []);
+                        $rrTetap = count(array_filter($rankReversal['ringkasan'] ?? [], fn ($r) => ($r['status'] ?? '') === 'Tetap'));
+                        $rrBerubah = $rrTotal - $rrTetap;
+                    @endphp
+                    <div class="rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-3 text-sm text-slate-800">
+                        @if ($rrBerubah === 0)
+                            Pada seluruh <strong>{{ $rrTotal }}</strong> skenario penghapusan satu alternatif, urutan peringkat pilihan yang tersisa selalu <strong>Tetap</strong> (konsisten tidak bertukar).
+                        @else
+                            Dari <strong>{{ $rrTotal }}</strong> skenario penghapusan satu alternatif: urutan peringkat hasil <strong>Tetap</strong> pada <strong>{{ $rrTetap }}</strong> skenario dan bertukar posisi pada <strong>{{ $rrBerubah }}</strong> skenario.
+                        @endif
+                    </div>
+
                     <x-table caption="Ringkasan Uji Rank Reversal" :scrollHint="true" :stickyFirstCol="true">
                         <thead>
                             <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
