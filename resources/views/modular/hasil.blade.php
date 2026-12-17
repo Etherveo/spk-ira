@@ -197,7 +197,7 @@
                     <h2 class="text-base font-bold text-slate-900">Akumulasi Biaya vs Anggaran</h2>
                     <p class="text-xs text-slate-700">
                         Berdasarkan kriteria biaya <strong>{{ $biayaKriteria->kode }} ({{ $biayaKriteria->nama }})</strong>
-                        dibandingkan batas anggaran <strong>{{ FormatIndonesia::angka($anggaran) }} {{ $biayaKriteria->satuan }}</strong>.
+                        dibandingkan batas anggaran <strong>{{ FormatIndonesia::angka($anggaran) }}@if (filled($biayaKriteria->satuan)) {{ $biayaKriteria->satuan }}@endif</strong>.
                     </p>
                 </div>
 

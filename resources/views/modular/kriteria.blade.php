@@ -122,14 +122,14 @@
                             <x-input
                                 :id="'krit-satuan-' . $krit['id']"
                                 name="satuan"
-                                label="Satuan"
+                                label="Satuan (Opsional)"
                                 :value="$krit['satuan']"
                             />
 
                             <x-input
                                 :id="'krit-ket-' . $krit['id']"
                                 name="keterangan"
-                                label="Keterangan"
+                                label="Keterangan (Opsional)"
                                 :value="$krit['keterangan']"
                             />
 

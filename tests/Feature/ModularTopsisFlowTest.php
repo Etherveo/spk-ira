@@ -256,4 +256,120 @@ class ModularTopsisFlowTest extends TestCase
             ->assertOk()
             ->assertDontSee('Akumulasi Biaya vs Anggaran');
     }
+
+    public function test_kriteria_modular_dengan_satuan_dan_keterangan_kosong_berhasil_disimpan_dan_tampil_wajar(): void
+    {
+        $this->actingAs($this->user)
+            ->post('/modular', [
+                'nama' => 'Sesi Tanpa Satuan',
+            ])
+            ->assertRedirect();
+
+        $sesi = SesiKeputusan::where('user_id', $this->user->id)
+            ->where('mode', SesiKeputusan::MODE_MODULAR)
+            ->firstOrFail();
+
+        $this->actingAs($this->user)
+            ->post("/modular/{$sesi->id}/alternatif", ['nama' => 'Opsi Pertama'])
+            ->assertRedirect("/modular/{$sesi->id}/alternatif");
+        $this->actingAs($this->user)
+            ->post("/modular/{$sesi->id}/alternatif", ['nama' => 'Opsi Kedua'])
+            ->assertRedirect("/modular/{$sesi->id}/alternatif");
+
+        // C1 dikirim dengan satuan dan keterangan string kosong
+        $this->actingAs($this->user)
+            ->post("/modular/{$sesi->id}/kriteria", [
+                'nama' => 'Manfaat Praktis',
+                'atribut' => 'benefit',
+                'satuan' => '',
+                'keterangan' => '',
+            ])
+            ->assertRedirect("/modular/{$sesi->id}/kriteria");
+
+        // C2 dikirim tanpa field satuan dan keterangan sama sekali
+        $this->actingAs($this->user)
+            ->post("/modular/{$sesi->id}/kriteria", [
+                'nama' => 'Biaya Perkiraan',
+                'atribut' => 'cost',
+            ])
+            ->assertRedirect("/modular/{$sesi->id}/kriteria");
+
+        $krits = $sesi->kriteria()->orderBy('urutan')->get();
+        $this->assertCount(2, $krits);
+        [$c1, $c2] = [$krits[0], $krits[1]];
+        $this->assertNull($c1->satuan);
+        $this->assertNull($c1->keterangan);
+        $this->assertNull($c2->satuan);
+        $this->assertNull($c2->keterangan);
+
+        // Uji edit kriteria mengosongkan satuan yang sempat terisi
+        $this->actingAs($this->user)
+            ->put("/modular/{$sesi->id}/kriteria/{$c1->id}", [
+                'nama' => 'Manfaat Praktis',
+                'atribut' => 'benefit',
+                'satuan' => 'Poin',
+                'keterangan' => 'Sementara',
+            ])
+            ->assertRedirect("/modular/{$sesi->id}/kriteria");
+        $this->assertSame('Poin', $c1->fresh()->satuan);
+
+        $this->actingAs($this->user)
+            ->put("/modular/{$sesi->id}/kriteria/{$c1->id}", [
+                'nama' => 'Manfaat Praktis',
+                'atribut' => 'benefit',
+                'satuan' => '',
+                'keterangan' => '',
+            ])
+            ->assertRedirect("/modular/{$sesi->id}/kriteria");
+        $this->assertNull($c1->fresh()->satuan);
+        $this->assertNull($c1->fresh()->keterangan);
+
+        // Isi bobot dan pilih C2 (tanpa satuan) sebagai kriteria biaya opsional
+        $this->actingAs($this->user)
+            ->put("/modular/{$sesi->id}/bobot", [
+                'bobot' => [
+                    $c1->id => 60,
+                    $c2->id => 40,
+                ],
+                'biaya_kriteria_id' => $c2->id,
+                'anggaran_ilustrasi' => 10000,
+            ])
+            ->assertRedirect("/modular/{$sesi->id}/bobot");
+
+        $alts = $sesi->alternatif()->orderBy('urutan')->get();
+        [$a1, $a2] = [$alts[0], $alts[1]];
+
+        $this->actingAs($this->user)
+            ->put("/modular/{$sesi->id}/nilai", [
+                'aksi' => 'simpan',
+                'nilai' => [
+                    $a1->id => [$c1->id => 5, $c2->id => 4000],
+                    $a2->id => [$c1->id => 3, $c2->id => 2500],
+                ],
+            ])
+            ->assertRedirect("/modular/{$sesi->id}/ringkasan");
+
+        // Pastikan seluruh 5 halaman modular tampil wajar tanpa spasi/tanda kurung kosong atau error 500
+        $kritRes = $this->actingAs($this->user)->get("/modular/{$sesi->id}/kriteria")->assertOk();
+        $kritRes->assertSee('Manfaat Praktis')->assertSee('Biaya Perkiraan');
+
+        $bobotRes = $this->actingAs($this->user)->get("/modular/{$sesi->id}/bobot")->assertOk();
+        $bobotRes->assertSee('Manfaat Praktis')
+            ->assertDontSee('Satuan: .')
+            ->assertDontSee('C2 - Biaya Perkiraan ()');
+
+        $nilaiRes = $this->actingAs($this->user)->get("/modular/{$sesi->id}/nilai")->assertOk();
+        $nilaiRes->assertSee('C1 · Manfaat Praktis')
+            ->assertDontSee('C1 · Manfaat Praktis ()')
+            ->assertDontSee('Satuan: </div>');
+
+        $this->actingAs($this->user)->get("/modular/{$sesi->id}/ringkasan")->assertOk()
+            ->assertSee('Manfaat Praktis')
+            ->assertSee('Biaya Perkiraan');
+
+        $hasilRes = $this->actingAs($this->user)->get("/modular/{$sesi->id}/hasil")->assertOk();
+        $hasilRes->assertSee('Opsi Pertama')
+            ->assertSee('Akumulasi Biaya vs Anggaran')
+            ->assertSee('10.000</strong>.', false);
+    }
 }
