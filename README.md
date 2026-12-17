@@ -235,15 +235,18 @@ Seluruh pengguna memakai satu alur yang sama baik untuk menyusun kasus baru maup
    - Input kandidat alternatif satu baris di bagian atas (Enter langsung menambah sambil menjaga posisi scroll dan fokus). Minimal dibutuhkan 2 alternatif.
    - Keterangan opsional setiap alternatif dikelola melalui tombol & popup modal **Keterangan** di halaman ini saja.
 3. **Langkah 2 - Kriteria (`/sesi/{sesi}/kriteria`):**
-   - Tersedia 5 chip saran cepat (`Manfaat`, `Urgensi`, `Biaya`, `Waktu`, `Risiko`) yang langsung menambahkan kriteria dalam satu klik, atau isi formulir 3 keputusan: nama kriteria, pilihan sifat berdampingan (`Makin besar makin baik` / `Benefit` vs `Makin besar makin buruk` / `Cost`), serta jumlah opsi (`5` atau `3` opsi) dengan edit label dan pratinjau skala sebaris di tempat.
+   - Tersedia 5 chip **Tambah cepat kriteria siap pakai** (`Manfaat`, `Urgensi`, `Biaya`, `Waktu`, `Risiko`) yang langsung menambahkan kriteria lengkap dalam satu klik, serta formulir terpisah **Tambah kriteria sendiri** untuk nama kriteria, pilihan sifat (**Yang dicari nilai terbesar (Benefit)** vs **Yang dicari beban terkecil (Cost)**), jumlah opsi (`5` atau `3` opsi), dan pola label awal dengan pratinjau skala sebaris.
    - **Arah label Opsi 2 (konsisten):** baik Benefit maupun Cost memakai skor tertinggi (`5` atau `3`) sebagai kondisi paling baik dan `1` sebagai paling buruk (`5 Sangat Murah` s.d. `1 Sangat Mahal`, `5 Sangat Cepat` s.d. `1 Sangat Lama`, `5 Sangat Aman` s.d. `1 Sangat Berisiko`), tanpa kata `"Tidak"` pada opsi terbawah. Makna kriteria **Risiko** adalah risiko gangguan terhadap sistem yang sedang berjalan (sistem down, transaksi terganggu, data rusak/hilang, sulit dibatalkan).
 4. **Langkah 3 - Bobot (`/sesi/{sesi}/bobot`):**
-   - Isi bobot kepentingan tiap kriteria (`>= 0`) dengan indikator total live menuju tepat `100` atau gunakan tombol **Normalisasi Otomatis ke 100**.
+   - Isi bobot kepentingan tiap kriteria (`>= 0`) dengan indikator total live menuju tepat `100` atau klik **Normalisasi Otomatis ke 100** untuk menyesuaikan dan menyimpan bobot langsung dari angka yang sedang tampil ke backend tanpa langkah simpan perantara.
 5. **Langkah 4 - Skor (`/sesi/{sesi}/skor`) & Preferensi Rentang (`/sesi/{sesi}/pengaturan-rentang`):**
-   - Dropdown label singkat (5 atau 3 opsi, tanpa badge Benefit/Cost dan tanpa kolom Basis Angka). Untuk kriteria Biaya dan Waktu, rentang Rupiah/minggu yang ditampilkan mengikuti pengaturan preferensi per sesi di `/sesi/{sesi}/pengaturan-rentang`.
-6. **Langkah 5 - Hasil & Analisis (`/sesi/{sesi}/hasil`):**
-   - Judul halaman hasil menampilkan nama sesi apa adanya dengan tab **Peringkat** dan tab **Analisis** (OAT, Pembanding SAW, Rank Reversal), serta tombol utama **Cetak Laporan**.
+   - Dropdown label singkat (5 atau 3 opsi, tanpa badge Benefit/Cost dan tanpa kolom Basis Angka). Tombol **Simpan Skor** menyimpan nilai tanpa pindah halaman, sedangkan tombol **Lanjut: Hasil** otomatis menyimpan skor ke database terlebih dahulu lalu mengarahkan ke halaman hasil. Untuk kriteria Biaya dan Waktu, rentang Rupiah/minggu yang ditampilkan mengikuti pengaturan preferensi per sesi di `/sesi/{sesi}/pengaturan-rentang`.
+6. **Langkah 5 - Hasil, Analisis, & Export (`/sesi/{sesi}/hasil`):**
+   - Judul halaman hasil membungkus utuh sesuai nama sesi dengan tab **Peringkat** dan tab **Analisis** (OAT, Pembanding SAW, Rank Reversal), tombol **Export Excel** (`.xlsx`), **Export PDF** (`.pdf`), dan **Cetak Laporan**.
+   - **Export Excel (`.xlsx`, `GET /sesi/{sesi}/hasil/export-excel`):** menghasilkan workbook 2 sheet tanpa pustaka eksternal tambahan (`ZipArchive` + `XMLWriter` PHP murni). Sheet `TOPSIS_Hitung` memuat parameter bobot, matriks `X` (sel kuning bisa diedit), `SumSq`, pembagi akar, `R`, `Y`, `A+`, `A-`, `D+`, `D-`, `V`, hingga `Peringkat` sebagai formula Excel (`SUM`, `SUMSQ`, `SQRT`, `MAX`, `MIN`, `IF`, `RANK`, `COUNTIF`) yang saling terhubung dengan cached value identik web; Sheet `Ringkasan_Label` merangkum pedoman label, matriks berlabel, peringkat yang tertaut ke Sheet 1, dan catatan selisih tipis bila ada.
+   - **Export PDF (`.pdf`, `GET /sesi/{sesi}/hasil/export-pdf`):** mengunduh berkas PDF siap cetak (memakai `dompdf/dompdf` PHP murni tanpa proses Node tambahan) berisi ringkasan sesi dan rekomendasi `#1`, daftar kriteria beserta bobot, matriks skor berlabel, tabel peringkat dengan nilai preferensi `V` 4 desimal, serta catatan selisih tipis (`< 0,05`) bila ada.
    - **Tab Peringkat:** menampilkan Kartu Keputusan (1 keunggulan, 1 kekurangan, serta peringatan apabila selisih `V < 0,05` lengkap dengan tautan **Coba ubah bobot**), chip bobot + tautan **Ubah**, tabel/kartu utama ber-bar absolut `0..1` dengan skor 2 desimal dan tag alasan, serta panel tertutup **Lihat cara menghitung** (`Tahap hitung 1..4` berheader nama kriteria/alternatif beserta angka `D+`, `D-`, dan `V` 4 desimal).
+   - **Konsistensi Antarmuka:** seluruh tombol aksi utama memakai popup status terpadu (`processing` menuju `success`, `warning`, atau `error`), perpindahan halaman memakai overlay loader redup berputar, setiap halaman memiliki ikon info SVG di kanan atas sejajar judul, dan menu titik tiga (`action-menu`) berada pada posisi `fixed` anti-terpotong kontainer scroll.
 
 ---
 
@@ -260,8 +263,8 @@ Set contoh Ira Stationery memakai 5 kriteria dengan bobot `25 / 30 / 25 / 10 / 1
 | `C5` | Risiko | Cost | `10` | `5` Sangat Aman s.d. `1` Sangat Berisiko (risiko terhadap sistem berjalan) |
 
 **Cara memverifikasi perhitungan web dengan Excel:**
-1. Salin matriks skor bulat (kolom `C1`..`C5`, baris `A1`..`A5`) pada bagian **Tahap hitung 1: Matriks Keputusan (X)** di dalam **Lihat cara menghitung** halaman `/sesi/{sesi}/hasil` ke Excel.
-2. Pada contoh Ira Stationery, matriks `X` arah Opsi 2 yang masuk perhitungan TOPSIS adalah:
+1. Cara termudah: buka halaman `/sesi/{sesi}/hasil` lalu klik **Export Excel** untuk mengunduh berkas `.xlsx` berformula lengkap. Ubah nilai skor atau bobot di sel kuning sheet `TOPSIS_Hitung`, lalu perhatikan `SumSq`, `Pembagi`, `R`, `Y`, `A+`, `A-`, `D+`, `D-`, `V`, dan `Peringkat` ikut menghitung ulang secara otomatis.
+2. Untuk verifikasi manual dari awal: salin matriks skor bulat (kolom `C1`..`C5`, baris `A1`..`A5`) pada bagian **Tahap hitung 1: Matriks Keputusan (X)** ke Excel. Pada contoh Ira Stationery, matriks `X` arah Opsi 2 yang masuk perhitungan TOPSIS adalah:
    - `A1` (Pengingat jadwal pengambilan): `[4, 4, 4, 4, 3]` -> `D+ = 0,0321`, `D- = 0,1451`, `V = 0,8189` (Peringkat `#1`)
    - `A2` (Notifikasi stok menipis untuk admin): `[4, 3, 4, 4, 4]` -> `D+ = 0,0524`, `D- = 0,1276`, `V = 0,7088` (Peringkat `#2`)
    - `A3` (Harga grosir (rim dan karton)): `[5, 3, 3, 3, 1]` -> `D+ = 0,0713`, `D- = 0,1017`, `V = 0,5876` (Peringkat `#3`)

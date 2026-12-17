@@ -70,8 +70,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/{sesi}/skor', [SpkController::class, 'skor'])->name('skor');
         Route::put('/{sesi}/skor', [SpkController::class, 'updateSkor'])->name('skor.update');
 
-        // Langkah 5: Hasil TOPSIS & Tab Analisis
+        // Langkah 5: Hasil TOPSIS & Tab Analisis + Export
         Route::get('/{sesi}/hasil', [SpkController::class, 'hasil'])->name('hasil');
+        Route::get('/{sesi}/hasil/export-excel', [SpkController::class, 'exportExcel'])->name('hasil.exportExcel');
+        Route::get('/{sesi}/hasil/export-pdf', [SpkController::class, 'exportPdf'])->name('hasil.exportPdf');
 
         // Analisis Lanjutan (Sensitivitas OAT Otomatis, Rank Reversal, Banding SAW)
         Route::get('/{sesi}/analisis/sensitivitas', [SpkAnalisisController::class, 'sensitivitas'])->name('analisis.sensitivitas');

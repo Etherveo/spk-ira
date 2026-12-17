@@ -16,11 +16,16 @@ use App\Models\NilaiSkor;
 use App\Models\SesiKeputusan;
 use App\Services\ProvisionSimulasiSession;
 use App\Services\SpkSessionAssembler;
+use App\Services\TopsisExcelExporter;
+use App\Services\TopsisPdfExporter;
 use App\Support\AuditLogger;
 use App\Support\FormatIndonesia;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class SpkController extends Controller
@@ -684,6 +689,62 @@ class SpkController extends Controller
             'rankReversal' => $rankReversal,
             'bandingSaw' => $bandingSaw,
             'activeTab' => $activeTab,
+        ]);
+    }
+
+    public function exportExcel(
+        Request $request,
+        SesiKeputusan $sesi,
+        SpkSessionAssembler $assembler,
+        TopsisExcelExporter $exporter
+    ): Response|RedirectResponse|JsonResponse {
+        $konteks = $assembler->bangunKonteks($sesi);
+        if (! ($konteks['validasi']['dapat_hitung'] ?? false) || $konteks['hasil_topsis'] === null) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Data sesi belum lengkap untuk diekspor ke Excel.'], 422);
+            }
+
+            return redirect()
+                ->route('sesi.hasil', $sesi)
+                ->with('warning', 'Data sesi belum lengkap untuk diekspor ke Excel.');
+        }
+
+        $binary = $exporter->generate($konteks);
+        $slug = Str::slug($sesi->nama) ?: 'sesi-' . $sesi->id;
+        $filename = 'topsis-' . $slug . '-' . now()->format('Ymd') . '.xlsx';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function exportPdf(
+        Request $request,
+        SesiKeputusan $sesi,
+        SpkSessionAssembler $assembler,
+        TopsisPdfExporter $exporter
+    ): Response|RedirectResponse|JsonResponse {
+        $konteks = $assembler->bangunKonteks($sesi);
+        if (! ($konteks['validasi']['dapat_hitung'] ?? false) || $konteks['hasil_topsis'] === null) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Data sesi belum lengkap untuk diekspor ke PDF.'], 422);
+            }
+
+            return redirect()
+                ->route('sesi.hasil', $sesi)
+                ->with('warning', 'Data sesi belum lengkap untuk diekspor ke PDF.');
+        }
+
+        $binary = $exporter->generate($konteks);
+        $slug = Str::slug($sesi->nama) ?: 'sesi-' . $sesi->id;
+        $filename = 'laporan-topsis-' . $slug . '-' . now()->format('Ymd') . '.pdf';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

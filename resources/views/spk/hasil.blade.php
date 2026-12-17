@@ -49,9 +49,29 @@
                 @endif
             </div>
 
-            <div data-no-print class="flex items-center justify-end gap-2 w-full sm:w-auto shrink-0 print:hidden">
+            <div data-no-print class="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto shrink-0 print:hidden">
                 @if ($dapatHitung)
-                    <x-button type="button" variant="primary" class="flex-1 sm:flex-none" data-print-trigger>
+                    <x-button
+                        variant="secondary"
+                        size="sm"
+                        :href="route('sesi.hasil.exportExcel', $sesi)"
+                        data-export-download
+                        data-action-label="Menyiapkan berkas Excel berformula (.xlsx)..."
+                    >
+                        Export Excel
+                    </x-button>
+
+                    <x-button
+                        variant="secondary"
+                        size="sm"
+                        :href="route('sesi.hasil.exportPdf', $sesi)"
+                        data-export-download
+                        data-action-label="Menyiapkan berkas PDF laporan (.pdf)..."
+                    >
+                        Export PDF
+                    </x-button>
+
+                    <x-button type="button" variant="primary" size="sm" data-print-trigger>
                         Cetak Laporan
                     </x-button>
 

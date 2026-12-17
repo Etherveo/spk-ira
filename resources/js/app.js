@@ -197,12 +197,19 @@ const initUiInteractions = () => {
             showActionPopup('processing', 'Menyiapkan Berkas', label);
 
             try {
-                const resp = await fetch(url, { credentials: 'same-origin' });
-                if (! resp.ok) {
-                    throw new Error('Permintaan export gagal diproses.');
-                }
+                const resp = await fetch(url, {
+                    credentials: 'same-origin',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        Accept: 'application/json, application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, */*',
+                    },
+                });
                 const contentType = resp.headers.get('content-type') || '';
-                if (contentType.includes('text/html')) {
+                if (! resp.ok) {
+                    const errJson = contentType.includes('application/json') ? await resp.json().catch(() => null) : null;
+                    throw new Error(errJson?.message || 'Permintaan export gagal diproses.');
+                }
+                if (contentType.includes('text/html') || contentType.includes('application/json')) {
                     throw new Error('Berkas tidak dapat dibuat karena data sesi belum lengkap.');
                 }
 
