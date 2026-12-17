@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RegisterRequest;
 use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,10 @@ class RegisterController extends Controller
 
         if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_REGISTER_ATTEMPTS)) {
             $seconds = RateLimiter::availableIn($throttleKey);
+            AuditLogger::log('register.throttled', $request, [
+                'username' => (string) $request->input('username'),
+                'retry_after_seconds' => $seconds,
+            ]);
 
             return back()
                 ->withErrors([
@@ -72,6 +77,10 @@ class RegisterController extends Controller
             });
         } catch (OverflowException $e) {
             RateLimiter::hit($throttleKey, self::LOCKOUT_DECAY_SECONDS);
+            AuditLogger::log('register.quota_exceeded', $request, [
+                'username' => $data['username'],
+                'max_users' => $maxUsers,
+            ]);
 
             return back()
                 ->withErrors([
@@ -83,6 +92,10 @@ class RegisterController extends Controller
         RateLimiter::clear($throttleKey);
         Auth::login($user);
         $request->session()->regenerate();
+        AuditLogger::log('register.success', $request, [
+            'user_id' => $user->id,
+            'username' => $user->username,
+        ]);
 
         return redirect()
             ->route('welcome.show')

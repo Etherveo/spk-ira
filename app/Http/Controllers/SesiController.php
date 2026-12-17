@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\SesiKeputusan;
 use App\Services\ProvisionSimulasiSession;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -41,7 +42,10 @@ class SesiController extends Controller
 
         $existing = SesiKeputusan::aktifUntuk($user, SesiKeputusan::MODE_STUDI_KASUS);
         if (! $existing) {
-            $provisioner->buatUntukUser($user, true);
+            $created = $provisioner->buatUntukUser($user, true);
+            AuditLogger::log('sesi.studi_kasus_loaded', $request, [
+                'sesi_id' => $created->id,
+            ]);
         }
 
         return redirect()
@@ -61,6 +65,9 @@ class SesiController extends Controller
         abort_if($sesi === null || ! $sesi->is_simulasi, 404);
 
         $provisioner->resetKeSimulasiAwal($sesi);
+        AuditLogger::log('sesi.simulasi_reset', $request, [
+            'sesi_id' => $sesi->id,
+        ]);
 
         return redirect()
             ->route('dashboard')

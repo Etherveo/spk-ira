@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\SesiKeputusan;
 use App\Services\DecisionSessionAssembler;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -42,6 +43,10 @@ class LoginController extends Controller
 
         if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_LOGIN_ATTEMPTS)) {
             $seconds = RateLimiter::availableIn($throttleKey);
+            AuditLogger::log('login.throttled', $request, [
+                'username' => $credentials['username'],
+                'retry_after_seconds' => $seconds,
+            ]);
 
             return back()
                 ->withErrors([
@@ -53,11 +58,18 @@ class LoginController extends Controller
         if (Auth::attempt($credentials)) {
             RateLimiter::clear($throttleKey);
             $request->session()->regenerate();
+            AuditLogger::log('login.success', $request, [
+                'user_id' => Auth::id(),
+                'username' => Auth::user()?->username,
+            ]);
 
             return redirect()->intended(route('dashboard'));
         }
 
         RateLimiter::hit($throttleKey, self::LOCKOUT_DECAY_SECONDS);
+        AuditLogger::log('login.failed', $request, [
+            'username' => $credentials['username'],
+        ]);
 
         return back()
             ->withErrors([
@@ -76,6 +88,11 @@ class LoginController extends Controller
      */
     public function logout(Request $request): RedirectResponse
     {
+        AuditLogger::log('logout', $request, [
+            'user_id' => Auth::id(),
+            'username' => Auth::user()?->username,
+        ]);
+
         Auth::logout();
 
         $request->session()->invalidate();
