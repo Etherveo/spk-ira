@@ -69,29 +69,32 @@ class SpkUnifiedFlowTest extends TestCase
         $alts = $sesi->alternatif()->orderBy('urutan')->get();
         $this->assertSame(['A1', 'A2', 'A3'], $alts->pluck('kode')->all());
 
-        // 3. Halaman kriteria menjelaskan tegas Benefit vs Cost; tambah kriteria dengan satuan & keterangan kosong berhasil (tidak 500!)
+        // 3. Halaman kriteria memakai pilihan awam (Makin besar makin baik / buruk) & chip saran cepat
         $this->actingAs($this->user)
             ->get("/sesi/{$sesi->id}/kriteria")
             ->assertOk()
-            ->assertSee('Cost tidak boleh disamakan dengan Benefit')
-            ->assertSee('Skor 5 = paling buruk');
+            ->assertSee('Makin besar makin baik')
+            ->assertSee('Makin besar makin buruk')
+            ->assertSee('Pratinjau skala:')
+            ->assertDontSee('Satuan (Opsional)');
 
+        // Tambah lewat chip saran cepat (Manfaat) lalu pastikan chip nonaktif di tampilan
         $this->actingAs($this->user)
-            ->post("/sesi/{$sesi->id}/kriteria", [
-                'nama' => 'Kecepatan Antar',
-                'atribut' => 'benefit',
-                'preset_skala' => 'manfaat',
-                'satuan' => '',
-                'keterangan' => '',
-            ])
+            ->post("/sesi/{$sesi->id}/kriteria/saran", ['preset' => 'manfaat'])
             ->assertRedirect("/sesi/{$sesi->id}/kriteria");
 
+        $this->actingAs($this->user)
+            ->get("/sesi/{$sesi->id}/kriteria")
+            ->assertOk()
+            ->assertSee('Manfaat ✓');
+
+        // Tambah kriteria 5 opsi (Biaya) dan 3 opsi (Keamanan) tanpa satuan/keterangan
         $this->actingAs($this->user)
             ->post("/sesi/{$sesi->id}/kriteria", [
                 'nama' => 'Biaya Ongkos Kirim',
                 'atribut' => 'cost',
+                'jumlah_opsi' => 5,
                 'preset_skala' => 'biaya',
-                'satuan' => 'Rupiah',
             ])
             ->assertRedirect("/sesi/{$sesi->id}/kriteria");
 
@@ -99,6 +102,7 @@ class SpkUnifiedFlowTest extends TestCase
             ->post("/sesi/{$sesi->id}/kriteria", [
                 'nama' => 'Keamanan Paket',
                 'atribut' => 'cost',
+                'jumlah_opsi' => 3,
                 'preset_skala' => 'risiko',
             ])
             ->assertRedirect("/sesi/{$sesi->id}/kriteria");
@@ -108,13 +112,15 @@ class SpkUnifiedFlowTest extends TestCase
         [$k1, $k2, $k3] = [$krits[0], $krits[1], $krits[2]];
         $this->assertNull($k1->satuan);
         $this->assertNull($k1->keterangan);
-        $this->assertNull($k3->satuan);
+        $this->assertSame(5, $k1->jumlah_opsi);
+        $this->assertSame(3, $k3->jumlah_opsi);
 
-        // Pastikan mengubah atribut C3 ke benefit memperbarui pedoman skor agar tidak tertukar Cost vs Benefit
+        // Pastikan mengubah atribut C3 ke benefit memperbarui pedoman skor agar tetap konsisten
         $this->actingAs($this->user)
             ->put("/sesi/{$sesi->id}/kriteria/{$k3->id}", [
                 'nama' => 'Ketepatan SLA',
                 'atribut' => 'benefit',
+                'jumlah_opsi' => 3,
             ])
             ->assertRedirect("/sesi/{$sesi->id}/kriteria");
         $this->assertSame('benefit', $k3->fresh()->atribut);
@@ -140,19 +146,32 @@ class SpkUnifiedFlowTest extends TestCase
         $this->assertEqualsWithDelta(40.0, (float) $k2->fresh()->bobot, 1e-6);
         $this->assertEqualsWithDelta(0.0, (float) $k3->fresh()->bobot, 1e-6);
 
-        // 5. Input Skor: dropdown 1..5 Opsi 2 (5 = Sangat Murah/Sangat Bermanfaat), tolak > maxOpsi
+        // 5. Input Skor: tanpa badge Benefit/Cost, tanpa Basis Angka, tanpa Terapkan Saran, Keterangan alternatif tidak bocor
         [$a1, $a2, $a3] = [$alts[0], $alts[1], $alts[2]];
 
         $this->actingAs($this->user)
             ->get("/sesi/{$sesi->id}/skor")
             ->assertOk()
             ->assertSee('Sangat Murah')
-            ->assertSee('Sangat Mahal');
+            ->assertSee('Sangat Mahal')
+            ->assertDontSee('BENEFIT')
+            ->assertDontSee('COST')
+            ->assertDontSee('Basis Angka')
+            ->assertDontSee('Terapkan Saran')
+            ->assertDontSee('Pengiriman reguler');
+
+        // Edit & kosongkan keterangan A1 lewat endpoint updateAlternatif
+        $this->actingAs($this->user)
+            ->put("/sesi/{$sesi->id}/alternatif/{$a1->id}", [
+                'nama' => 'Kurir A',
+                'catatan' => '',
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/alternatif");
+        $this->assertNull($a1->fresh()->catatan);
 
         $this->actingAs($this->user)
             ->from("/sesi/{$sesi->id}/skor")
             ->put("/sesi/{$sesi->id}/skor", [
-                'aksi' => 'simpan',
                 'skor' => [
                     $a1->id => [$k1->id => 6, $k2->id => 4, $k3->id => 3],
                     $a2->id => [$k1->id => 4, $k2->id => 5, $k3->id => 3],
@@ -162,17 +181,16 @@ class SpkUnifiedFlowTest extends TestCase
             ->assertRedirect("/sesi/{$sesi->id}/skor")
             ->assertSessionHasErrors(["skor.{$a1->id}.{$k1->id}"]);
 
-        // Uji anti-pembalikan-ganda: A2 paling murah (Biaya skor 5 = Sangat Murah), A3 paling mahal (Biaya skor 2 = Mahal)
+        // Uji anti-pembalikan-ganda: A2 paling murah (Biaya skor 5 = Sangat Murah), A3 paling mahal (Biaya skor 1 = Sangat Mahal)
         $this->actingAs($this->user)
             ->put("/sesi/{$sesi->id}/skor", [
-                'aksi' => 'simpan',
                 'skor' => [
                     $a1->id => [$k1->id => 5, $k2->id => 4, $k3->id => 3],
                     $a2->id => [$k1->id => 5, $k2->id => 5, $k3->id => 3],
                     $a3->id => [$k1->id => 3, $k2->id => 1, $k3->id => 3],
                 ],
             ])
-            ->assertRedirect("/sesi/{$sesi->id}/hasil");
+            ->assertRedirect("/sesi/{$sesi->id}/skor");
 
         $skorA2C2 = NilaiSkor::where('alternatif_id', $a2->id)->where('kriteria_id', $k2->id)->firstOrFail();
         $this->assertEquals(5.0, $skorA2C2->nilai);
@@ -190,7 +208,7 @@ class SpkUnifiedFlowTest extends TestCase
         // Ubah K1 menjadi 3 opsi -> skor lama > 3 pada K1 harus dibersihkan (null)
         $this->actingAs($this->user)
             ->put("/sesi/{$sesi->id}/kriteria/{$k1->id}", [
-                'nama' => 'Kecepatan Antar',
+                'nama' => 'Manfaat',
                 'atribut' => 'benefit',
                 'jumlah_opsi' => 3,
             ])
@@ -294,5 +312,34 @@ class SpkUnifiedFlowTest extends TestCase
             ->assertOk()
             ->assertSee('Rp 2.000.000')
             ->assertSee('4 minggu');
+    }
+
+    public function test_sesi_pra_revisi_ditandai_badge_format_lama_di_halaman_sesi(): void
+    {
+        $sesiLama = SesiKeputusan::create([
+            'user_id' => $this->user->id,
+            'mode' => SesiKeputusan::MODE_SPK,
+            'nama' => 'Sesi Arsip Pra-Revisi',
+            'is_simulasi' => true,
+            'is_aktif' => true,
+        ]);
+
+        for ($i = 1; $i <= 6; $i++) {
+            Kriteria::create([
+                'sesi_keputusan_id' => $sesiLama->id,
+                'kode' => "C{$i}",
+                'nama' => "Kriteria Lama {$i}",
+                'atribut' => $i <= 3 ? 'benefit' : 'cost',
+                'tipe_input' => 'skor',
+                'bobot' => $i === 6 ? 0 : 20,
+                'urutan' => $i,
+            ]);
+        }
+
+        $this->actingAs($this->user)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Sesi Arsip Pra-Revisi')
+            ->assertSee('Format lama');
     }
 }

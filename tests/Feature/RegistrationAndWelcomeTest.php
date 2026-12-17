@@ -179,11 +179,11 @@ class RegistrationAndWelcomeTest extends TestCase
             'jabatan' => 'Pengguna',
         ]);
 
-        // Dashboard akun baru kosong sebelum membuat sesi atau memuat contoh
+        // Dashboard (Sesi) akun baru kosong sebelum membuat sesi atau memuat contoh
         $this->actingAs($baru)
             ->get('/dashboard')
             ->assertOk()
-            ->assertSee('Belum Ada Sesi Keputusan di Akun Anda')
+            ->assertSee('Belum Ada Sesi di Akun Anda')
             ->assertSee('Muat Contoh Ira Stationery');
 
         // Muat contoh Ira Stationery 5 kriteria

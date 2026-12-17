@@ -13,4 +13,9 @@
             {{ $action }}
         </div>
     @endisset
+    @if (trim((string) $slot) !== '')
+        <div class="mt-4 flex flex-wrap justify-center gap-2">
+            {{ $slot }}
+        </div>
+    @endif
 </div>

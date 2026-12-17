@@ -57,6 +57,7 @@ Route::middleware('auth')->group(function () {
         // Langkah 2: Kriteria & Skala Label
         Route::get('/{sesi}/kriteria', [SpkController::class, 'kriteria'])->name('kriteria');
         Route::post('/{sesi}/kriteria', [SpkController::class, 'storeKriteria'])->name('kriteria.store');
+        Route::post('/{sesi}/kriteria/saran', [SpkController::class, 'storeSaranKriteria'])->name('kriteria.saran');
         Route::put('/{sesi}/kriteria/{kriteria}', [SpkController::class, 'updateKriteria'])->name('kriteria.update');
         Route::delete('/{sesi}/kriteria/{kriteria}', [SpkController::class, 'destroyKriteria'])->name('kriteria.destroy');
 
@@ -65,12 +66,11 @@ Route::middleware('auth')->group(function () {
         Route::put('/{sesi}/bobot', [SpkController::class, 'updateBobot'])->name('bobot.update');
         Route::post('/{sesi}/bobot/normalisasi', [SpkController::class, 'normalisasiBobot'])->name('bobot.normalisasi');
 
-        // Langkah 4: Input Skor Berlabel 1-5 + Basis Angka Opsional
+        // Langkah 4: Input Skor Berlabel
         Route::get('/{sesi}/skor', [SpkController::class, 'skor'])->name('skor');
         Route::put('/{sesi}/skor', [SpkController::class, 'updateSkor'])->name('skor.update');
 
-        // Langkah 5: Ringkasan & Hasil TOPSIS
-        Route::get('/{sesi}/ringkasan', [SpkController::class, 'ringkasan'])->name('ringkasan');
+        // Langkah 5: Hasil TOPSIS & Tab Analisis
         Route::get('/{sesi}/hasil', [SpkController::class, 'hasil'])->name('hasil');
 
         // Analisis Lanjutan (Sensitivitas OAT Otomatis, Rank Reversal, Banding SAW)

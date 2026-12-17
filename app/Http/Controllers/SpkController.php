@@ -34,9 +34,16 @@ class SpkController extends Controller
         $ringkasanSesi = [];
         foreach ($daftarSesi as $sesi) {
             $konteks = $assembler->bangunKonteks($sesi);
+            $aktifNo = (int) ($konteks['langkah_aktif_nomor'] ?? 1);
+            $langkahAktifHref = $konteks['steps'][$aktifNo - 1]['href'] ?? route('sesi.alternatif', $sesi);
+
             $ringkasanSesi[$sesi->id] = [
                 'status' => $konteks['validasi']['status_keseluruhan'],
+                'status_ringkas' => $konteks['status_ringkas'],
+                'langkah_aktif_nomor' => $aktifNo,
+                'langkah_aktif_href' => $langkahAktifHref,
                 'dapat_hitung' => $konteks['validasi']['dapat_hitung'],
+                'is_format_lama' => $konteks['is_format_lama'],
                 'prioritas_utama' => $konteks['prioritas_utama'],
             ];
         }
@@ -199,7 +206,9 @@ class SpkController extends Controller
         $data = $request->validated();
         $alternatif->update([
             'nama' => trim($data['nama']),
-            'catatan' => filled($data['catatan'] ?? null) ? trim((string) $data['catatan']) : null,
+            'catatan' => $request->has('catatan')
+                ? (filled($data['catatan'] ?? null) ? trim((string) $data['catatan']) : null)
+                : $alternatif->catatan,
         ]);
 
         return redirect()
@@ -221,12 +230,72 @@ class SpkController extends Controller
 
     public function kriteria(SesiKeputusan $sesi, SpkSessionAssembler $assembler): View
     {
+        $konteks = $assembler->bangunKonteks($sesi);
+        $existingNames = array_map(
+            static fn (array $k): string => mb_strtolower(trim((string) $k['nama'])),
+            $konteks['kriteria']
+        );
+
         return view('spk.kriteria', [
-            'konteks' => $assembler->bangunKonteks($sesi),
+            'konteks' => $konteks,
             'presetBenefit' => SkalaLabelHelper::daftarPresetUntuk('benefit'),
             'presetCost' => SkalaLabelHelper::daftarPresetUntuk('cost'),
             'semuaPresets' => SkalaLabelHelper::presets(),
+            'saranCepat' => SkalaLabelHelper::saranCepat(),
+            'kriteriaNamesLower' => $existingNames,
         ]);
+    }
+
+    public function storeSaranKriteria(Request $request, SesiKeputusan $sesi): RedirectResponse
+    {
+        $presetKey = (string) $request->input('preset', '');
+        $saranList = SkalaLabelHelper::saranCepat();
+
+        if (! isset($saranList[$presetKey])) {
+            return redirect()
+                ->route('sesi.kriteria', $sesi)
+                ->withErrors(['nama' => 'Saran cepat kriteria tidak dikenali.']);
+        }
+
+        $saran = $saranList[$presetKey];
+        $normalized = mb_strtolower($saran['nama']);
+        $sudahAda = $sesi->kriteria()
+            ->get(['nama'])
+            ->contains(static fn (Kriteria $k): bool => mb_strtolower(trim($k->nama)) === $normalized);
+
+        if ($sudahAda) {
+            return redirect()
+                ->route('sesi.kriteria', $sesi)
+                ->with('warning', "Kriteria {$saran['nama']} sudah ada di sesi ini.");
+        }
+
+        $kode = $this->kodeBerikutnya($sesi->kriteria()->pluck('kode')->all(), 'C');
+        $urutan = ((int) $sesi->kriteria()->max('urutan')) + 1;
+        $rentang = SkalaLabelHelper::normalisasiPengaturanRentang($sesi->pengaturan_rentang);
+
+        Kriteria::create([
+            'sesi_keputusan_id' => $sesi->id,
+            'kode' => $kode,
+            'nama' => $saran['nama'],
+            'atribut' => $saran['atribut'],
+            'jumlah_opsi' => $saran['jumlah_opsi'],
+            'tipe_input' => 'skor',
+            'satuan' => null,
+            'keterangan' => null,
+            'bobot' => 0,
+            'pedoman_skor' => SkalaLabelHelper::bangunPedomanDariInput(
+                $saran['atribut'],
+                $saran['preset'],
+                [],
+                $saran['jumlah_opsi'],
+                $rentang
+            ),
+            'urutan' => $urutan,
+        ]);
+
+        return redirect()
+            ->route('sesi.kriteria', $sesi)
+            ->with('status', "Kriteria {$saran['nama']} ({$kode}) ditambahkan.");
     }
 
     public function storeKriteria(SpkKriteriaRequest $request, SesiKeputusan $sesi): RedirectResponse
@@ -464,10 +533,10 @@ class SpkController extends Controller
                 ->with('warning', 'Selesaikan minimal 2 alternatif dan 2 kriteria sebelum mengisi skor.');
         }
 
-        $modeSimpan = $request->input('aksi', 'simpan');
         $rawSkor = $request->input('skor', []);
         $errors = [];
         $parsedSkor = [];
+        $emptyCount = 0;
 
         foreach ($alternatif as $alt) {
             foreach ($kriteria as $krit) {
@@ -475,11 +544,8 @@ class SpkController extends Controller
                 $raw = $rawSkor[$alt->id][$krit->id] ?? null;
 
                 if ($raw === null || (is_string($raw) && trim($raw) === '')) {
-                    if ($modeSimpan === 'draft') {
-                        $parsedSkor[$alt->id][$krit->id] = null;
-                    } else {
-                        $errors["skor.{$alt->id}.{$krit->id}"] = "Skor {$alt->kode} ({$alt->nama}) pada {$krit->kode} ({$krit->nama}) belum dipilih.";
-                    }
+                    $parsedSkor[$alt->id][$krit->id] = null;
+                    $emptyCount++;
                 } elseif (! is_numeric($raw) || abs((float) $raw - round((float) $raw)) > 1e-9 || (int) round((float) $raw) < 1 || (int) round((float) $raw) > $maxOpsi) {
                     $errors["skor.{$alt->id}.{$krit->id}"] = "Skor {$alt->kode} / {$krit->kode} ({$krit->nama}) harus memilih salah satu opsi label 1 sampai {$maxOpsi}.";
                 } else {
@@ -509,22 +575,15 @@ class SpkController extends Controller
             }
         });
 
-        if ($modeSimpan === 'draft') {
+        if ($emptyCount > 0) {
             return redirect()
                 ->route('sesi.skor', $sesi)
-                ->with('status', 'Draft pilihan skor tersimpan. Anda dapat melanjutkan pengisian kapan saja.');
+                ->with('warning', "Skor sementara tersimpan. Masih ada {$emptyCount} sel kosong yang perlu dipilih sebelum melihat Hasil.");
         }
 
         return redirect()
-            ->route('sesi.hasil', $sesi)
-            ->with('status', 'Skor penilaian berhasil disimpan.');
-    }
-
-    public function ringkasan(SesiKeputusan $sesi, SpkSessionAssembler $assembler): View
-    {
-        return view('spk.ringkasan', [
-            'konteks' => $assembler->bangunKonteks($sesi),
-        ]);
+            ->route('sesi.skor', $sesi)
+            ->with('status', 'Seluruh skor penilaian berhasil disimpan dan siap dilanjutkan ke Hasil.');
     }
 
     public function hasil(SesiKeputusan $sesi, SpkSessionAssembler $assembler): View

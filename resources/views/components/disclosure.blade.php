@@ -3,18 +3,25 @@
     'title',
     'subtitle' => null,
     'open' => false,
-    'buttonLabel' => 'Ubah',
+    'buttonLabel' => 'Rincian',
+    'flat' => false,
 ])
 
-<div class="rounded-lg border border-slate-200 bg-white" data-disclosure>
-    <div class="px-3.5 py-2.5 flex items-center justify-between gap-3">
-        <div class="min-w-0">
-            <div class="text-sm font-semibold text-slate-900 truncate">{{ $title }}</div>
+<div class="{{ $flat ? 'bg-white' : 'rounded-lg border border-slate-200 bg-white' }}" data-disclosure>
+    <div class="px-4 py-3 flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-3">
+        <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm sm:text-base font-bold text-slate-900 line-clamp-2">{{ $title }}</span>
+                @isset($badges)
+                    <span class="inline-flex flex-wrap items-center gap-1.5">{{ $badges }}</span>
+                @endisset
+            </div>
             @if ($subtitle !== null)
-                <div class="text-xs text-slate-600 mt-0.5">{{ $subtitle }}</div>
+                <div class="text-xs sm:text-sm text-slate-600">{{ $subtitle }}</div>
             @endif
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
             @isset($actions)
                 {{ $actions }}
             @endisset
@@ -23,6 +30,7 @@
                 data-disclosure-toggle
                 aria-expanded="{{ $open ? 'true' : 'false' }}"
                 aria-controls="{{ $id }}"
+                aria-label="{{ $buttonLabel }} untuk {{ $title }}"
                 class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-3 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             >
                 {{ $buttonLabel }}
@@ -33,7 +41,7 @@
     <div
         id="{{ $id }}"
         data-disclosure-panel
-        class="{{ $open ? '' : 'hidden' }} border-t border-slate-200 bg-slate-50/60 px-3.5 py-3"
+        class="{{ $open ? '' : 'hidden' }} border-t border-slate-200 bg-slate-50/70 px-4 py-3.5"
     >
         {{ $slot }}
     </div>

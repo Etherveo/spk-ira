@@ -4,7 +4,7 @@
     'stickyFirstCol' => false,
 ])
 
-<div class="space-y-1.5">
+<div class="w-full max-w-full min-w-0 space-y-1.5">
     @if ($scrollHint)
         <p class="sm:hidden text-xs text-slate-600 font-medium">
             Geser tabel ke kiri/kanan untuk melihat seluruh kolom.

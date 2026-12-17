@@ -91,7 +91,7 @@ class Tahap1FondasiTest extends TestCase
         $this->get('/dashboard')
             ->assertOk()
             ->assertSee('Prioritas Pengembangan Fitur Website Ira Stationery')
-            ->assertSee('A1');
+            ->assertSee('Teratas: Pengingat jadwal pengambilan · skor 0,82');
 
         $this->post('/logout')->assertRedirect('/login');
         $this->assertGuest();

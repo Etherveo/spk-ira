@@ -37,8 +37,8 @@
         </x-alert>
 
         <div class="mt-4 flex flex-wrap gap-2">
-            <x-button variant="primary" :href="route('sesi.ringkasan', $sesi)">
-                Tinjau Ringkasan Data
+            <x-button variant="primary" :href="route('sesi.alternatif', $sesi)">
+                Periksa Alternatif
             </x-button>
             <x-button variant="secondary" :href="route('sesi.skor', $sesi)">
                 Lengkapi Input Skor
@@ -328,8 +328,8 @@
     </x-collapsible>
 
     <div data-no-print class="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <x-button variant="secondary" :href="route('sesi.ringkasan', $sesi)">
-            Kembali ke Ringkasan Data
+        <x-button variant="secondary" :href="route('sesi.skor', $sesi)">
+            Kembali: Skor
         </x-button>
         <x-button variant="ghost" :href="route('dashboard')">
             Daftar Sesi

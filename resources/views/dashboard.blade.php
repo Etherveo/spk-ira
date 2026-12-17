@@ -1,152 +1,213 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard Sesi SPK TOPSIS')
+@section('title', 'Sesi')
 
 @section('content')
 @php
     use App\Support\FormatIndonesia;
 @endphp
 
-<x-card title="Selamat datang, {{ auth()->user()->nama }}" subtitle="Kelola sesi penentuan prioritas TOPSIS milik akun Anda. Setiap sesi berjalan mengikuti 5 langkah murni TOPSIS.">
-    <x-slot:actions>
-        <x-button variant="ghost" size="sm" :href="route('welcome.show')">
-            Panduan Alur
-        </x-button>
-    </x-slot:actions>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
-            <div>
-                <h2 class="text-base font-bold text-slate-900">Buat Sesi Baru dari Nol</h2>
-                <p class="mt-1 text-sm text-slate-700">
-                    Susun daftar alternatif, kriteria (Benefit atau Cost lengkap dengan 5 label skor), bobot total 100, dan pilihan skor Anda sendiri.
-                </p>
-            </div>
-
-            <form action="{{ route('sesi.store') }}" method="POST" class="space-y-3" data-loading-form>
-                @csrf
-
-                <x-input
-                    name="nama"
-                    label="Nama Sesi Keputusan"
-                    placeholder="Contoh: Prioritas Fitur Website Ira Stationery"
-                    :required="true"
-                />
-
-                <x-textarea
-                    name="tujuan"
-                    label="Tujuan Keputusan (Opsional)"
-                    placeholder="Contoh: Menentukan fitur yang perlu dikembangkan paling awal."
-                    :rows="2"
-                />
-
-                <x-button type="submit" variant="primary" loadingText="Membuat sesi...">
-                    Buat Sesi Baru
-                </x-button>
-            </form>
+<div class="space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Sesi Keputusan</h1>
+            <p class="text-sm text-slate-600 mt-0.5">
+                Pilih sesi untuk melanjutkan pengisian atau melihat hasil prioritas, maupun mulai sesi baru.
+            </p>
         </div>
 
-        <div class="rounded-xl border border-blue-200 bg-blue-50/70 p-4 flex flex-col justify-between gap-4">
-            <div class="space-y-2">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="text-base font-bold text-slate-900">Contoh Ira Stationery (5 Kriteria)</h2>
-                    <x-badge variant="simulasi">CONTOH SIMULASI</x-badge>
-                </div>
-                <p class="text-sm text-slate-700">
-                    Muat contoh siap hitung berisi 5 alternatif fitur Ira Stationery Gorontalo dan 5 kriteria berlabel
-                    (Manfaat bobot 25, Urgensi 30, Biaya 25, Waktu 10, Risiko 10) sebagai rujukan atau bahan ubah ulang di akun Anda.
-                </p>
-            </div>
-
+        <div class="flex flex-wrap items-center gap-2">
             <form action="{{ route('sesi.muatContohIra') }}" method="POST" data-loading-form>
                 @csrf
                 <x-button type="submit" variant="secondary" loadingText="Memuat contoh...">
                     Muat Contoh Ira Stationery
                 </x-button>
             </form>
+            <x-button type="button" variant="primary" data-modal-open="modal-buat-sesi">
+                + Buat Sesi Baru
+            </x-button>
         </div>
     </div>
-</x-card>
 
-<x-card title="Daftar Sesi SPK Anda" subtitle="Seluruh sesi tersimpan terisolasi per akun sehingga perhitungan Anda tidak memengaruhi pengguna lain.">
     @if ($daftarSesi->isEmpty())
         <x-empty-state
-            title="Belum Ada Sesi Keputusan di Akun Anda"
-            description="Buat sesi baru di atas untuk memulai dari nol, atau klik Muat Contoh Ira Stationery untuk mempelajari contoh lengkap 5 kriteria."
-        />
+            title="Belum Ada Sesi di Akun Anda"
+            description="Buat sesi baru untuk menyusun prioritas dengan data Anda sendiri, atau muat contoh Ira Stationery sebagai patokan."
+        >
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
+                <x-button type="button" variant="primary" data-modal-open="modal-buat-sesi">
+                    + Buat Sesi Baru
+                </x-button>
+                <form action="{{ route('sesi.muatContohIra') }}" method="POST" data-loading-form>
+                    @csrf
+                    <x-button type="submit" variant="secondary" loadingText="Memuat contoh...">
+                        Muat Contoh Ira Stationery
+                    </x-button>
+                </form>
+            </div>
+        </x-empty-state>
     @else
-        <div class="space-y-3">
-            @foreach ($daftarSesi as $item)
-                @php
-                    $info = $ringkasanSesi[$item->id] ?? ['status' => 'PERLU PERBAIKAN', 'dapat_hitung' => false, 'prioritas_utama' => null];
-                    $badgeVar = match ($info['status']) {
-                        'SEMUA OK' => 'success',
-                        'OK DENGAN PERHATIAN' => 'warning',
-                        default => 'neutral',
-                    };
-                @endphp
+        <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <div class="ds-scroll-list divide-y divide-slate-200">
+                @foreach ($daftarSesi as $item)
+                    @php
+                        $ring = $ringkasanSesi[$item->id] ?? [];
+                        $dapatHitung = (bool) ($ring['dapat_hitung'] ?? false);
+                        $isFormatLama = (bool) ($ring['is_format_lama'] ?? false);
+                        $statusRingkas = $ring['status_ringkas'] ?? 'Draft · langkah 1 dari 5';
+                        $top = $ring['prioritas_utama'] ?? null;
+                        $utamaHref = $dapatHitung
+                            ? route('sesi.hasil', $item)
+                            : ($ring['langkah_aktif_href'] ?? route('sesi.alternatif', $item));
+                        $utamaLabel = $dapatHitung ? 'Lihat Hasil' : 'Lanjutkan';
 
-                <div class="rounded-xl border border-slate-200 bg-white p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div class="space-y-1.5 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h3 class="text-base font-bold text-slate-900">{{ $item->nama }}</h3>
-                            @if ($item->is_simulasi)
-                                <x-badge variant="simulasi">CONTOH SIMULASI</x-badge>
-                            @endif
-                            <x-badge :variant="$badgeVar">
-                                {{ $info['dapat_hitung'] ? $info['status'] : 'Draft Belum Lengkap' }}
+                        $subtitleParts = [];
+                        if ($top) {
+                            $subtitleParts[] = 'Teratas: ' . $top['nama'] . ' · skor ' . FormatIndonesia::desimal((float) $top['v'], 2);
+                        }
+                        $subtitleParts[] = $item->alternatif_count . ' alternatif';
+                        $subtitleParts[] = $item->kriteria_count . ' kriteria';
+                        $subtitleText = implode(' · ', $subtitleParts);
+                    @endphp
+
+                    <x-disclosure
+                        :id="'sesi-detail-' . $item->id"
+                        :title="$item->nama"
+                        :subtitle="$subtitleText"
+                        buttonLabel="Detail"
+                        :flat="true"
+                    >
+                        <x-slot:badges>
+                            <x-badge :variant="$dapatHitung ? 'success' : 'neutral'">
+                                {{ $statusRingkas }}
                             </x-badge>
-                        </div>
-
-                        @if ($item->tujuan)
-                            <p class="text-sm text-slate-700">{{ $item->tujuan }}</p>
-                        @endif
-
-                        <p class="text-xs text-slate-700">
-                            {{ $item->alternatif_count }} alternatif, {{ $item->kriteria_count }} kriteria
-                            @if ($info['prioritas_utama'])
-                                · Peringkat #1 saat ini:
-                                <strong class="text-blue-900">{{ $info['prioritas_utama']['kode'] }} ({{ $info['prioritas_utama']['nama'] }}, V = {{ FormatIndonesia::desimal($info['prioritas_utama']['v'], 4) }})</strong>
+                            @if ($item->is_simulasi)
+                                <x-badge variant="simulasi">Contoh</x-badge>
                             @endif
-                        </p>
-                    </div>
+                            @if ($isFormatLama)
+                                <x-badge variant="warning">Format lama</x-badge>
+                            @endif
+                        </x-slot:badges>
 
-                    <div class="flex flex-wrap items-center gap-2 shrink-0">
-                        <x-button
-                            variant="primary"
-                            size="sm"
-                            :href="$info['dapat_hitung'] ? route('sesi.hasil', $item) : route('sesi.alternatif', $item)"
-                        >
-                            {{ $info['dapat_hitung'] ? 'Lihat Hasil' : 'Lanjutkan Pengisian' }}
-                        </x-button>
-
-                        <x-button variant="secondary" size="sm" :href="route('sesi.alternatif', $item)">
-                            Ubah Data
-                        </x-button>
-
-                        <form action="{{ route('sesi.duplicate', $item) }}" method="POST" data-loading-form>
-                            @csrf
-                            <x-button type="submit" variant="ghost" size="sm" loadingText="Menyalin...">
-                                Duplikat
+                        <x-slot:actions>
+                            <x-button variant="primary" size="sm" :href="$utamaHref">
+                                {{ $utamaLabel }}
                             </x-button>
-                        </form>
 
-                        <form
-                            action="{{ route('sesi.destroy', $item) }}"
-                            method="POST"
-                            data-confirm-message="Hapus sesi '{{ $item->nama }}' secara permanen?"
-                            data-loading-form
-                        >
+                            <x-action-menu :id="'sesi-menu-' . $item->id" :label="'Menu aksi ' . $item->nama">
+                                <x-button type="button" variant="menu-item" size="sm" :fullWidth="true" data-modal-open="modal-ubah-sesi-{{ $item->id }}">
+                                    Ubah nama
+                                </x-button>
+                                <x-button variant="menu-item" size="sm" :fullWidth="true" :href="route('sesi.alternatif', $item)">
+                                    Ubah data
+                                </x-button>
+                                <x-button variant="menu-item" size="sm" :fullWidth="true" :href="route('sesi.rentang', $item)">
+                                    Atur rentang
+                                </x-button>
+                                <form action="{{ route('sesi.duplicate', $item) }}" method="POST" data-loading-form>
+                                    @csrf
+                                    <x-button type="submit" variant="menu-item" size="sm" :fullWidth="true" loadingText="Menyalin...">
+                                        Duplikat
+                                    </x-button>
+                                </form>
+                                <form
+                                    action="{{ route('sesi.destroy', $item) }}"
+                                    method="POST"
+                                    data-confirm-message="Hapus sesi '{{ $item->nama }}' beserta seluruh isian di dalamnya?"
+                                    data-loading-form
+                                >
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-button type="submit" variant="menu-danger" size="sm" :fullWidth="true" loadingText="Menghapus...">
+                                        Hapus
+                                    </x-button>
+                                </form>
+                            </x-action-menu>
+                        </x-slot:actions>
+
+                        <div class="text-xs sm:text-sm text-slate-700 space-y-1.5">
+                            @if ($item->tujuan)
+                                <p><strong>Tujuan:</strong> {{ $item->tujuan }}</p>
+                            @else
+                                <p class="text-slate-600">Tidak ada catatan tujuan khusus.</p>
+                            @endif
+
+                            @if ($isFormatLama)
+                                <p class="text-amber-900 font-medium">
+                                    Sesi ini tersimpan dalam format pra-revisi. Periksa kembali kriteria dan arah skor bila ingin menyamakannya dengan format terbaru.
+                                </p>
+                            @endif
+
+                            <p class="text-xs text-slate-600">
+                                Diperbarui {{ $item->updated_at->diffForHumans() }}.
+                            </p>
+                        </div>
+                    </x-disclosure>
+
+                    <x-modal :id="'modal-ubah-sesi-' . $item->id" title="Ubah Nama &amp; Tujuan Sesi">
+                        <form action="{{ route('sesi.rename', $item) }}" method="POST" class="space-y-4" data-loading-form>
                             @csrf
-                            @method('DELETE')
-                            <x-button type="submit" variant="danger" size="sm" loadingText="Menghapus...">
-                                Hapus
-                            </x-button>
+                            @method('PUT')
+
+                            <x-input
+                                :id="'edit-nama-sesi-' . $item->id"
+                                name="nama"
+                                label="Nama Sesi"
+                                :value="$item->nama"
+                                :required="true"
+                            />
+
+                            <x-input
+                                :id="'edit-tujuan-sesi-' . $item->id"
+                                name="tujuan"
+                                label="Tujuan (Opsional)"
+                                :value="$item->tujuan"
+                                placeholder="Mis. Menentukan fitur prioritas semester ini"
+                            />
+
+                            <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-200">
+                                <x-button type="button" variant="ghost" size="sm" data-modal-close="modal-ubah-sesi-{{ $item->id }}">
+                                    Batal
+                                </x-button>
+                                <x-button type="submit" variant="primary" size="sm" loadingText="Menyimpan...">
+                                    Simpan
+                                </x-button>
+                            </div>
                         </form>
-                    </div>
-                </div>
-            @endforeach
+                    </x-modal>
+                @endforeach
+            </div>
         </div>
     @endif
-</x-card>
+</div>
+
+<x-modal id="modal-buat-sesi" title="Buat Sesi Baru">
+    <form action="{{ route('sesi.store') }}" method="POST" class="space-y-4" data-loading-form>
+        @csrf
+
+        <x-input
+            id="buat-nama-sesi"
+            name="nama"
+            label="Nama Sesi"
+            placeholder="Mis. Prioritas fitur website"
+            :required="true"
+        />
+
+        <x-input
+            id="buat-tujuan-sesi"
+            name="tujuan"
+            label="Tujuan Keputusan (Opsional)"
+            placeholder="Mis. Mengurutkan pekerjaan pengembangan bulan ini"
+        />
+
+        <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-200">
+            <x-button type="button" variant="ghost" size="sm" data-modal-close="modal-buat-sesi">
+                Batal
+            </x-button>
+            <x-button type="submit" variant="primary" size="sm" loadingText="Membuat sesi...">
+                Buat Sesi
+            </x-button>
+        </div>
+    </form>
+</x-modal>
 @endsection

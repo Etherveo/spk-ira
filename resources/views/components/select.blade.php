@@ -1,6 +1,7 @@
 @props([
     'name',
     'label',
+    'labelSrOnly' => false,
     'id' => null,
     'options' => [],
     'selected' => null,
@@ -26,7 +27,7 @@
 @endphp
 
 <div class="space-y-1.5">
-    <label for="{{ $inputId }}" class="block text-sm font-semibold text-slate-900">
+    <label for="{{ $inputId }}" class="{{ $labelSrOnly ? 'sr-only' : 'block text-sm font-semibold text-slate-900' }}">
         {{ $label }}
         @if ($required)
             <span class="text-red-700" aria-hidden="true">*</span>
