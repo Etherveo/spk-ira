@@ -82,6 +82,9 @@
             <x-button variant="secondary" size="sm" :href="route('modular.nilai', $sesi)">
                 Ubah Data &amp; Hitung Ulang
             </x-button>
+            <x-button variant="secondary" size="sm" :href="route('modular.analisis.sensitivitas', $sesi)">
+                Analisis Lanjutan
+            </x-button>
             <form action="{{ route('modular.duplicate', $sesi) }}" method="POST" data-loading-form>
                 @csrf
                 <x-button type="submit" variant="primary" size="sm" loadingText="Menyalin...">

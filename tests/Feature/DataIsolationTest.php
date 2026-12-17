@@ -49,6 +49,15 @@ class DataIsolationTest extends TestCase
 
         $altModB = $sesiModB->alternatif()->firstOrFail();
         $kritModB = $sesiModB->kriteria()->firstOrFail();
+        $skenarioModB = SkenarioBobot::create([
+            'sesi_keputusan_id' => $sesiModB->id,
+            'kode' => 'KUSTOM_MOD_B',
+            'nama' => 'Skenario Modular B',
+            'deskripsi' => 'Terisolasi milik B',
+            'is_bawaan' => false,
+            'bobot_map' => ['C1' => 40, 'C2' => 20, 'C3' => 20, 'C4' => 20],
+            'urutan' => 1,
+        ]);
 
         // Bangkitkan daftar seluruh route ber-parameter dari Route::getRoutes()
         $parameterizedRoutes = [];
@@ -77,7 +86,7 @@ class DataIsolationTest extends TestCase
             'sesi' => $sesiModB->id,
             'alternatif' => $altModB->id,
             'kriteria' => $kritModB->id,
-            'skenario' => $skenarioKustomB->id,
+            'skenario' => $skenarioModB->id,
         ];
 
         $this->actingAs($userA);

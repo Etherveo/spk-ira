@@ -10,7 +10,7 @@ Seluruh logika perhitungan, aturan validasi, dan data awal mengikuti workbook ac
 
 - **Backend:** PHP `>= 8.3`, Laravel 13 (`^13.17`), SQLite (`database/database.sqlite`), pure domain services pada `app/Domain/Decision/`.
 - **Frontend:** Blade Templates dengan komponen Design System bersama (`resources/views/components/x-*`), Tailwind CSS v4 + Vite 8 (100% aset lokal tanpa CDN/font eksternal).
-- **Autentikasi:** Satu peran pengambil keputusan (Direktur / Pemilik) berbasis `username` dan kata sandi; sumber penilai dicatat sebagai teks per kriteria atau skor.
+- **Autentikasi & Isolasi Akun:** Setiap pengguna memiliki akun (`username` + kata sandi tanpa email, registrasi melalui `/daftar` dengan kuota maksimal `SPK_MAX_USERS=10`) dan ruang kerja terisolasi (`user_id` pada `sesi_keputusan`), sehingga pengujian paralel oleh beberapa teman tidak saling memengaruhi. Sumber penilai studi kasus tetap dicatat sebagai teks.
 
 ---
 
@@ -84,6 +84,13 @@ Buka `.env` lalu pastikan seluruh variabel wajib berikut terisi sesuai lingkunga
 | `SEED_DIREKTUR_USERNAME` | `direktur` | Username login; wajib tidak kosong saat seeding. |
 | `SEED_DIREKTUR_PASSWORD` | `GantiDenganSandiKuat!2026` | Kata sandi login; **wajib diisi** karena `UserSeeder` menolak nilai kosong. |
 | `SEED_DIREKTUR_JABATAN` | `"Direktur / Pemilik"` | Label jabatan pada UI. |
+| `SPK_MAX_USERS` | `10` | Batas maksimal total akun terdaftar (dicek atomik saat pendaftaran di `/daftar`). |
+| `DB_SQLITE_BUSY_TIMEOUT` | `5000` | Waktu tunggu lock SQLite (milidetik) untuk penulisan bersamaan. |
+| `DB_SQLITE_JOURNAL_MODE` | `WAL` | Mode jurnal SQLite agar pembacaan dan penulisan paralel lebih lancar. |
+| `DB_SQLITE_SYNCHRONOUS` | `NORMAL` | Pengaturan sinkronisasi jurnal SQLite. |
+| `LOG_STACK` | `daily` | Saluran log utama (`daily` memutar berkas per tanggal). |
+| `LOG_DAILY_DAYS` | `30` | Lama penyimpanan (hari) log aplikasi harian (`storage/logs/laravel-*.log`). |
+| `LOG_AUDIT_DAYS` | `30` | Lama penyimpanan (hari) log audit autentikasi dan sesi (`storage/logs/audit-*.log`). |
 
 Contoh baris `.env` yang paling sering diubah pada server uji HTTP (`http://IP:8000`):
 ```env
@@ -241,6 +248,49 @@ sudo chmod 664 database/database.sqlite
 | 6 | `Hasil` | Urutan prioritas `/hasil`, bar `V`, simulasi & ubah anggaran, dan mode cetak `@media print` | Selesai *(ekspor PDF/Excel: Ditunda ke Fase 3)* |
 | 7 | `Uji` | Skenario bobot, 36 uji OAT (`/analisis/sensitivitas`), pembanding SAW (`/analisis/banding-saw`), dan rank reversal (`/analisis/rank-reversal`) | Selesai |
 | 8 | `Validasi` | Halaman `/validasi` & `DecisionMatrixValidator` (9 aktif: #1-#8 dan #12 menjadi #9; 3 pemeriksaan log #9-#11 ditunda ke Fase 2) serta 24 data uji (`ValidasiDataUjiTest`, `TopsisEngineTest`, dll.) | Selesai *(kecuali #9-#11 berbasis log Fase 2)* |
+
+---
+
+## Akun Pengguna, Pendaftaran, & Isolasi Data
+
+1. **Pendaftaran (`/daftar`) dan Tombol Tampil/Sembunyi Sandi:**
+   - Pengguna baru dapat mendaftar memakai `username` (huruf kecil, angka, `-`, `_`, panjang 3 sampai 30 karakter) dan kata sandi (kebijakan interim: minimal 8 karakter dengan huruf dan angka) tanpa perlu surel ataupun kode undangan.
+   - Kolom kata sandi pada `/login` dan `/daftar` dilengkapi tombol *eye toggle* aksesibel keyboard untuk menampilkan atau menyembunyikan ketikan tanpa mengirim formulir.
+   - Pendaftaran dibatasi kuota maksimal `SPK_MAX_USERS` (default `10` akun, termasuk `direktur` hasil seed) di dalam transaksi database agar aman dari pendaftaran bersamaan, serta dilindungi rate limiter per IP (maksimal 5 percobaan gagal per 600 detik).
+   - Belum ada fitur lupa kata sandi; pemilik akun perlu menyimpan kredensialnya.
+2. **Panduan Awal (`/selamat-datang`) & Data Terisolasi:**
+   - Akun yang baru mendaftar tidak dipaksa masuk ke data studi kasus toko. Pengguna diarahkan ke `/selamat-datang` untuk memahami alur TOPSIS, lalu dapat memilih **memuat salinan contoh studi kasus Ira Stationery** atau bekerja di ruang kerja **TOPSIS Modular**.
+   - Setiap akun memiliki salinan `sesi_keputusan` tersendiri; akun dengan `is_simulasi = true` dapat menekan **Kembalikan ke Data Simulasi Awal** pada dashboard tanpa memengaruhi akun lain.
+   - Seluruh rute ber-ID dilindungi *scoped route binding* di `AppServiceProvider` sehingga akses lintas pengguna selalu mengembalikan `404`.
+
+---
+
+## Mode TOPSIS Modular (`/modular`)
+
+Selain studi kasus Ira Stationery yang memiliki aturan khusus (`C3` admin dan estimasi tugas `C4`/`C5`), aplikasi menyediakan mode **TOPSIS Modular** agar pengguna dapat menyusun keputusan prioritas dengan data sendiri (`N` alternatif x `M` kriteria):
+
+1. **Kelola Sesi (`/modular`):** Buat sesi kosong baru, muat contoh terisi modular (4 alternatif modul kasir x 4 kriteria), ganti nama & tujuan, duplikat sesi untuk menguji skenario lain, atau hapus sesi.
+2. **Langkah 1 - Tujuan & Alternatif:** Kode `A1`, `A2`, ... dibuat otomatis oleh sistem; nama kosong atau duplikat ditolak. Minimal dibutuhkan 2 alternatif.
+3. **Langkah 2 - Kriteria:** Kode `C1`, `C2`, ... dibuat otomatis oleh sistem, dilengkapi penjelasan langsung antara **Benefit** (makin besar makin baik) dan **Cost** (makin besar makin buruk), satuan, dan keterangan opsional. Minimal dibutuhkan 2 kriteria.
+4. **Langkah 3 - Bobot Kriteria:** Indikator total bobot tampil secara live menuju tepat 100. Pengguna dapat menyimpan draft bobot dan menekan **Normalisasi Otomatis ke 100**, memberi bobot `0` (dengan peringatan), serta menandai opsional satu kriteria bertipe `Cost` sebagai kriteria biaya beserta batas anggaran.
+5. **Langkah 4 - Matriks Nilai:** Mendukung angka `>= 0` (termasuk desimal dan satuan nyata seperti Rupiah, Persen, Jam) beserta bantuan opsional skala 1 sampai 5, tersimpan sebagai draft, dan otomatis tampil sebagai kartu per alternatif pada layar kecil (`< 768px`). Kolom yang seluruhnya bernilai `0` ditolak; kolom dengan nilai seragam diberi peringatan.
+6. **Langkah 5 - Ringkasan, Hasil & Analisis Lanjutan:** Ringkasan memberi jalan pintas edit sebelum menghitung. Halaman hasil menampilkan urutan peringkat, nilai preferensi `V` pada rentang `0` sampai `1` (**bukan persen dan bukan peluang**), catatan bila selisih `V` antar peringkat `< 0,02`, penjelasan kalimat sederhana keunggulan peringkat teratas dan tertinggalnya peringkat terbawah, rincian 6 langkah buka-tutup, biaya kumulatif opsional bila kriteria biaya & anggaran diisi, serta 3 tab **Analisis Lanjutan** (Sensitivitas Bobot & OAT, Uji Rank Reversal, Pembandingan SAW).
+
+---
+
+## Cara Membaca Log Aplikasi & Log Audit
+
+Aplikasi menulis dua log harian dengan retensi bawaan 30 hari:
+
+1. **Log Aplikasi Harian (`storage/logs/laravel-YYYY-MM-DD.log`):**
+   - Pengecualian server tak terduga (kode status `500`) dicatat lengkap bersama *stack trace*, `user_id`, `url`, `method`, dan kode referensi unik berformat `ERR-YYYYMMDD-XXXXXX`.
+   - Saat pengguna melihat halaman error `500` berbahasa Indonesia dan melaporkan kode `ERR-...`, cari kode tersebut di berkas harian tanggal bersangkutan:
+     ```sh
+     grep "ERR-20261217" storage/logs/laravel-2026-12-17.log
+     ```
+2. **Log Audit Autentikasi & Sesi (`storage/logs/audit-YYYY-MM-DD.log`):**
+   - Mencatat peristiwa `login.success`, `login.failed`, `login.throttled`, `logout`, `register.success`, `register.quota_exceeded`, `register.throttled`, `sesi.studi_kasus_loaded`, `sesi.simulasi_reset`, dan aksi pembuatan/duplikasi/penghapusan sesi modular beserta `user_id`, `username`, `ip`, `method`, dan `url`.
+   - `AuditLogger` menyaring kolom `password`, `password_confirmation`, dan `token` sehingga kata sandi tidak pernah tercatat ke dalam log.
 
 ---
 

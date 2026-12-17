@@ -6,6 +6,7 @@ use App\Http\Controllers\EstimasiController;
 use App\Http\Controllers\HasilController;
 use App\Http\Controllers\KriteriaBobotController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\ModularAnalisisController;
 use App\Http\Controllers\ModularController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SesiController;
@@ -115,5 +116,12 @@ Route::middleware('auth')->group(function () {
         // Langkah 5: Ringkasan & Hasil
         Route::get('/{sesi}/ringkasan', [ModularController::class, 'ringkasan'])->name('ringkasan');
         Route::get('/{sesi}/hasil', [ModularController::class, 'hasil'])->name('hasil');
+
+        // Analisis Lanjutan Modular (Sensitivitas, Rank Reversal, Banding SAW)
+        Route::get('/{sesi}/analisis/sensitivitas', [ModularAnalisisController::class, 'sensitivitas'])->name('analisis.sensitivitas');
+        Route::post('/{sesi}/analisis/skenario', [ModularAnalisisController::class, 'storeSkenario'])->name('analisis.skenario.store');
+        Route::delete('/{sesi}/analisis/skenario/{skenario}', [ModularAnalisisController::class, 'destroySkenario'])->name('analisis.skenario.destroy');
+        Route::get('/{sesi}/analisis/rank-reversal', [ModularAnalisisController::class, 'rankReversal'])->name('analisis.rankReversal');
+        Route::get('/{sesi}/analisis/banding-saw', [ModularAnalisisController::class, 'bandingSaw'])->name('analisis.bandingSaw');
     });
 });
