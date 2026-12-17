@@ -15,6 +15,12 @@
 
 <x-stepper :steps="$steps" :currentStep="4" />
 
+<x-step-guide
+    title="Apa yang dilakukan di Langkah 4?"
+    what="Kelola daftar tugas per fitur, jam pengerjaan, biaya non-SDM, serta tarif per jam dan kapasitas jam mingguan."
+    why="Sistem menghitung otomatis total biaya rupiah (C4) dan lama pengerjaan minggu (C5) agar objektif dan bebas input manual terpisah."
+/>
+
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
     <x-card title="Parameter Biaya & Kapasitas" subtitle="Mengubah nilai ini otomatis menghitung ulang biaya (C4) dan waktu (C5)." class="lg:col-span-2">
         <form action="{{ route('estimasi.updateParameter') }}" method="POST" class="space-y-4" data-loading-form>

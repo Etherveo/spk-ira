@@ -138,6 +138,39 @@ const initUiInteractions = () => {
             window.print();
         });
     });
+
+    // 6. Eye toggle tampil/sembunyi kata sandi (aksesibel keyboard, tidak mengirim form)
+    document.querySelectorAll('[data-password-toggle]').forEach((btn) => {
+        btn.addEventListener('click', (event) => {
+            event.preventDefault();
+            const targetId = btn.getAttribute('aria-controls');
+            const input = targetId ? document.getElementById(targetId) : null;
+            if (! input) {
+                return;
+            }
+
+            const showing = input.type === 'text';
+            input.type = showing ? 'password' : 'text';
+
+            const nextShowing = ! showing;
+            const label = nextShowing ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi';
+            btn.setAttribute('aria-pressed', nextShowing ? 'true' : 'false');
+            btn.setAttribute('aria-label', label);
+            btn.setAttribute('title', label);
+
+            const srLabel = btn.querySelector('[data-password-toggle-label]');
+            if (srLabel) {
+                srLabel.textContent = label;
+            }
+
+            const eyeOpen = btn.querySelector('[data-eye-open]');
+            const eyeClosed = btn.querySelector('[data-eye-closed]');
+            if (eyeOpen && eyeClosed) {
+                eyeOpen.classList.toggle('hidden', nextShowing);
+                eyeClosed.classList.toggle('hidden', ! nextShowing);
+            }
+        });
+    });
 };
 
 if (document.readyState === 'loading') {

@@ -15,6 +15,12 @@
 
 <x-stepper :steps="$steps" :currentStep="3" />
 
+<x-step-guide
+    title="Apa yang dilakukan di Langkah 3?"
+    what="Isi skor penilaian skala 1 sampai 5 untuk kriteria C1, C2, C3, dan C6 pada setiap alternatif fitur, beserta nama penilai dan alasan singkatnya."
+    why="Skor ini mengisi kolom non-biaya/waktu pada matriks keputusan sebelum dinormalisasi oleh mesin TOPSIS."
+/>
+
 <x-card title="Langkah 3: Input Skor Kriteria Penilaian" subtitle="Pilih tab kriteria (C1, C2, C3, C6) lalu masukkan skor bulat 1 sampai 5 beserta penilai dan alasan.">
     <x-slot:actions>
         <x-button variant="secondary" :href="route('kriteria-bobot.index')">

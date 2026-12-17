@@ -35,25 +35,64 @@
                 @endif
             </div>
             <p class="text-sm text-slate-600">
-                Sesi aktif: <strong class="text-slate-900">{{ $sesi?->nama ?? 'Belum ada sesi aktif' }}</strong>.
-                Ikuti langkah berurutan di bawah ini untuk mengelola alternatif, kriteria dan bobot, skor, estimasi biaya dan waktu, serta meninjau hasil TOPSIS.
+                @if ($sesi)
+                    Sesi aktif: <strong class="text-slate-900">{{ $sesi->nama }}</strong>.
+                    Ikuti langkah berurutan di bawah ini untuk mengelola alternatif, kriteria dan bobot, skor, estimasi biaya dan waktu, serta meninjau hasil TOPSIS.
+                @else
+                    Ruang kerja akun Anda masih kosong. Muat contoh studi kasus Ira Stationery atau baca panduan untuk memulai.
+                @endif
             </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <x-button variant="primary" :href="route('hasil.index')">
-                Lihat Hasil TOPSIS
-            </x-button>
-            <x-button variant="secondary" :href="route('alternatif.index')">
-                Kelola Alternatif
-            </x-button>
-            <x-button variant="ghost" :href="route('dashboard')">
-                Muat Ulang Ringkasan
+            @if ($sesi)
+                <x-button variant="primary" :href="route('hasil.index')">
+                    Lihat Hasil TOPSIS
+                </x-button>
+                <x-button variant="secondary" :href="route('alternatif.index')">
+                    Kelola Alternatif
+                </x-button>
+                @if ($sesi->is_simulasi)
+                    <form
+                        action="{{ route('sesi.resetSimulasi') }}"
+                        method="POST"
+                        data-confirm-message="Kembalikan seluruh data studi kasus akun Anda ke kondisi simulasi awal workbook v3?"
+                        data-loading-form
+                    >
+                        @csrf
+                        <x-button type="submit" variant="danger" size="sm" loadingText="Mengembalikan...">
+                            Kembalikan ke Data Simulasi Awal
+                        </x-button>
+                    </form>
+                @endif
+            @endif
+            <x-button variant="ghost" :href="route('welcome.show')">
+                Panduan
             </x-button>
         </div>
     </div>
 </x-card>
 
+@if (! $sesi)
+    <x-empty-state
+        title="Belum Ada Sesi Studi Kasus pada Akun Anda"
+        description="Akun baru tidak langsung diisi data contoh agar ruang kerja Anda tetap bersih. Anda bisa memuat salinan contoh studi kasus Ira Stationery kapan saja tanpa memengaruhi akun pengguna lain."
+    >
+        <x-slot:action>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <form action="{{ route('welcome.loadStudiKasus') }}" method="POST" data-loading-form>
+                    @csrf
+                    <x-button type="submit" variant="primary" loadingText="Menyiapkan data...">
+                        Muat Contoh Studi Kasus Ira Stationery
+                    </x-button>
+                </form>
+                <x-button variant="secondary" :href="route('welcome.show')">
+                    Baca Panduan Alur
+                </x-button>
+            </div>
+        </x-slot:action>
+    </x-empty-state>
+@else
 <x-stepper :steps="$steps" />
 
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -214,4 +253,5 @@
         <li><strong>Peringkat &amp; Urutan Unik:</strong> diurutkan menurun berdasarkan V; jika seri, dipecah menurut urutan alternatif.</li>
     </ol>
 </x-collapsible>
+@endif
 @endsection

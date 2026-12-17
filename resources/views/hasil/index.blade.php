@@ -16,8 +16,13 @@
     </x-alert>
 @endif
 
-<div data-no-print class="print:hidden">
+<div data-no-print class="print:hidden space-y-4">
     <x-stepper :steps="$steps" :currentStep="5" />
+    <x-step-guide
+        title="Apa yang ditampilkan di Langkah 5?"
+        what="Urutan prioritas fitur dari nilai preferensi V terbesar, perbandingan biaya kumulatif terhadap anggaran ilustrasi, dan rincian 7 langkah hitung."
+        why="Membantu pengambil keputusan menentukan fitur mana yang dikerjakan lebih dulu dan mana yang muat dalam anggaran."
+    />
 </div>
 
 <x-card title="Langkah 5: Hasil & Prioritas Metode TOPSIS" subtitle="Urutan prioritas pengembangan fitur berdasarkan jarak terhadap solusi ideal positif (A+) dan negatif (A-).">

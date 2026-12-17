@@ -15,6 +15,12 @@
 
 <x-stepper :steps="$steps" :currentStep="6" />
 
+<x-step-guide
+    title="Apa yang diuji di Rank Reversal?"
+    what="Menghapus satu alternatif secara bergantian lalu menghitung ulang seluruh normalisasi dan solusi ideal TOPSIS pada sisa alternatif."
+    why="Menguji apakah urutan relatif fitur lain terbalik saat daftar kandidat berubah."
+/>
+
 <x-card title="Langkah 6: Uji Rank Reversal (Penghapusan Alternatif)" subtitle="Menguji perubahan urutan ketika satu alternatif dihapus dan normalisasi vektor serta solusi ideal dihitung ulang pada N-1 alternatif.">
     <x-slot:actions>
         <x-button variant="secondary" :href="route('hasil.index')">

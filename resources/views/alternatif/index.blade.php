@@ -15,6 +15,12 @@
 
 <x-stepper :steps="$steps" :currentStep="1" />
 
+<x-step-guide
+    title="Apa yang dilakukan di Langkah 1?"
+    what="Kelola daftar kandidat fitur yang akan dibandingkan prioritasnya, tentukan pengguna utama, dan tandai bila fitur hanya dipakai admin (otomatis memberi skor C3 = 1)."
+    why="Daftar alternatif menentukan seluruh baris matriks keputusan TOPSIS yang akan dinilai dan diurutkan."
+/>
+
 <x-card title="Langkah 1: Alternatif Fitur" subtitle="Kelola kandidat fitur website Ira Stationery Gorontalo yang akan diprioritaskan.">
     <x-slot:actions>
         <x-button variant="primary" :href="route('alternatif.create')">

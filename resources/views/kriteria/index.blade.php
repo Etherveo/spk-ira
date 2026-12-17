@@ -16,6 +16,12 @@
 
 <x-stepper :steps="$steps" :currentStep="2" />
 
+<x-step-guide
+    title="Apa yang dilakukan di Langkah 2?"
+    what="Atur bobot tingkat kepentingan untuk keenam kriteria sehingga jumlah totalnya tepat 100 poin, dan tinjau pedoman skor 1 sampai 5."
+    why="Bobot menentukan seberapa besar pengaruh tiap kriteria dalam menghitung solusi ideal positif dan negatif TOPSIS."
+/>
+
 <x-card title="Langkah 2: Kriteria & Bobot Prioritas" subtitle="Atur persentase bobot setiap kriteria (total wajib tepat 100 poin) serta pedoman penilaian skor 1-5.">
     <x-slot:actions>
         <x-button variant="secondary" :href="route('alternatif.index')">

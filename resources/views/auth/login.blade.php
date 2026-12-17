@@ -27,10 +27,11 @@
                 type="password"
                 placeholder="Masukkan kata sandi"
                 :required="true"
+                :passwordToggle="true"
                 autocomplete="current-password"
             />
 
-            <div class="pt-1">
+            <div class="pt-1 space-y-3">
                 <x-button
                     type="submit"
                     variant="primary"
@@ -39,6 +40,11 @@
                 >
                     Masuk ke Sistem
                 </x-button>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 text-sm">
+                    <span class="text-slate-600">Belum punya akun?</span>
+                    <x-link :href="route('register')">Daftar akun baru</x-link>
+                </div>
             </div>
         </form>
     </x-card>

@@ -23,6 +23,12 @@
 
 <x-stepper :steps="$steps" :currentStep="5" />
 
+<x-step-guide
+    title="Apa yang diperiksa di Validasi Data?"
+    what="Pemeriksaan otomatis kelengkapan alternatif, jumlah bobot 100, kelengkapan skor 1 sampai 5, aturan fitur admin C3, dan estimasi jam kerja."
+    why="Memastikan data masukan bebas kekosongan atau kontradiksi sebelum hasil peringkat TOPSIS dipercaya."
+/>
+
 <x-card title="Validasi Kelengkapan & Konsistensi Data SPK" subtitle="Pemeriksaan otomatis atas seluruh aturan masukan sebelum dan selama perhitungan TOPSIS.">
     <x-slot:actions>
         <x-button variant="primary" :href="route('hasil.index')">

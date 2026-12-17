@@ -18,28 +18,38 @@
                 </x-nav-link>
             </div>
 
+            @php
+                $hasStudiKasus = auth()->check()
+                    && \App\Models\SesiKeputusan::aktifUntuk(auth()->user(), \App\Models\SesiKeputusan::MODE_STUDI_KASUS) !== null;
+            @endphp
+
             <nav aria-label="Navigasi Utama" class="hidden lg:flex items-center gap-1.5">
                 <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                     Dashboard
                 </x-nav-link>
-                <x-nav-link :href="route('alternatif.index')" :active="request()->routeIs('alternatif.*')">
-                    Alternatif
+                <x-nav-link :href="route('welcome.show')" :active="request()->routeIs('welcome.*')">
+                    Panduan
                 </x-nav-link>
-                <x-nav-link :href="route('kriteria-bobot.index')" :active="request()->routeIs('kriteria-bobot.*')">
-                    Bobot
-                </x-nav-link>
-                <x-nav-link :href="route('skor.index')" :active="request()->routeIs('skor.*')">
-                    Skor
-                </x-nav-link>
-                <x-nav-link :href="route('estimasi.index')" :active="request()->routeIs('estimasi.*')">
-                    Biaya &amp; Waktu
-                </x-nav-link>
-                <x-nav-link :href="route('hasil.index')" :active="request()->routeIs('hasil.*') || request()->routeIs('validasi.*')">
-                    Hasil
-                </x-nav-link>
-                <x-nav-link :href="route('analisis.sensitivitas')" :active="request()->routeIs('analisis.*')">
-                    Analisis
-                </x-nav-link>
+                @if ($hasStudiKasus)
+                    <x-nav-link :href="route('alternatif.index')" :active="request()->routeIs('alternatif.*')">
+                        Alternatif
+                    </x-nav-link>
+                    <x-nav-link :href="route('kriteria-bobot.index')" :active="request()->routeIs('kriteria-bobot.*')">
+                        Bobot
+                    </x-nav-link>
+                    <x-nav-link :href="route('skor.index')" :active="request()->routeIs('skor.*')">
+                        Skor
+                    </x-nav-link>
+                    <x-nav-link :href="route('estimasi.index')" :active="request()->routeIs('estimasi.*')">
+                        Biaya &amp; Waktu
+                    </x-nav-link>
+                    <x-nav-link :href="route('hasil.index')" :active="request()->routeIs('hasil.*') || request()->routeIs('validasi.*')">
+                        Hasil
+                    </x-nav-link>
+                    <x-nav-link :href="route('analisis.sensitivitas')" :active="request()->routeIs('analisis.*')">
+                        Analisis
+                    </x-nav-link>
+                @endif
             </nav>
 
             <div class="hidden lg:flex items-center gap-3">
@@ -78,27 +88,32 @@
             <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" :mobile="true">
                 Dashboard
             </x-nav-link>
-            <x-nav-link :href="route('alternatif.index')" :active="request()->routeIs('alternatif.*')" :mobile="true">
-                1. Alternatif Fitur
+            <x-nav-link :href="route('welcome.show')" :active="request()->routeIs('welcome.*')" :mobile="true">
+                Panduan
             </x-nav-link>
-            <x-nav-link :href="route('kriteria-bobot.index')" :active="request()->routeIs('kriteria-bobot.*')" :mobile="true">
-                2. Kriteria &amp; Bobot
-            </x-nav-link>
-            <x-nav-link :href="route('skor.index')" :active="request()->routeIs('skor.*')" :mobile="true">
-                3. Input Skor
-            </x-nav-link>
-            <x-nav-link :href="route('estimasi.index')" :active="request()->routeIs('estimasi.*')" :mobile="true">
-                4. Biaya &amp; Waktu
-            </x-nav-link>
-            <x-nav-link :href="route('hasil.index')" :active="request()->routeIs('hasil.*')" :mobile="true">
-                5. Hasil &amp; Prioritas
-            </x-nav-link>
-            <x-nav-link :href="route('validasi.index')" :active="request()->routeIs('validasi.*')" :mobile="true">
-                Validasi Data
-            </x-nav-link>
-            <x-nav-link :href="route('analisis.sensitivitas')" :active="request()->routeIs('analisis.*')" :mobile="true">
-                6. Analisis Lanjutan
-            </x-nav-link>
+            @if ($hasStudiKasus)
+                <x-nav-link :href="route('alternatif.index')" :active="request()->routeIs('alternatif.*')" :mobile="true">
+                    1. Alternatif Fitur
+                </x-nav-link>
+                <x-nav-link :href="route('kriteria-bobot.index')" :active="request()->routeIs('kriteria-bobot.*')" :mobile="true">
+                    2. Kriteria &amp; Bobot
+                </x-nav-link>
+                <x-nav-link :href="route('skor.index')" :active="request()->routeIs('skor.*')" :mobile="true">
+                    3. Input Skor
+                </x-nav-link>
+                <x-nav-link :href="route('estimasi.index')" :active="request()->routeIs('estimasi.*')" :mobile="true">
+                    4. Biaya &amp; Waktu
+                </x-nav-link>
+                <x-nav-link :href="route('hasil.index')" :active="request()->routeIs('hasil.*')" :mobile="true">
+                    5. Hasil &amp; Prioritas
+                </x-nav-link>
+                <x-nav-link :href="route('validasi.index')" :active="request()->routeIs('validasi.*')" :mobile="true">
+                    Validasi Data
+                </x-nav-link>
+                <x-nav-link :href="route('analisis.sensitivitas')" :active="request()->routeIs('analisis.*')" :mobile="true">
+                    6. Analisis Lanjutan
+                </x-nav-link>
+            @endif
 
             <form action="{{ route('logout') }}" method="POST" class="pt-2" data-loading-form>
                 @csrf

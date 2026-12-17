@@ -15,6 +15,12 @@
 
 <x-stepper :steps="$steps" :currentStep="6" />
 
+<x-step-guide
+    title="Apa yang dilihat di Pembandingan SAW?"
+    what="Membandingkan hasil urutan prioritas TOPSIS dengan metode Simple Additive Weighting (SAW) memakai data dan bobot yang sama persis."
+    why="Melihat sejauh mana rekomendasi peringkat utama konsisten di antara dua metode pengambilan keputusan."
+/>
+
 <x-card title="Langkah 6: Pembandingan Metode SAW vs TOPSIS" subtitle="Menguji kesesuaian peringkat antara Simple Additive Weighting (SAW) dan TOPSIS pada data serta bobot yang sama.">
     <x-slot:actions>
         <x-button variant="secondary" :href="route('hasil.index')">

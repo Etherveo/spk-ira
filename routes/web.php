@@ -6,6 +6,8 @@ use App\Http\Controllers\EstimasiController;
 use App\Http\Controllers\HasilController;
 use App\Http\Controllers\KriteriaBobotController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\RegisterController;
+use App\Http\Controllers\SesiController;
 use App\Http\Controllers\SkorController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -24,15 +26,20 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login'])->name('login.attempt');
+    Route::get('/daftar', [RegisterController::class, 'showRegistrationForm'])->name('register');
+    Route::post('/daftar', [RegisterController::class, 'register'])->name('register.store');
 });
 
 /*
 |--------------------------------------------------------------------------
-| Rute Pengguna Terautentikasi (Direktur / Pemilik)
+| Rute Pengguna Terautentikasi (Terisolasi per Akun)
 |--------------------------------------------------------------------------
 */
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+    Route::get('/selamat-datang', [SesiController::class, 'welcome'])->name('welcome.show');
+    Route::post('/selamat-datang/muat-studi-kasus', [SesiController::class, 'loadStudiKasus'])->name('welcome.loadStudiKasus');
+    Route::post('/sesi/reset-simulasi', [SesiController::class, 'resetSimulasi'])->name('sesi.resetSimulasi');
     Route::get('/dashboard', [LoginController::class, 'dashboard'])->name('dashboard');
 
     // Langkah 1: Alternatif

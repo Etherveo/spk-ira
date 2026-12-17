@@ -15,6 +15,12 @@
 
 <x-stepper :steps="$steps" :currentStep="6" />
 
+<x-step-guide
+    title="Apa yang diuji di Analisis Sensitivitas?"
+    what="Simulasi perubahan skenario bobot maupun perubahan bobot satu kriteria secara bertahap (OAT) untuk melihat apakah peringkat prioritas ikut bergeser."
+    why="Mengetahui apakah fitur peringkat pertama tetap kokoh atau mudah berubah ketika prioritas manajemen bergeser."
+/>
+
 <x-card title="Langkah 6: Analisis Lanjutan (Uji Sensitivitas Bobot)" subtitle="Menguji kestabilan peringkat TOPSIS terhadap perubahan skenario bobot maupun perubahan bobot satu per satu (OAT).">
     <x-slot:actions>
         <x-button variant="secondary" :href="route('hasil.index')">

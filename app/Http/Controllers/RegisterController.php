@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\RegisterRequest;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\View\View;
+use OverflowException;
+
+class RegisterController extends Controller
+{
+    private const MAX_REGISTER_ATTEMPTS = 5;
+
+    private const LOCKOUT_DECAY_SECONDS = 600;
+
+    /**
+     * Tampilkan halaman pendaftaran akun baru.
+     */
+    public function showRegistrationForm(): View
+    {
+        $maxUsers = (int) config('spk.registration.max_users', 10);
+        $totalUsers = User::count();
+
+        return view('auth.register', [
+            'totalUsers' => $totalUsers,
+            'maxUsers' => $maxUsers,
+            'kuotaPenuh' => $totalUsers >= $maxUsers,
+        ]);
+    }
+
+    /**
+     * Proses pendaftaran akun baru (hanya username dan kata sandi, batas kuota atomik di transaksi DB).
+     */
+    public function register(RegisterRequest $request): RedirectResponse
+    {
+        $throttleKey = 'register|' . $request->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_REGISTER_ATTEMPTS)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()
+                ->withErrors([
+                    'username' => "Terlalu banyak percobaan pendaftaran dari alamat ini. Coba lagi dalam {$seconds} detik.",
+                ])
+                ->onlyInput('username');
+        }
+
+        $maxUsers = (int) config('spk.registration.max_users', 10);
+        $data = $request->validated();
+
+        try {
+            $user = DB::transaction(function () use ($data, $maxUsers): User {
+                // Insert dahulu agar SQLite langsung memegang write lock sehingga pengecekan kuota atomik
+                $created = User::create([
+                    'nama' => $data['username'],
+                    'username' => $data['username'],
+                    'password' => Hash::make($data['password']),
+                    'jabatan' => 'Pengguna',
+                    'welcome_seen_at' => null,
+                ]);
+
+                if (User::count() > $maxUsers) {
+                    throw new OverflowException("Batas maksimal {$maxUsers} akun telah tercapai.");
+                }
+
+                return $created;
+            });
+        } catch (OverflowException $e) {
+            RateLimiter::hit($throttleKey, self::LOCKOUT_DECAY_SECONDS);
+
+            return back()
+                ->withErrors([
+                    'username' => "Pendaftaran ditutup sementara karena kuota maksimal ({$maxUsers} akun) sudah penuh.",
+                ])
+                ->onlyInput('username');
+        }
+
+        RateLimiter::clear($throttleKey);
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()
+            ->route('welcome.show')
+            ->with('status', 'Akun berhasil dibuat. Silakan pilih cara memulai di halaman panduan ini.');
+    }
+}
