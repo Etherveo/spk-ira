@@ -7,65 +7,68 @@ use PHPUnit\Framework\TestCase;
 
 class SkalaLabelHelperTest extends TestCase
 {
-    public function test_arah_label_benefit_dan_cost_tegas_berkebalikan(): void
+    public function test_arah_label_opsi_2_konsisten_skor_tertinggi_paling_baik_di_benefit_dan_cost(): void
     {
         $presets = SkalaLabelHelper::presets();
 
-        // Benefit: skor 5 paling baik, skor 1 paling buruk
+        // Benefit: skor 5 paling baik, skor 1 paling buruk (tanpa kata "Tidak")
         $this->assertSame('benefit', $presets['manfaat']['atribut']);
         $this->assertSame('Sangat Bermanfaat', $presets['manfaat']['opsi'][5]['label']);
-        $this->assertSame('Tidak Bermanfaat', $presets['manfaat']['opsi'][1]['label']);
+        $this->assertSame('Kurang Bermanfaat', $presets['manfaat']['opsi'][1]['label']);
 
-        // Cost: skor 5 paling buruk, skor 1 paling baik
+        // Cost arah Opsi 2: skor 5 juga paling baik (murah/cepat/aman), skor 1 paling buruk (mahal/lama/berisiko)
         $this->assertSame('cost', $presets['biaya']['atribut']);
-        $this->assertSame('Sangat Mahal', $presets['biaya']['opsi'][5]['label']);
-        $this->assertSame('Sangat Murah', $presets['biaya']['opsi'][1]['label']);
+        $this->assertSame('Sangat Murah', $presets['biaya']['opsi'][5]['label']);
+        $this->assertSame('Sangat Mahal', $presets['biaya']['opsi'][1]['label']);
 
         $this->assertSame('cost', $presets['waktu']['atribut']);
-        $this->assertSame('Sangat Lama', $presets['waktu']['opsi'][5]['label']);
-        $this->assertSame('Sangat Cepat', $presets['waktu']['opsi'][1]['label']);
+        $this->assertSame('Sangat Cepat', $presets['waktu']['opsi'][5]['label']);
+        $this->assertSame('Sangat Lama', $presets['waktu']['opsi'][1]['label']);
 
         $this->assertSame('cost', $presets['risiko']['atribut']);
-        $this->assertSame('Sangat Berisiko', $presets['risiko']['opsi'][5]['label']);
-        $this->assertSame('Sangat Aman', $presets['risiko']['opsi'][1]['label']);
+        $this->assertSame('Sangat Aman', $presets['risiko']['opsi'][5]['label']);
+        $this->assertSame('Sangat Berisiko', $presets['risiko']['opsi'][1]['label']);
+        $this->assertStringContainsString('transaksi', mb_strtolower($presets['risiko']['opsi'][1]['deskripsi']));
+
+        // Tidak ada opsi terbawah memakai kata "Tidak"
+        foreach ($presets as $presetKey => $preset) {
+            $this->assertStringNotContainsStringIgnoringCase('tidak', $preset['opsi'][1]['label'], "Preset {$presetKey} opsi 5->1");
+            $this->assertStringNotContainsStringIgnoringCase('tidak', $preset['opsi_3'][1]['label'], "Preset {$presetKey} opsi 3->1");
+        }
     }
 
-    public function test_pemetaan_deterministik_basis_angka_biaya_dan_waktu(): void
+    public function test_opsi_untuk_kriteria_mendukung_tiga_dan_lima_opsi_serta_pengaturan_rentang_sesi(): void
     {
-        $presets = SkalaLabelHelper::presets();
-        $opsiBiaya = $presets['biaya']['opsi'];
-        $opsiWaktu = $presets['waktu']['opsi'];
+        $pedoman5 = SkalaLabelHelper::bangunPedomanDariInput('cost', 'biaya', [], 5);
+        $opsi5 = SkalaLabelHelper::opsiUntukKriteria('cost', $pedoman5, 5);
+        $this->assertSame([5, 4, 3, 2, 1], array_keys($opsi5));
+        $this->assertTrue(SkalaLabelHelper::punyaRentangNumerik($opsi5));
+        $this->assertSame('Sangat Murah', $opsi5[5]['label']);
+        $this->assertSame('<= Rp 2.000.000', $opsi5[5]['rentang_teks']);
 
-        // Uji batas rentang Biaya (Rupiah)
-        $this->assertSame(1, SkalaLabelHelper::sarankanSkorDariBasisAngka($opsiBiaya, 2000000));
-        $this->assertSame(2, SkalaLabelHelper::sarankanSkorDariBasisAngka($opsiBiaya, 2000001));
-        $this->assertSame(2, SkalaLabelHelper::sarankanSkorDariBasisAngka($opsiBiaya, 3300000)); // A1 lama
-        $this->assertSame(2, SkalaLabelHelper::sarankanSkorDariBasisAngka($opsiBiaya, 3500000)); // A2 lama
-        $this->assertSame(3, SkalaLabelHelper::sarankanSkorDariBasisAngka($opsiBiaya, 5000000)); // A5 lama
-        $this->assertSame(3, SkalaLabelHelper::sarankanSkorDariBasisAngka($opsiBiaya, 6000000)); // A3 lama
-        $this->assertSame(4, SkalaLabelHelper::sarankanSkorDariBasisAngka($opsiBiaya, 7000000));
-        $this->assertSame(5, SkalaLabelHelper::sarankanSkorDariBasisAngka($opsiBiaya, 8500000)); // A4 lama
+        $pedoman3 = SkalaLabelHelper::bangunPedomanDariInput('cost', 'waktu', [], 3);
+        $opsi3 = SkalaLabelHelper::opsiUntukKriteria('cost', $pedoman3, 3);
+        $this->assertSame([3, 2, 1], array_keys($opsi3));
+        $this->assertSame('Cepat', $opsi3[3]['label']);
+        $this->assertSame('<= 2 minggu', $opsi3[3]['rentang_teks']);
 
-        // Uji batas rentang Waktu (Minggu)
-        $this->assertSame(1, SkalaLabelHelper::sarankanSkorDariBasisAngka($opsiWaktu, 1));
-        $this->assertSame(2, SkalaLabelHelper::sarankanSkorDariBasisAngka($opsiWaktu, 2)); // A1 & A2 lama
-        $this->assertSame(3, SkalaLabelHelper::sarankanSkorDariBasisAngka($opsiWaktu, 3)); // A3 & A5 lama
-        $this->assertSame(4, SkalaLabelHelper::sarankanSkorDariBasisAngka($opsiWaktu, 4)); // A4 lama
-        $this->assertSame(5, SkalaLabelHelper::sarankanSkorDariBasisAngka($opsiWaktu, 5));
+        // Ubah pengaturan rentang per sesi dan pastikan rentang berubah dinamis
+        $customRentang = [
+            'biaya' => [
+                'opsi_5' => [5000000, 10000000, 15000000, 20000000],
+                'opsi_3' => [7000000, 14000000],
+            ],
+            'waktu' => [
+                'opsi_5' => [2, 4, 6, 8],
+                'opsi_3' => [3, 6],
+            ],
+        ];
+        $opsi5Custom = SkalaLabelHelper::opsiUntukKriteria('cost', $pedoman5, 5, $customRentang);
+        $this->assertSame('<= Rp 5.000.000', $opsi5Custom[5]['rentang_teks']);
+        $this->assertSame('> Rp 20.000.000', $opsi5Custom[1]['rentang_teks']);
 
-        // Kriteria tanpa rentang numerik mengembalikan null
-        $this->assertFalse(SkalaLabelHelper::punyaRentangNumerik($presets['manfaat']['opsi']));
-        $this->assertNull(SkalaLabelHelper::sarankanSkorDariBasisAngka($presets['manfaat']['opsi'], 4));
-    }
-
-    public function test_opsi_untuk_kriteria_mengembalikan_urutan_lima_ke_satu(): void
-    {
-        $presets = SkalaLabelHelper::presets();
-        $pedoman = SkalaLabelHelper::bangunPedomanDariInput('cost', 'biaya');
-        $opsi = SkalaLabelHelper::opsiUntukKriteria('cost', $pedoman);
-
-        $this->assertSame([5, 4, 3, 2, 1], array_keys($opsi));
-        $this->assertTrue(SkalaLabelHelper::punyaRentangNumerik($opsi));
-        $this->assertSame($presets['biaya']['opsi'][2]['label'], SkalaLabelHelper::labelUntukNilai($opsi, 2));
+        $opsi3Custom = SkalaLabelHelper::opsiUntukKriteria('cost', $pedoman3, 3, $customRentang);
+        $this->assertSame('<= 3 minggu', $opsi3Custom[3]['rentang_teks']);
+        $this->assertSame('> 6 minggu', $opsi3Custom[1]['rentang_teks']);
     }
 }

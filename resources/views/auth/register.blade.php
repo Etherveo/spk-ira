@@ -6,15 +6,15 @@
 <div class="max-w-md mx-auto mt-4 sm:mt-8 space-y-5">
     <x-card title="Daftar Akun Baru" subtitle="Buat akun pribadi agar data dan perhitungan TOPSIS Anda terpisah dari pengguna lain.">
         <div class="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 flex items-center justify-between gap-2">
-            <span>Kuota akun terdaftar saat ini:</span>
+            <span>Kuota pendaftar saat ini:</span>
             <x-badge :variant="$kuotaPenuh ? 'danger' : 'info'">
-                {{ $totalUsers }} / {{ $maxUsers }} akun
+                {{ $totalUsers }} / {{ $maxUsers }} pendaftar
             </x-badge>
         </div>
 
         @if ($kuotaPenuh)
             <x-alert variant="warning" title="Kuota Pendaftaran Penuh">
-                Pendaftaran akun baru ditutup sementara karena jumlah akun sudah mencapai batas maksimal {{ $maxUsers }} akun.
+                Pendaftaran akun baru ditutup sementara karena jumlah pendaftar sudah mencapai batas maksimal {{ $maxUsers }} akun di luar direktur.
                 Silakan masuk menggunakan akun yang sudah ada atau hubungi pemilik aplikasi.
             </x-alert>
         @else

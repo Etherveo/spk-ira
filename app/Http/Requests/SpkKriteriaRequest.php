@@ -47,9 +47,8 @@ class SpkKriteriaRequest extends FormRequest
                 },
             ],
             'atribut' => ['required', Rule::in(['benefit', 'cost'])],
+            'jumlah_opsi' => ['nullable', Rule::in([3, 5, '3', '5'])],
             'preset_skala' => ['nullable', Rule::in($presetKeys)],
-            'satuan' => ['nullable', 'string', 'max:50'],
-            'keterangan' => ['nullable', 'string', 'max:300'],
             'label_skor' => ['nullable', 'array'],
             'label_skor.*' => ['nullable', 'string', 'max:100'],
         ];
@@ -63,11 +62,10 @@ class SpkKriteriaRequest extends FormRequest
         return [
             'nama.required' => 'Nama kriteria wajib diisi.',
             'nama.max' => 'Nama kriteria maksimal 150 karakter.',
-            'atribut.required' => 'Atribut Benefit atau Cost wajib dipilih.',
-            'atribut.in' => 'Atribut kriteria harus Benefit atau Cost.',
+            'atribut.required' => 'Tipe kriteria wajib dipilih.',
+            'atribut.in' => 'Tipe kriteria harus Benefit atau Cost.',
+            'jumlah_opsi.in' => 'Jumlah opsi skala harus 3 atau 5.',
             'preset_skala.in' => 'Preset skala label tidak dikenali.',
-            'satuan.max' => 'Satuan maksimal 50 karakter.',
-            'keterangan.max' => 'Keterangan kriteria maksimal 300 karakter.',
             'label_skor.*.max' => 'Label opsi skor maksimal 100 karakter.',
         ];
     }

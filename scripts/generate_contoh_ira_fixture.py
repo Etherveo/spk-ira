@@ -9,57 +9,52 @@ ALTERNATIF = [
     {
         "kode": "A1",
         "nama": "Pengingat jadwal pengambilan",
-        "catatan": "Pengingat lewat WhatsApp (aplikasi pihak ketiga): perlu layanan pengiriman.",
+        "catatan": "Pengingat melalui WhatsApp memakai layanan pengiriman pihak ketiga.",
         "urutan": 1,
     },
     {
         "kode": "A2",
         "nama": "Notifikasi stok menipis untuk admin",
-        "catatan": None,
+        "catatan": "Peringatan internal di panel admin tanpa menyentuh transaksi pelanggan.",
         "urutan": 2,
     },
     {
         "kode": "A3",
         "nama": "Harga grosir (rim dan karton)",
-        "catatan": None,
+        "catatan": "Mengubah logika perhitungan harga dan keranjang transaksi.",
         "urutan": 3,
     },
     {
         "kode": "A4",
         "nama": "Laporan penjualan otomatis",
-        "catatan": "Kemampuan baru, bukan perbaikan laporan lama.",
+        "catatan": "Membaca dan merangkum riwayat transaksi menjadi laporan berkala.",
         "urutan": 4,
     },
     {
         "kode": "A5",
         "nama": "Rating dan ulasan produk",
-        "catatan": "[Konfirmasi] usulan baru, belum diputuskan.",
+        "catatan": "Menampilkan masukan pelanggan di halaman produk dengan moderasi admin.",
         "urutan": 5,
     },
 ]
 
+# Pada arah Opsi 2, semua kolom sudah bernilai 5 = paling baik dan 1 = paling buruk.
+# atribut_konsep mencatat sifat konseptual (benefit/cost), sedangkan atribut hitung efektif adalah benefit
+# agar tidak terjadi pembalikan cost ganda saat dihitung di TOPSIS maupun Excel.
 KRITERIA = [
-    {"kode": "C1", "nama": "Manfaat", "atribut": "benefit", "satuan": None, "bobot": 25.0, "urutan": 1},
-    {"kode": "C2", "nama": "Urgensi kebutuhan", "atribut": "benefit", "satuan": None, "bobot": 30.0, "urutan": 2},
-    {"kode": "C3", "nama": "Biaya pengembangan", "atribut": "cost", "satuan": "Rupiah", "bobot": 25.0, "urutan": 3},
-    {"kode": "C4", "nama": "Waktu pengembangan", "atribut": "cost", "satuan": "Minggu", "bobot": 10.0, "urutan": 4},
-    {"kode": "C5", "nama": "Risiko teknis", "atribut": "cost", "satuan": None, "bobot": 10.0, "urutan": 5},
+    {"kode": "C1", "nama": "Manfaat", "atribut": "benefit", "atribut_konsep": "benefit", "jumlah_opsi": 5, "bobot": 25.0, "urutan": 1},
+    {"kode": "C2", "nama": "Urgensi", "atribut": "benefit", "atribut_konsep": "benefit", "jumlah_opsi": 5, "bobot": 30.0, "urutan": 2},
+    {"kode": "C3", "nama": "Biaya", "atribut": "benefit", "atribut_konsep": "cost", "jumlah_opsi": 5, "bobot": 25.0, "urutan": 3},
+    {"kode": "C4", "nama": "Waktu", "atribut": "benefit", "atribut_konsep": "cost", "jumlah_opsi": 5, "bobot": 10.0, "urutan": 4},
+    {"kode": "C5", "nama": "Risiko", "atribut": "benefit", "atribut_konsep": "cost", "jumlah_opsi": 5, "bobot": 10.0, "urutan": 5},
 ]
 
 MATRIKS_X = {
-    "A1": {"C1": 4, "C2": 4, "C3": 2, "C4": 2, "C5": 4},
-    "A2": {"C1": 4, "C2": 3, "C3": 2, "C4": 2, "C5": 2},
-    "A3": {"C1": 5, "C2": 3, "C3": 3, "C4": 3, "C5": 4},
-    "A4": {"C1": 3, "C2": 3, "C3": 5, "C4": 4, "C5": 3},
+    "A1": {"C1": 4, "C2": 4, "C3": 4, "C4": 4, "C5": 3},
+    "A2": {"C1": 4, "C2": 3, "C3": 4, "C4": 4, "C5": 4},
+    "A3": {"C1": 5, "C2": 3, "C3": 3, "C4": 3, "C5": 1},
+    "A4": {"C1": 3, "C2": 3, "C3": 1, "C4": 2, "C5": 4},
     "A5": {"C1": 3, "C2": 2, "C3": 3, "C4": 3, "C5": 3},
-}
-
-BASIS_ANGKA = {
-    "A1": {"C3": 3300000.0, "C4": 2.0},
-    "A2": {"C3": 3500000.0, "C4": 2.0},
-    "A3": {"C3": 6000000.0, "C4": 3.0},
-    "A4": {"C3": 8500000.0, "C4": 4.0},
-    "A5": {"C3": 5000000.0, "C4": 3.0},
 }
 
 DELTAS = [-0.50, -0.25, -0.10, 0.10, 0.25, 0.50]
@@ -233,11 +228,10 @@ def main():
     saw = hitung_saw(ALTERNATIF, KRITERIA, MATRIKS_X, base_res)
 
     payload = {
-        "sumber": "Contoh Ira Stationery 5 Kriteria (Skala Label 1-5, Bobot Usulan Interim 25/30/25/10/10)",
+        "sumber": "Contoh Ira Stationery 5 Kriteria (Arah Opsi 2: Skor 5 Terbaik di Benefit & Cost, Bobot 25/30/25/10/10)",
         "alternatif": ALTERNATIF,
         "kriteria": KRITERIA,
         "matriks_x": MATRIKS_X,
-        "basis_angka": BASIS_ANGKA,
         "topsis": base_res,
         "oat": oat,
         "rank_reversal": rr,

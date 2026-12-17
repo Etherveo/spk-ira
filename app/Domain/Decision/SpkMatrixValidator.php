@@ -11,10 +11,10 @@ class SpkMatrixValidator
     ) {}
 
     /**
-     * Validasi kelengkapan dan aturan matriks SPK TOPSIS berlabel skor 1..5.
+     * Validasi kelengkapan dan aturan matriks SPK TOPSIS berlabel skor 1..N (3 atau 5 opsi).
      *
      * @param  array<int, array{id: int, kode: string, nama: string, urutan?: int}>  $alternatif
-     * @param  array<int, array{id: int, kode: string, nama: string, atribut: string, satuan?: string|null, bobot: float|int}>  $kriteria
+     * @param  array<int, array{id: int, kode: string, nama: string, atribut: string, jumlah_opsi?: int, bobot: float|int}>  $kriteria
      * @param  array<string, array<string, mixed>>  $matriksX  [kode_alt => [kode_krit => int|float|null]]
      * @return array{
      *     dapat_hitung: bool,
@@ -119,12 +119,13 @@ class SpkMatrixValidator
             }
         }
 
-        // 4. Validasi seluruh sel matriks wajib memilih skor label bulat 1..5
+        // 4. Validasi seluruh sel matriks wajib memilih skor label bulat 1..jumlah_opsi
         $jumlahSelSalah = 0;
         if (! empty($alternatif) && ! empty($kriteria)) {
             foreach ($kriteria as $krit) {
                 $kodeKrit = $krit['kode'];
                 $namaKrit = $krit['nama'];
+                $maxOpsi = ((int) ($krit['jumlah_opsi'] ?? 5)) === 3 ? 3 : 5;
                 $nilaiKolom = [];
                 $kolomValid = true;
 
@@ -140,15 +141,15 @@ class SpkMatrixValidator
                     }
 
                     if (! is_numeric($raw)) {
-                        $cellErrors[$kodeAlt][$kodeKrit] = "Skor {$kodeAlt} pada {$kodeKrit} ({$namaKrit}) harus berupa pilihan 1 sampai 5.";
+                        $cellErrors[$kodeAlt][$kodeKrit] = "Skor {$kodeAlt} pada {$kodeKrit} ({$namaKrit}) harus berupa pilihan 1 sampai {$maxOpsi}.";
                         $kolomValid = false;
                         $jumlahSelSalah++;
                         continue;
                     }
 
                     $num = (float) $raw;
-                    if (! is_finite($num) || abs($num - round($num)) > 1e-9 || (int) round($num) < 1 || (int) round($num) > 5) {
-                        $cellErrors[$kodeAlt][$kodeKrit] = "Skor {$kodeAlt} pada {$kodeKrit} ({$namaKrit}) harus bilangan bulat 1 sampai 5 sesuai label dropdown.";
+                    if (! is_finite($num) || abs($num - round($num)) > 1e-9 || (int) round($num) < 1 || (int) round($num) > $maxOpsi) {
+                        $cellErrors[$kodeAlt][$kodeKrit] = "Skor {$kodeAlt} pada {$kodeKrit} ({$namaKrit}) harus bilangan bulat 1 sampai {$maxOpsi} sesuai label dropdown.";
                         $kolomValid = false;
                         $jumlahSelSalah++;
                         continue;
@@ -166,30 +167,30 @@ class SpkMatrixValidator
         }
 
         if ($jumlahSelSalah > 0) {
-            $errors[] = "Terdapat {$jumlahSelSalah} sel skor yang belum dipilih atau berada di luar skala 1 sampai 5.";
+            $errors[] = "Terdapat {$jumlahSelSalah} sel skor yang belum dipilih atau di luar rentang opsi kriteria.";
         }
 
         if (! empty($alternatif) && ! empty($kriteria)) {
             if ($jumlahSelSalah > 0) {
                 $items[] = [
                     'kode' => 'SPK-SKOR',
-                    'label' => 'Kelengkapan Skor Label 1 sampai 5',
+                    'label' => 'Kelengkapan Skor Penilaian',
                     'status' => 'PERLU PERBAIKAN',
                     'detail' => "Masih ada {$jumlahSelSalah} sel skor yang harus dipilih.",
                 ];
             } elseif (! empty($columnWarnings)) {
                 $items[] = [
                     'kode' => 'SPK-SKOR',
-                    'label' => 'Kelengkapan Skor Label 1 sampai 5',
+                    'label' => 'Kelengkapan Skor Penilaian',
                     'status' => 'PERHATIAN',
                     'detail' => implode(' ', array_values($columnWarnings)),
                 ];
             } else {
                 $items[] = [
                     'kode' => 'SPK-SKOR',
-                    'label' => 'Kelengkapan Skor Label 1 sampai 5',
+                    'label' => 'Kelengkapan Skor Penilaian',
                     'status' => 'VALID',
-                    'detail' => 'Seluruh sel matriks sudah terisi skor label 1 sampai 5.',
+                    'detail' => 'Seluruh sel matriks sudah terisi skor label.',
                 ];
             }
         }

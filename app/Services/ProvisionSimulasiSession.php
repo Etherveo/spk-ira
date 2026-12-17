@@ -12,14 +12,14 @@ use Illuminate\Support\Facades\DB;
 
 class ProvisionSimulasiSession
 {
-    public const NAMA_CONTOH_IRA = 'Contoh Prioritas Fitur Website Ira Stationery Gorontalo';
+    public const NAMA_CONTOH_IRA = 'Prioritas Pengembangan Fitur Website Ira Stationery';
 
-    public const DESKRIPSI_CONTOH_IRA = 'DATA SIMULASI contoh Ira Stationery (5 alternatif, 5 kriteria skala berlabel 1 sampai 5, bobot usulan interim 25/30/25/10/10).';
+    public const DESKRIPSI_CONTOH_IRA = 'Contoh patokan 5 alternatif dan 5 kriteria skala berlabel arah Opsi 2 (bobot 25, 30, 25, 10, 10).';
 
-    public const TUJUAN_CONTOH_IRA = 'Mengurutkan 5 usulan fitur website Ira Stationery Gorontalo menggunakan metode TOPSIS murni.';
+    public const TUJUAN_CONTOH_IRA = 'Menentukan urutan prioritas pengembangan fitur website Ira Stationery Gorontalo.';
 
     /**
-     * Buat sesi contoh Ira Stationery 5 kriteria dengan skala label dan basis angka deterministik.
+     * Buat sesi contoh Ira Stationery 5 kriteria arah Opsi 2.
      */
     public function buatContohIra(User $user): SesiKeputusan
     {
@@ -30,6 +30,7 @@ class ProvisionSimulasiSession
                 'nama' => self::NAMA_CONTOH_IRA,
                 'deskripsi' => self::DESKRIPSI_CONTOH_IRA,
                 'tujuan' => self::TUJUAN_CONTOH_IRA,
+                'pengaturan_rentang' => SkalaLabelHelper::defaultPengaturanRentang(),
                 'is_simulasi' => true,
                 'is_aktif' => true,
             ]);
@@ -64,6 +65,7 @@ class ProvisionSimulasiSession
                 'nama' => self::NAMA_CONTOH_IRA,
                 'deskripsi' => self::DESKRIPSI_CONTOH_IRA,
                 'tujuan' => self::TUJUAN_CONTOH_IRA,
+                'pengaturan_rentang' => SkalaLabelHelper::defaultPengaturanRentang(),
                 'is_simulasi' => true,
                 'is_aktif' => true,
             ]);
@@ -83,15 +85,16 @@ class ProvisionSimulasiSession
             'user_id' => $user->id,
             'mode' => SesiKeputusan::MODE_SPK,
             'nama' => trim($nama),
-            'deskripsi' => 'Sesi SPK TOPSIS buatan pengguna.',
+            'deskripsi' => null,
             'tujuan' => filled($tujuan) ? trim((string) $tujuan) : null,
+            'pengaturan_rentang' => SkalaLabelHelper::defaultPengaturanRentang(),
             'is_simulasi' => false,
             'is_aktif' => true,
         ]);
     }
 
     /**
-     * Duplikat satu sesi beserta seluruh alternatif, kriteria, label skala, bobot, skor, dan basis angka.
+     * Duplikat satu sesi beserta alternatif, kriteria, skala label, bobot, skor, dan pengaturan rentangnya.
      */
     public function duplikatSesi(SesiKeputusan $sumber, User $user, ?string $namaBaru = null): SesiKeputusan
     {
@@ -104,6 +107,7 @@ class ProvisionSimulasiSession
                 'nama' => $namaBaru ?? ($sumber->nama . ' (Salinan)'),
                 'deskripsi' => $sumber->deskripsi,
                 'tujuan' => $sumber->tujuan,
+                'pengaturan_rentang' => SkalaLabelHelper::normalisasiPengaturanRentang($sumber->pengaturan_rentang),
                 'is_simulasi' => false,
                 'is_aktif' => true,
             ]);
@@ -115,9 +119,10 @@ class ProvisionSimulasiSession
                     'kode' => $krit->kode,
                     'nama' => $krit->nama,
                     'atribut' => $krit->atribut,
+                    'jumlah_opsi' => ((int) ($krit->jumlah_opsi ?? 5)) === 3 ? 3 : 5,
                     'tipe_input' => 'skor',
-                    'satuan' => $krit->satuan,
-                    'keterangan' => $krit->keterangan,
+                    'satuan' => null,
+                    'keterangan' => null,
                     'bobot' => $krit->bobot,
                     'pedoman_skor' => $krit->pedoman_skor,
                     'urutan' => $krit->urutan,
@@ -140,7 +145,7 @@ class ProvisionSimulasiSession
                             'alternatif_id' => $altBaru->id,
                             'kriteria_id' => $kritMap[$ns->kriteria_id],
                             'nilai' => $ns->nilai,
-                            'basis_angka' => $ns->basis_angka,
+                            'basis_angka' => null,
                         ]);
                     }
                 }
@@ -152,35 +157,37 @@ class ProvisionSimulasiSession
 
     private function isiDataContohIra(SesiKeputusan $sesi): void
     {
+        $rentang = SkalaLabelHelper::normalisasiPengaturanRentang($sesi->pengaturan_rentang);
+
         $altData = [
             [
                 'kode' => 'A1',
                 'nama' => 'Pengingat jadwal pengambilan',
-                'catatan' => 'Pengingat lewat WhatsApp (aplikasi pihak ketiga): perlu layanan pengiriman.',
+                'catatan' => 'Pengingat melalui WhatsApp memakai layanan pengiriman pihak ketiga.',
                 'urutan' => 1,
             ],
             [
                 'kode' => 'A2',
                 'nama' => 'Notifikasi stok menipis untuk admin',
-                'catatan' => null,
+                'catatan' => 'Peringatan internal di panel admin tanpa menyentuh transaksi pelanggan.',
                 'urutan' => 2,
             ],
             [
                 'kode' => 'A3',
                 'nama' => 'Harga grosir (rim dan karton)',
-                'catatan' => null,
+                'catatan' => 'Mengubah logika perhitungan harga dan keranjang transaksi.',
                 'urutan' => 3,
             ],
             [
                 'kode' => 'A4',
                 'nama' => 'Laporan penjualan otomatis',
-                'catatan' => 'Kemampuan baru, bukan perbaikan laporan lama.',
+                'catatan' => 'Membaca dan merangkum riwayat transaksi menjadi laporan berkala.',
                 'urutan' => 4,
             ],
             [
                 'kode' => 'A5',
                 'nama' => 'Rating dan ulasan produk',
-                'catatan' => '[Konfirmasi] usulan baru, belum diputuskan.',
+                'catatan' => 'Menampilkan masukan pelanggan di halaman produk dengan moderasi admin.',
                 'urutan' => 5,
             ],
         ];
@@ -193,56 +200,11 @@ class ProvisionSimulasiSession
         }
 
         $kritData = [
-            [
-                'kode' => 'C1',
-                'nama' => 'Manfaat',
-                'atribut' => 'benefit',
-                'satuan' => null,
-                'keterangan' => 'Seberapa besar fitur membantu operasional toko atau pelanggan (5 = Sangat Bermanfaat, 1 = Tidak Bermanfaat).',
-                'bobot' => 25,
-                'preset' => 'manfaat',
-                'urutan' => 1,
-            ],
-            [
-                'kode' => 'C2',
-                'nama' => 'Urgensi kebutuhan',
-                'atribut' => 'benefit',
-                'satuan' => null,
-                'keterangan' => 'Seberapa mendesak kebutuhan fitur tersebut bagi toko saat ini (5 = Sangat Mendesak, 1 = Tidak Mendesak).',
-                'bobot' => 30,
-                'preset' => 'urgensi',
-                'urutan' => 2,
-            ],
-            [
-                'kode' => 'C3',
-                'nama' => 'Biaya pengembangan',
-                'atribut' => 'cost',
-                'satuan' => 'Rupiah',
-                'keterangan' => 'Semakin mahal biaya makin tidak diinginkan (5 = Sangat Mahal > Rp 8 jt, 1 = Sangat Murah <= Rp 2 jt).',
-                'bobot' => 25,
-                'preset' => 'biaya',
-                'urutan' => 3,
-            ],
-            [
-                'kode' => 'C4',
-                'nama' => 'Waktu pengembangan',
-                'atribut' => 'cost',
-                'satuan' => 'Minggu',
-                'keterangan' => 'Semakin lama durasi makin tidak diinginkan (5 = Sangat Lama > 4 minggu, 1 = Sangat Cepat <= 1 minggu).',
-                'bobot' => 10,
-                'preset' => 'waktu',
-                'urutan' => 4,
-            ],
-            [
-                'kode' => 'C5',
-                'nama' => 'Risiko teknis',
-                'atribut' => 'cost',
-                'satuan' => null,
-                'keterangan' => 'Semakin besar risiko kerusakan sistem makin dihindari (5 = Sangat Berisiko, 1 = Sangat Aman).',
-                'bobot' => 10,
-                'preset' => 'risiko',
-                'urutan' => 5,
-            ],
+            ['kode' => 'C1', 'nama' => 'Manfaat', 'atribut' => 'benefit', 'bobot' => 25, 'preset' => 'manfaat', 'urutan' => 1],
+            ['kode' => 'C2', 'nama' => 'Urgensi', 'atribut' => 'benefit', 'bobot' => 30, 'preset' => 'urgensi', 'urutan' => 2],
+            ['kode' => 'C3', 'nama' => 'Biaya', 'atribut' => 'cost', 'bobot' => 25, 'preset' => 'biaya', 'urutan' => 3],
+            ['kode' => 'C4', 'nama' => 'Waktu', 'atribut' => 'cost', 'bobot' => 10, 'preset' => 'waktu', 'urutan' => 4],
+            ['kode' => 'C5', 'nama' => 'Risiko', 'atribut' => 'cost', 'bobot' => 10, 'preset' => 'risiko', 'urutan' => 5],
         ];
 
         $kritMap = [];
@@ -252,29 +214,41 @@ class ProvisionSimulasiSession
 
             $kritMap[$item['kode']] = Kriteria::create(array_merge($item, [
                 'sesi_keputusan_id' => $sesi->id,
+                'jumlah_opsi' => 5,
                 'tipe_input' => 'skor',
-                'pedoman_skor' => SkalaLabelHelper::bangunPedomanDariInput($item['atribut'], $presetKey),
+                'satuan' => null,
+                'keterangan' => null,
+                'pedoman_skor' => SkalaLabelHelper::bangunPedomanDariInput(
+                    $item['atribut'],
+                    $presetKey,
+                    [],
+                    5,
+                    $rentang
+                ),
             ]));
         }
 
-        // Matriks nilai 5x5 diturunkan deterministik dari data lama:
-        // C1 (Manfaat), C2 (Urgensi), C5 (Risiko dari C6) meneruskan skor lama;
-        // C3 (Biaya) dan C4 (Waktu) dipetakan lewat rentang basis angka rupiah & minggu lama.
+        // Matriks nilai 5x5 arah Opsi 2 (5 = paling baik, 1 = paling buruk pada semua kriteria):
+        // C3 (Biaya) diturunkan dari rupiah lama lewat rentang: A1 Rp 3,3jt -> 4 (Murah), A2 Rp 3,5jt -> 4 (Murah),
+        // A3 Rp 6,0jt -> 3 (Sedang), A4 Rp 8,5jt -> 1 (Sangat Mahal), A5 Rp 5,0jt -> 3 (Sedang).
+        // C4 (Waktu) diturunkan dari minggu lama lewat rentang: A1 2 mgg -> 4 (Cepat), A2 2 mgg -> 4 (Cepat),
+        // A3 3 mgg -> 3 (Sedang), A4 4 mgg -> 2 (Lama), A5 3 mgg -> 3 (Sedang).
+        // C5 (Risiko sistem berjalan): A2 & A4 = 4 (Aman), A1 & A5 = 3 (Cukup Aman), A3 = 1 (Sangat Berisiko).
         $matriks = [
-            'A1' => ['C1' => [4, null], 'C2' => [4, null], 'C3' => [2, 3300000], 'C4' => [2, 2], 'C5' => [4, null]],
-            'A2' => ['C1' => [4, null], 'C2' => [3, null], 'C3' => [2, 3500000], 'C4' => [2, 2], 'C5' => [2, null]],
-            'A3' => ['C1' => [5, null], 'C2' => [3, null], 'C3' => [3, 6000000], 'C4' => [3, 3], 'C5' => [4, null]],
-            'A4' => ['C1' => [3, null], 'C2' => [3, null], 'C3' => [5, 8500000], 'C4' => [4, 4], 'C5' => [3, null]],
-            'A5' => ['C1' => [3, null], 'C2' => [2, null], 'C3' => [3, 5000000], 'C4' => [3, 3], 'C5' => [3, null]],
+            'A1' => ['C1' => 4, 'C2' => 4, 'C3' => 4, 'C4' => 4, 'C5' => 3],
+            'A2' => ['C1' => 4, 'C2' => 3, 'C3' => 4, 'C4' => 4, 'C5' => 4],
+            'A3' => ['C1' => 5, 'C2' => 3, 'C3' => 3, 'C4' => 3, 'C5' => 1],
+            'A4' => ['C1' => 3, 'C2' => 3, 'C3' => 1, 'C4' => 2, 'C5' => 4],
+            'A5' => ['C1' => 3, 'C2' => 2, 'C3' => 3, 'C4' => 3, 'C5' => 3],
         ];
 
         foreach ($matriks as $kodeAlt => $kolom) {
-            foreach ($kolom as $kodeKrit => [$nilai, $basisAngka]) {
+            foreach ($kolom as $kodeKrit => $nilai) {
                 NilaiSkor::create([
                     'alternatif_id' => $altMap[$kodeAlt]->id,
                     'kriteria_id' => $kritMap[$kodeKrit]->id,
                     'nilai' => $nilai,
-                    'basis_angka' => $basisAngka,
+                    'basis_angka' => null,
                 ]);
             }
         }

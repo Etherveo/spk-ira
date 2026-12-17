@@ -136,6 +136,6 @@ class DataIsolationTest extends TestCase
         $this->assertSame(5, $sesiBFresh->alternatif()->count());
         $vBAfter = $assembler->bangunKonteks($sesiBFresh)['hasil_topsis']['v'];
         $this->assertSame($vBBefore, $vBAfter);
-        $this->assertEqualsWithDelta(0.782919, $vBAfter['A1'], 1e-5);
+        $this->assertEqualsWithDelta(0.818897, $vBAfter['A1'], 1e-5);
     }
 }

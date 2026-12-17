@@ -9,8 +9,8 @@ return [
     ],
 
     /*
-     * INTERIM: SPK_MAX_USERS menghitung seluruh akun di tabel users termasuk direktur.
-     * Menunggu keputusan pemilik proyek apakah direktur dihitung dalam kuota atau tidak.
+     * FINAL: SPK_MAX_USERS (default 10) membatasi jumlah akun pendaftar baru
+     * di luar akun direktur hasil seed (SEED_DIREKTUR_USERNAME).
      */
     'registration' => [
         'max_users' => max(1, (int) env('SPK_MAX_USERS', 10)),

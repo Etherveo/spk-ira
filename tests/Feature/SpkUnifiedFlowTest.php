@@ -140,64 +140,65 @@ class SpkUnifiedFlowTest extends TestCase
         $this->assertEqualsWithDelta(40.0, (float) $k2->fresh()->bobot, 1e-6);
         $this->assertEqualsWithDelta(0.0, (float) $k3->fresh()->bobot, 1e-6);
 
-        // 5. Input Skor: dropdown 1..5, tolak skor di luar 1..5, dukung basis_angka opsional, kolom seragam jadi PERHATIAN
+        // 5. Input Skor: dropdown 1..5 Opsi 2 (5 = Sangat Murah/Sangat Bermanfaat), tolak > maxOpsi
         [$a1, $a2, $a3] = [$alts[0], $alts[1], $alts[2]];
 
         $this->actingAs($this->user)
             ->get("/sesi/{$sesi->id}/skor")
             ->assertOk()
             ->assertSee('Sangat Murah')
-            ->assertSee('Sangat Mahal')
-            ->assertSee('Basis Angka Opsional');
+            ->assertSee('Sangat Mahal');
 
         $this->actingAs($this->user)
             ->from("/sesi/{$sesi->id}/skor")
             ->put("/sesi/{$sesi->id}/skor", [
                 'aksi' => 'simpan',
                 'skor' => [
-                    $a1->id => [$k1->id => 6, $k2->id => 2, $k3->id => 3],
-                    $a2->id => [$k1->id => 4, $k2->id => 1, $k3->id => 3],
-                    $a3->id => [$k1->id => 3, $k2->id => 4, $k3->id => 3],
+                    $a1->id => [$k1->id => 6, $k2->id => 4, $k3->id => 3],
+                    $a2->id => [$k1->id => 4, $k2->id => 5, $k3->id => 3],
+                    $a3->id => [$k1->id => 3, $k2->id => 2, $k3->id => 3],
                 ],
             ])
             ->assertRedirect("/sesi/{$sesi->id}/skor")
             ->assertSessionHasErrors(["skor.{$a1->id}.{$k1->id}"]);
 
+        // Uji anti-pembalikan-ganda: A2 paling murah (Biaya skor 5 = Sangat Murah), A3 paling mahal (Biaya skor 2 = Mahal)
         $this->actingAs($this->user)
             ->put("/sesi/{$sesi->id}/skor", [
                 'aksi' => 'simpan',
                 'skor' => [
-                    $a1->id => [$k1->id => 5, $k2->id => 2, $k3->id => 3],
-                    $a2->id => [$k1->id => 4, $k2->id => 1, $k3->id => 3],
-                    $a3->id => [$k1->id => 3, $k2->id => 4, $k3->id => 3],
-                ],
-                'basis_angka' => [
-                    $a1->id => [$k2->id => 3200000],
-                    $a2->id => [$k2->id => 1500000],
-                    $a3->id => [$k2->id => 7200000],
+                    $a1->id => [$k1->id => 5, $k2->id => 4, $k3->id => 3],
+                    $a2->id => [$k1->id => 5, $k2->id => 5, $k3->id => 3],
+                    $a3->id => [$k1->id => 3, $k2->id => 1, $k3->id => 3],
                 ],
             ])
-            ->assertRedirect("/sesi/{$sesi->id}/ringkasan");
+            ->assertRedirect("/sesi/{$sesi->id}/hasil");
 
-        $skorA1C2 = NilaiSkor::where('alternatif_id', $a1->id)->where('kriteria_id', $k2->id)->firstOrFail();
-        $this->assertEquals(2.0, $skorA1C2->nilai);
-        $this->assertEquals(3200000.0, $skorA1C2->basis_angka);
+        $skorA2C2 = NilaiSkor::where('alternatif_id', $a2->id)->where('kriteria_id', $k2->id)->firstOrFail();
+        $this->assertEquals(5.0, $skorA2C2->nilai);
+        $this->assertNull($skorA2C2->basis_angka);
 
-        // 6. Ringkasan dan Hasil: memastikan TIDAK ADA anggaran/biaya kumulatif/estimasi/khusus_admin
-        $this->actingAs($this->user)
-            ->get("/sesi/{$sesi->id}/ringkasan")
-            ->assertOk()
-            ->assertSee('3.200.000 Rupiah')
-            ->assertSee('Hitung &amp; Lihat Hasil TOPSIS', false);
-
+        // 6. Hasil: A2 (Biaya 5 = Sangat Murah) harus mengungguli A1 (Biaya 4 = Murah) dan A3 (Biaya 1 = Sangat Mahal)
         $hasilRes = $this->actingAs($this->user)->get("/sesi/{$sesi->id}/hasil")->assertOk();
-        $hasilRes->assertSee('bukan persen dan bukan peluang')
-            ->assertSee('tidak berpengaruh pada peringkat')
+        $hasilRes->assertSee('tidak berpengaruh pada peringkat')
             ->assertSee('memiliki skor sama')
-            ->assertSee('Lihat rincian 6 langkah perhitungan TOPSIS')
+            ->assertSee('A2 (Kurir B)')
             ->assertDontSee('Biaya Kumulatif')
             ->assertDontSee('Muat Anggaran')
             ->assertDontSee('Anggaran Ilustrasi');
+
+        // Ubah K1 menjadi 3 opsi -> skor lama > 3 pada K1 harus dibersihkan (null)
+        $this->actingAs($this->user)
+            ->put("/sesi/{$sesi->id}/kriteria/{$k1->id}", [
+                'nama' => 'Kecepatan Antar',
+                'atribut' => 'benefit',
+                'jumlah_opsi' => 3,
+            ])
+            ->assertRedirect("/sesi/{$sesi->id}/kriteria");
+
+        $this->assertSame(3, $k1->fresh()->jumlah_opsi);
+        $this->assertNull(NilaiSkor::where('alternatif_id', $a1->id)->where('kriteria_id', $k1->id)->value('nilai'));
+        $this->assertEquals(3.0, (float) NilaiSkor::where('alternatif_id', $a3->id)->where('kriteria_id', $k1->id)->value('nilai'));
 
         // 7. Duplikat dan Hapus sesi
         $this->actingAs($this->user)
@@ -226,11 +227,11 @@ class SpkUnifiedFlowTest extends TestCase
         $sesi = SesiKeputusan::where('user_id', $this->user->id)->firstOrFail();
 
         $hasilRes = $this->actingAs($this->user)->get("/sesi/{$sesi->id}/hasil")->assertOk();
-        $hasilRes->assertSee('0,7829')
-            ->assertSee('0,7035')
-            ->assertSee('0,6136')
-            ->assertSee('0,3936')
-            ->assertSee('0,2578')
+        $hasilRes->assertSee('0,8189')
+            ->assertSee('0,7088')
+            ->assertSee('0,5876')
+            ->assertSee('0,4057')
+            ->assertSee('0,3174')
             ->assertDontSee('Jumlah pengguna terdampak')
             ->assertDontSee('Biaya Kumulatif');
     }

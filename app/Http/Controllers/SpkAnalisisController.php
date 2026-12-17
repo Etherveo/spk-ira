@@ -41,7 +41,7 @@ class SpkAnalisisController extends Controller
         if ($konteks['hasil_topsis'] !== null) {
             $rankReversal = $this->rankReversalAnalyzer->analisis(
                 $konteks['alternatif'],
-                $konteks['kriteria'],
+                $konteks['kriteria_hitung'],
                 $konteks['matriks_x'],
                 $konteks['hasil_topsis']
             );

@@ -25,17 +25,17 @@ class RegisterController extends Controller
     public function showRegistrationForm(): View
     {
         $maxUsers = (int) config('spk.registration.max_users', 10);
-        $totalUsers = User::count();
+        $totalPendaftar = $this->hitungPendaftarDiLuarDirektur();
 
         return view('auth.register', [
-            'totalUsers' => $totalUsers,
+            'totalUsers' => $totalPendaftar,
             'maxUsers' => $maxUsers,
-            'kuotaPenuh' => $totalUsers >= $maxUsers,
+            'kuotaPenuh' => $totalPendaftar >= $maxUsers,
         ]);
     }
 
     /**
-     * Proses pendaftaran akun baru (hanya username dan kata sandi, batas kuota atomik di transaksi DB).
+     * Proses pendaftaran akun baru (hanya username dan kata sandi, batas kuota 10 pendaftar di luar direktur).
      */
     public function register(RegisterRequest $request): RedirectResponse
     {
@@ -69,8 +69,8 @@ class RegisterController extends Controller
                     'welcome_seen_at' => null,
                 ]);
 
-                if (User::count() > $maxUsers) {
-                    throw new OverflowException("Batas maksimal {$maxUsers} akun telah tercapai.");
+                if ($this->hitungPendaftarDiLuarDirektur() > $maxUsers) {
+                    throw new OverflowException("Batas maksimal {$maxUsers} pendaftar di luar akun direktur telah tercapai.");
                 }
 
                 return $created;
@@ -84,7 +84,7 @@ class RegisterController extends Controller
 
             return back()
                 ->withErrors([
-                    'username' => "Pendaftaran ditutup sementara karena kuota maksimal ({$maxUsers} akun) sudah penuh.",
+                    'username' => "Pendaftaran ditutup sementara karena kuota maksimal ({$maxUsers} pendaftar di luar akun direktur) sudah penuh.",
                 ])
                 ->onlyInput('username');
         }
@@ -100,5 +100,14 @@ class RegisterController extends Controller
         return redirect()
             ->route('welcome.show')
             ->with('status', 'Akun berhasil dibuat. Silakan pilih cara memulai di halaman panduan ini.');
+    }
+
+    private function hitungPendaftarDiLuarDirektur(): int
+    {
+        $direkturUsername = trim((string) config('spk.seed.username', ''));
+
+        return User::query()
+            ->when($direkturUsername !== '', static fn ($q) => $q->where('username', '!=', $direkturUsername))
+            ->count();
     }
 }

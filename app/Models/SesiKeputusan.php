@@ -20,6 +20,7 @@ class SesiKeputusan extends Model
         'nama',
         'deskripsi',
         'tujuan',
+        'pengaturan_rentang',
         'is_simulasi',
         'is_aktif',
     ];
@@ -28,9 +29,43 @@ class SesiKeputusan extends Model
     {
         return [
             'user_id' => 'integer',
+            'pengaturan_rentang' => 'array',
             'is_simulasi' => 'boolean',
             'is_aktif' => 'boolean',
         ];
+    }
+
+    /**
+     * Deteksi sesi pra-revisi Opsi 2 (misal sesi 6 kriteria lama, tipe otomatis_estimasi,
+     * aturan khusus admin, atau pedoman cost terbalik Opsi 1 di DB).
+     */
+    public function isFormatLama(): bool
+    {
+        if ($this->mode !== self::MODE_SPK) {
+            return true;
+        }
+
+        $this->loadMissing('kriteria');
+        $kriteria = $this->kriteria;
+
+        if ($this->is_simulasi && $kriteria->count() === 6) {
+            return true;
+        }
+
+        foreach ($kriteria as $k) {
+            if (! empty($k->aturan_khusus) || $k->tipe_input === 'otomatis_estimasi') {
+                return true;
+            }
+
+            if ($k->atribut === 'cost' && is_array($k->pedoman_skor)) {
+                $labelTop = mb_strtolower(trim((string) ($k->pedoman_skor['5']['label'] ?? ($k->pedoman_skor[5]['label'] ?? ''))));
+                if (str_contains($labelTop, 'mahal') || str_contains($labelTop, 'lama') || str_contains($labelTop, 'berisiko') || str_contains($labelTop, 'berat')) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     protected static function booted(): void

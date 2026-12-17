@@ -188,11 +188,15 @@ class SpkController extends Controller
         $data = $request->validated();
         $kode = $this->kodeBerikutnya($sesi->kriteria()->pluck('kode')->all(), 'C');
         $urutan = ((int) $sesi->kriteria()->max('urutan')) + 1;
+        $jumlahOpsi = ((int) ($data['jumlah_opsi'] ?? 5)) === 3 ? 3 : 5;
+        $rentang = SkalaLabelHelper::normalisasiPengaturanRentang($sesi->pengaturan_rentang);
 
         $pedoman = SkalaLabelHelper::bangunPedomanDariInput(
             $data['atribut'],
             $data['preset_skala'] ?? null,
-            (array) ($data['label_skor'] ?? [])
+            (array) ($data['label_skor'] ?? []),
+            $jumlahOpsi,
+            $rentang
         );
 
         Kriteria::create([
@@ -200,9 +204,10 @@ class SpkController extends Controller
             'kode' => $kode,
             'nama' => trim($data['nama']),
             'atribut' => $data['atribut'],
+            'jumlah_opsi' => $jumlahOpsi,
             'tipe_input' => 'skor',
-            'satuan' => filled($data['satuan'] ?? null) ? trim((string) $data['satuan']) : null,
-            'keterangan' => filled($data['keterangan'] ?? null) ? trim((string) $data['keterangan']) : null,
+            'satuan' => null,
+            'keterangan' => null,
             'bobot' => 0,
             'pedoman_skor' => $pedoman,
             'urutan' => $urutan,
@@ -210,7 +215,7 @@ class SpkController extends Controller
 
         return redirect()
             ->route('sesi.kriteria', $sesi)
-            ->with('status', "Kriteria {$kode} berhasil ditambahkan beserta skala skor 5 label.");
+            ->with('status', "Kriteria {$kode} berhasil ditambahkan ({$jumlahOpsi} opsi).");
     }
 
     public function updateKriteria(
@@ -221,26 +226,49 @@ class SpkController extends Controller
         abort_if($kriteria->sesi_keputusan_id !== $sesi->id, 404);
 
         $data = $request->validated();
+        $jumlahOpsiLama = ((int) ($kriteria->jumlah_opsi ?? 5)) === 3 ? 3 : 5;
+        $jumlahOpsi = array_key_exists('jumlah_opsi', $data) && $data['jumlah_opsi'] !== null
+            ? (((int) $data['jumlah_opsi']) === 3 ? 3 : 5)
+            : $jumlahOpsiLama;
+
         $atributBerubah = $kriteria->atribut !== $data['atribut'];
+        $opsiBerubah = $jumlahOpsiLama !== $jumlahOpsi;
         $punyaPresetAtauLabel = filled($data['preset_skala'] ?? null)
             || ! empty(array_filter((array) ($data['label_skor'] ?? []), static fn ($v) => filled($v)));
 
+        $rentang = SkalaLabelHelper::normalisasiPengaturanRentang($sesi->pengaturan_rentang);
         $pedoman = $kriteria->pedoman_skor;
-        if ($atributBerubah || $punyaPresetAtauLabel || ! is_array($pedoman) || empty($pedoman)) {
+        if ($atributBerubah || $opsiBerubah || $punyaPresetAtauLabel || ! is_array($pedoman) || empty($pedoman)) {
+            $presetFallback = $data['preset_skala'] ?? SkalaLabelHelper::deteksiPresetKey(
+                $data['atribut'],
+                $kriteria->pedoman_skor,
+                $data['nama']
+            );
             $pedoman = SkalaLabelHelper::bangunPedomanDariInput(
                 $data['atribut'],
-                $data['preset_skala'] ?? null,
-                (array) ($data['label_skor'] ?? [])
+                $presetFallback,
+                (array) ($data['label_skor'] ?? []),
+                $jumlahOpsi,
+                $rentang
             );
         }
 
-        $kriteria->update([
-            'nama' => trim($data['nama']),
-            'atribut' => $data['atribut'],
-            'satuan' => filled($data['satuan'] ?? null) ? trim((string) $data['satuan']) : null,
-            'keterangan' => filled($data['keterangan'] ?? null) ? trim((string) $data['keterangan']) : null,
-            'pedoman_skor' => $pedoman,
-        ]);
+        DB::transaction(function () use ($kriteria, $data, $jumlahOpsi, $pedoman): void {
+            $kriteria->update([
+                'nama' => trim($data['nama']),
+                'atribut' => $data['atribut'],
+                'jumlah_opsi' => $jumlahOpsi,
+                'satuan' => null,
+                'keterangan' => null,
+                'pedoman_skor' => $pedoman,
+            ]);
+
+            if ($jumlahOpsi === 3) {
+                NilaiSkor::where('kriteria_id', $kriteria->id)
+                    ->where('nilai', '>', 3)
+                    ->update(['nilai' => null, 'basis_angka' => null]);
+            }
+        });
 
         return redirect()
             ->route('sesi.kriteria', $sesi)
@@ -392,13 +420,12 @@ class SpkController extends Controller
 
         $modeSimpan = $request->input('aksi', 'simpan');
         $rawSkor = $request->input('skor', []);
-        $rawBasis = $request->input('basis_angka', []);
         $errors = [];
         $parsedSkor = [];
-        $parsedBasis = [];
 
         foreach ($alternatif as $alt) {
             foreach ($kriteria as $krit) {
+                $maxOpsi = ((int) ($krit->jumlah_opsi ?? 5)) === 3 ? 3 : 5;
                 $raw = $rawSkor[$alt->id][$krit->id] ?? null;
 
                 if ($raw === null || (is_string($raw) && trim($raw) === '')) {
@@ -407,19 +434,10 @@ class SpkController extends Controller
                     } else {
                         $errors["skor.{$alt->id}.{$krit->id}"] = "Skor {$alt->kode} ({$alt->nama}) pada {$krit->kode} ({$krit->nama}) belum dipilih.";
                     }
-                } elseif (! is_numeric($raw) || abs((float) $raw - round((float) $raw)) > 1e-9 || (int) round((float) $raw) < 1 || (int) round((float) $raw) > 5) {
-                    $errors["skor.{$alt->id}.{$krit->id}"] = "Skor {$alt->kode} / {$krit->kode} ({$krit->nama}) harus memilih salah satu opsi label 1 sampai 5.";
+                } elseif (! is_numeric($raw) || abs((float) $raw - round((float) $raw)) > 1e-9 || (int) round((float) $raw) < 1 || (int) round((float) $raw) > $maxOpsi) {
+                    $errors["skor.{$alt->id}.{$krit->id}"] = "Skor {$alt->kode} / {$krit->kode} ({$krit->nama}) harus memilih salah satu opsi label 1 sampai {$maxOpsi}.";
                 } else {
                     $parsedSkor[$alt->id][$krit->id] = (int) round((float) $raw);
-                }
-
-                $basisRaw = $rawBasis[$alt->id][$krit->id] ?? null;
-                if ($basisRaw === null || (is_string($basisRaw) && trim($basisRaw) === '')) {
-                    $parsedBasis[$alt->id][$krit->id] = null;
-                } elseif (! is_numeric($basisRaw) || (float) $basisRaw < 0.0 || ! is_finite((float) $basisRaw)) {
-                    $errors["basis_angka.{$alt->id}.{$krit->id}"] = "Basis angka pendamping {$alt->kode} / {$krit->kode} harus berupa angka nol atau positif.";
-                } else {
-                    $parsedBasis[$alt->id][$krit->id] = (float) $basisRaw;
                 }
             }
         }
@@ -428,7 +446,7 @@ class SpkController extends Controller
             return back()->withErrors($errors)->withInput();
         }
 
-        DB::transaction(function () use ($alternatif, $kriteria, $parsedSkor, $parsedBasis): void {
+        DB::transaction(function () use ($alternatif, $kriteria, $parsedSkor): void {
             foreach ($alternatif as $alt) {
                 foreach ($kriteria as $krit) {
                     NilaiSkor::updateOrCreate(
@@ -438,7 +456,7 @@ class SpkController extends Controller
                         ],
                         [
                             'nilai' => $parsedSkor[$alt->id][$krit->id],
-                            'basis_angka' => $parsedBasis[$alt->id][$krit->id],
+                            'basis_angka' => null,
                         ]
                     );
                 }
@@ -452,8 +470,8 @@ class SpkController extends Controller
         }
 
         return redirect()
-            ->route('sesi.ringkasan', $sesi)
-            ->with('status', 'Skor penilaian berhasil disimpan. Periksa ringkasan sebelum membuka hasil.');
+            ->route('sesi.hasil', $sesi)
+            ->with('status', 'Skor penilaian berhasil disimpan.');
     }
 
     public function ringkasan(SesiKeputusan $sesi, SpkSessionAssembler $assembler): View

@@ -6,10 +6,16 @@ use App\Domain\Decision\RankReversalAnalyzer;
 use App\Domain\Decision\SawComparator;
 use App\Domain\Decision\SensitivityAnalyzer;
 use App\Domain\Decision\TopsisEngine;
-use PHPUnit\Framework\TestCase;
+use App\Models\User;
+use App\Services\ProvisionSimulasiSession;
+use App\Services\SpkSessionAssembler;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class ContohIraTopsisTest extends TestCase
 {
+    use RefreshDatabase;
+
     /** @var array<string, mixed> */
     private array $fixture;
 
@@ -54,6 +60,33 @@ class ContohIraTopsisTest extends TestCase
 
         $urutan = array_column($hasil['urutan_prioritas'], 'kode');
         $this->assertSame(['A1', 'A2', 'A3', 'A5', 'A4'], $urutan);
+    }
+
+    public function test_assembler_contoh_ira_tidak_membalik_cost_ganda_dan_cocok_persis_dengan_fixture(): void
+    {
+        $user = User::create([
+            'nama' => 'Penguji Opsi 2',
+            'username' => 'penguji_opsi2',
+            'password' => bcrypt('Sandi1234'),
+            'jabatan' => 'Pengguna',
+        ]);
+
+        $sesi = app(ProvisionSimulasiSession::class)->buatContohIra($user);
+        $konteks = app(SpkSessionAssembler::class)->bangunKonteks($sesi);
+
+        $this->assertFalse($konteks['is_format_lama']);
+        $this->assertTrue($konteks['validasi']['dapat_hitung']);
+
+        $hasil = $konteks['hasil_topsis'];
+        $expected = $this->fixture['topsis'];
+
+        foreach ($expected['v'] as $altKode => $vVal) {
+            $this->assertEqualsWithDelta($vVal, $hasil['v'][$altKode], 1e-9);
+            $this->assertEqualsWithDelta($expected['d_plus'][$altKode], $hasil['d_plus'][$altKode], 1e-9);
+            $this->assertEqualsWithDelta($expected['d_minus'][$altKode], $hasil['d_minus'][$altKode], 1e-9);
+        }
+
+        $this->assertSame(['A1', 'A2', 'A3', 'A5', 'A4'], array_column($hasil['urutan_prioritas'], 'kode'));
     }
 
     public function test_oat_rank_reversal_dan_saw_contoh_ira_lima_kriteria(): void

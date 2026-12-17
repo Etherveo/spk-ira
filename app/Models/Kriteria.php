@@ -15,6 +15,7 @@ class Kriteria extends Model
         'kode',
         'nama',
         'atribut',
+        'jumlah_opsi',
         'tipe_input',
         'aturan_khusus',
         'satuan',
@@ -29,6 +30,7 @@ class Kriteria extends Model
     protected function casts(): array
     {
         return [
+            'jumlah_opsi' => 'integer',
             'bobot' => 'float',
             'pedoman_skor' => 'array',
             'urutan' => 'integer',

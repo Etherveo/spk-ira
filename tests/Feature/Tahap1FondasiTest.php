@@ -42,13 +42,15 @@ class Tahap1FondasiTest extends TestCase
         $this->assertEquals(10, (int) $kriteria->firstWhere('kode', 'C4')->bobot);
         $this->assertEquals(10, (int) $kriteria->firstWhere('kode', 'C5')->bobot);
 
-        // 25 sel skor label (5 alternatif x 5 kriteria) + basis_angka pada C3 & C4
+        // 25 sel skor label arah Opsi 2 (5 alternatif x 5 kriteria) tanpa basis_angka
         $this->assertEquals(25, NilaiSkor::count());
         $c3 = $kriteria->firstWhere('kode', 'C3');
         $a1 = $alternatif->firstWhere('kode', 'A1');
         $skorA1C3 = NilaiSkor::where('alternatif_id', $a1->id)->where('kriteria_id', $c3->id)->firstOrFail();
-        $this->assertEquals(2.0, $skorA1C3->nilai);
-        $this->assertEquals(3300000.0, $skorA1C3->basis_angka);
+        $this->assertEquals(4.0, $skorA1C3->nilai);
+        $this->assertNull($skorA1C3->basis_angka);
+        $this->assertNull($c3->satuan);
+        $this->assertNull($c3->keterangan);
     }
 
     public function test_login_tidak_membocorkan_kredensial_dan_autentikasi_berfungsi(): void
@@ -88,7 +90,7 @@ class Tahap1FondasiTest extends TestCase
 
         $this->get('/dashboard')
             ->assertOk()
-            ->assertSee('Contoh Prioritas Fitur Website Ira Stationery Gorontalo')
+            ->assertSee('Prioritas Pengembangan Fitur Website Ira Stationery')
             ->assertSee('A1');
 
         $this->post('/logout')->assertRedirect('/login');

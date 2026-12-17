@@ -23,8 +23,8 @@ class RegistrationAndWelcomeTest extends TestCase
         parent::setUp();
 
         config([
-            'spk.seed.direktur_username' => 'direktur',
-            'spk.seed.direktur_password' => 'SandiDirektur123!',
+            'spk.seed.username' => 'direktur',
+            'spk.seed.password' => 'SandiDirektur123!',
             'spk.registration.max_users' => 10,
         ]);
 
@@ -52,7 +52,7 @@ class RegistrationAndWelcomeTest extends TestCase
         $this->assertStringContainsString(route('register'), $loginHtml);
 
         $daftarHtml = $this->get('/daftar')->assertOk()->getContent();
-        $this->assertStringContainsString('1 / 10 akun', $daftarHtml);
+        $this->assertStringContainsString('0 / 10 pendaftar', $daftarHtml);
         $this->assertStringContainsString('aria-controls="password"', $daftarHtml);
         $this->assertStringContainsString('aria-controls="password_confirmation"', $daftarHtml);
     }
@@ -105,9 +105,9 @@ class RegistrationAndWelcomeTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_kuota_maksimal_sepuluh_akun_menolak_pendaftar_kesebelas(): void
+    public function test_kuota_maksimal_sepuluh_pendaftar_di_luar_direktur_menolak_pendaftar_kesebelas(): void
     {
-        for ($i = 2; $i <= 10; $i++) {
+        for ($i = 1; $i <= 10; $i++) {
             User::create([
                 'nama' => "user{$i}",
                 'username' => "user{$i}",
@@ -116,12 +116,13 @@ class RegistrationAndWelcomeTest extends TestCase
             ]);
         }
 
-        $this->assertSame(10, User::count());
+        // 1 direktur + 10 pendaftar = 11 total baris User
+        $this->assertSame(11, User::count());
 
         $this->get('/daftar')
             ->assertOk()
             ->assertSee('Kuota Pendaftaran Penuh')
-            ->assertSee('10 / 10 akun');
+            ->assertSee('10 / 10 pendaftar');
 
         $this->from('/daftar')
             ->post('/daftar', [
@@ -132,7 +133,7 @@ class RegistrationAndWelcomeTest extends TestCase
             ->assertRedirect('/daftar')
             ->assertSessionHasErrors(['username']);
 
-        $this->assertSame(10, User::count());
+        $this->assertSame(11, User::count());
         $this->assertNull(User::where('username', 'user11')->first());
     }
 
@@ -140,6 +141,12 @@ class RegistrationAndWelcomeTest extends TestCase
     {
         RateLimiter::clear('register|127.0.0.1');
         config(['spk.registration.max_users' => 1]);
+        User::create([
+            'nama' => 'pendaftar_satu',
+            'username' => 'pendaftar_satu',
+            'password' => bcrypt('Sandi1234'),
+            'jabatan' => 'Pengguna',
+        ]);
 
         for ($i = 0; $i < 5; $i++) {
             $this->post('/daftar', [

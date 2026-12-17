@@ -10,7 +10,7 @@ use App\Support\FormatIndonesia;
 
 class SpkSessionAssembler
 {
-    public const SENSITIVE_GAP_THRESHOLD = 0.02;
+    public const SENSITIVE_GAP_THRESHOLD = 0.05;
 
     public function __construct(
         private readonly SpkMatrixValidator $validator = new SpkMatrixValidator(),
@@ -19,7 +19,7 @@ class SpkSessionAssembler
 
     /**
      * Susun konteks lengkap satu sesi keputusan pada alur tunggal 5 langkah:
-     * Alternatif -> Kriteria -> Bobot -> Skor Berlabel 1-5 -> Hasil.
+     * Alternatif -> Kriteria -> Bobot -> Skor -> Hasil.
      *
      * @return array<string, mixed>
      */
@@ -30,20 +30,53 @@ class SpkSessionAssembler
             'kriteria',
         ]);
 
+        $pengaturanRentang = SkalaLabelHelper::normalisasiPengaturanRentang($sesi->pengaturan_rentang);
+        $isFormatLama = $sesi->isFormatLama();
+
         $kriteriaArray = [];
+        $kriteriaHitung = [];
         foreach ($sesi->kriteria as $krit) {
-            $opsiSkala = SkalaLabelHelper::opsiUntukKriteria((string) $krit->atribut, $krit->pedoman_skor);
+            $jumlahOpsi = ((int) ($krit->jumlah_opsi ?? 5)) === 3 ? 3 : 5;
+            $opsiSkala = SkalaLabelHelper::opsiUntukKriteria(
+                (string) $krit->atribut,
+                $krit->pedoman_skor,
+                $jumlahOpsi,
+                $pengaturanRentang,
+                $krit->nama
+            );
+            $presetKey = SkalaLabelHelper::deteksiPresetKey(
+                (string) $krit->atribut,
+                $krit->pedoman_skor,
+                $krit->nama
+            );
+
             $kriteriaArray[] = [
                 'id' => $krit->id,
                 'kode' => $krit->kode,
                 'nama' => $krit->nama,
                 'atribut' => $krit->atribut,
+                'atribut_konsep' => $krit->atribut,
+                'jumlah_opsi' => $jumlahOpsi,
+                'preset_key' => $presetKey ?? SkalaLabelHelper::presetDefaultUntuk((string) $krit->atribut),
                 'satuan' => $krit->satuan ?? '',
                 'keterangan' => $krit->keterangan ?? '',
                 'bobot' => (float) $krit->bobot,
                 'urutan' => (int) $krit->urutan,
                 'opsi_skala' => $opsiSkala,
                 'punya_rentang_numerik' => SkalaLabelHelper::punyaRentangNumerik($opsiSkala),
+            ];
+
+            // Pada arah Opsi 2, benefit maupun cost sudah bernilai skor terbesar = paling baik,
+            // sehingga perhitungan TOPSIS memakai arah efektif 'benefit' agar cost tidak dibalik ganda.
+            $kriteriaHitung[] = [
+                'id' => $krit->id,
+                'kode' => $krit->kode,
+                'nama' => $krit->nama,
+                'atribut' => $isFormatLama ? (string) $krit->atribut : 'benefit',
+                'atribut_konsep' => $krit->atribut,
+                'jumlah_opsi' => $jumlahOpsi,
+                'bobot' => (float) $krit->bobot,
+                'urutan' => (int) $krit->urutan,
             ];
         }
 
@@ -53,17 +86,15 @@ class SpkSessionAssembler
 
         foreach ($sesi->alternatif as $alt) {
             $skorByKritId = [];
-            $basisByKritId = [];
             foreach ($alt->nilaiSkor as $ns) {
                 $skorByKritId[$ns->kriteria_id] = $ns->nilai !== null ? (int) round((float) $ns->nilai) : null;
-                $basisByKritId[$ns->kriteria_id] = $ns->basis_angka !== null ? (float) $ns->basis_angka : null;
             }
 
             $barisX = [];
             $barisBasis = [];
             foreach ($sesi->kriteria as $krit) {
                 $barisX[$krit->kode] = $skorByKritId[$krit->id] ?? null;
-                $barisBasis[$krit->kode] = $basisByKritId[$krit->id] ?? null;
+                $barisBasis[$krit->kode] = null;
             }
 
             $matriksX[$alt->kode] = $barisX;
@@ -85,11 +116,12 @@ class SpkSessionAssembler
         $hasilTopsis = null;
         $selisihTipis = [];
         $penjelasanHasil = null;
+        $tagAlasan = [];
 
         if ($validasi['dapat_hitung']) {
             $hasilTopsis = $this->topsisEngine->hitung(
                 $alternatifArray,
-                $kriteriaArray,
+                $kriteriaHitung,
                 $matriksX,
                 0.0
             );
@@ -101,15 +133,27 @@ class SpkSessionAssembler
                     $kriteriaArray,
                     $matriksX
                 );
+                $tagAlasan = $this->bangunTagAlasanAlternatif(
+                    $hasilTopsis,
+                    $kriteriaArray,
+                    $matriksX
+                );
             }
         }
 
         $steps = $this->bangunStepper($sesi, $alternatifArray, $kriteriaArray, $validasi);
+        $langkahAktifNomor = $this->tentukanLangkahAktif($steps, $validasi);
+        $statusRingkas = ($validasi['dapat_hitung'] ?? false)
+            ? 'Selesai'
+            : "Draft · langkah {$langkahAktifNomor} dari 5";
 
         return [
             'sesi' => $sesi,
+            'is_format_lama' => $isFormatLama,
+            'pengaturan_rentang' => $pengaturanRentang,
             'alternatif' => $alternatifArray,
             'kriteria' => $kriteriaArray,
+            'kriteria_hitung' => $kriteriaHitung,
             'matriks_x' => $matriksX,
             'basis_angka_map' => $basisAngkaMap,
             'validasi' => $validasi,
@@ -117,15 +161,28 @@ class SpkSessionAssembler
             'prioritas_utama' => $hasilTopsis['urutan_prioritas'][0] ?? null,
             'selisih_tipis' => $selisihTipis,
             'penjelasan_hasil' => $penjelasanHasil,
+            'tag_alasan' => $tagAlasan,
             'steps' => $steps,
+            'status_ringkas' => $statusRingkas,
+            'langkah_aktif_nomor' => $langkahAktifNomor,
         ];
     }
 
     /**
-     * Deteksi pasangan peringkat berurutan yang selisih nilai V-nya sangat tipis (< 0,02).
+     * Deteksi pasangan peringkat berurutan yang selisih nilai V-nya tipis (< 0,05).
      *
      * @param  array<int, array<string, mixed>>  $urutanPrioritas
-     * @return array<int, array{atas: string, bawah: string, selisih: float}>
+     * @return array<int, array{
+     *     peringkat_atas: int,
+     *     peringkat_bawah: int,
+     *     kode_atas: string,
+     *     nama_atas: string,
+     *     kode_bawah: string,
+     *     nama_bawah: string,
+     *     atas: string,
+     *     bawah: string,
+     *     selisih: float
+     * }>
      */
     private function deteksiSelisihTipis(array $urutanPrioritas): array
     {
@@ -139,6 +196,12 @@ class SpkSessionAssembler
 
             if ($selisih < self::SENSITIVE_GAP_THRESHOLD) {
                 $temuan[] = [
+                    'peringkat_atas' => (int) $atas['peringkat'],
+                    'peringkat_bawah' => (int) $bawah['peringkat'],
+                    'kode_atas' => (string) $atas['kode'],
+                    'nama_atas' => (string) $atas['nama'],
+                    'kode_bawah' => (string) $bawah['kode'],
+                    'nama_bawah' => (string) $bawah['nama'],
                     'atas' => "{$atas['kode']} ({$atas['nama']})",
                     'bawah' => "{$bawah['kode']} ({$bawah['nama']})",
                     'selisih' => $selisih,
@@ -150,12 +213,12 @@ class SpkSessionAssembler
     }
 
     /**
-     * Bangun penjelasan berbahasa sederhana mengenai keunggulan peringkat 1 dan kelemahan peringkat terakhir.
+     * Bangun ringkasan 1 keunggulan dan 1 kekurangan peringkat 1 serta kalimat penjelas Opsi 2.
      *
      * @param  array<string, mixed>  $hasilTopsis
      * @param  array<int, array<string, mixed>>  $kriteria
      * @param  array<string, array<string, mixed>>  $matriksX
-     * @return array{unggul: string, tertinggal: string}|null
+     * @return array{unggul: string, tertinggal: string, keunggulan_p1: string, kekurangan_p1: string}|null
      */
     private function bangunPenjelasanSederhana(array $hasilTopsis, array $kriteria, array $matriksX): ?array
     {
@@ -171,8 +234,10 @@ class SpkSessionAssembler
         $aMinus = $hasilTopsis['a_minus'] ?? [];
 
         $kelebihanTeratas = [];
+        $kekuranganTeratas = [];
         foreach ($kriteria as $krit) {
             $kodeK = $krit['kode'];
+            $maxOpsi = ((int) ($krit['jumlah_opsi'] ?? 5)) === 3 ? 3 : 5;
             $yTop = (float) ($matriksY[$teratas['kode']][$kodeK] ?? 0.0);
             $distToPlus = abs((float) ($aPlus[$kodeK] ?? 0.0) - $yTop);
             $distToMinus = abs($yTop - (float) ($aMinus[$kodeK] ?? 0.0));
@@ -181,42 +246,140 @@ class SpkSessionAssembler
 
             $kelebihanTeratas[] = [
                 'skor_keunggulan' => $distToMinus - $distToPlus,
-                'teks' => "{$krit['nama']} ({$nilaiSkor}: {$labelSkor})",
+                'rasio' => $maxOpsi > 0 ? ($nilaiSkor / $maxOpsi) : 0.0,
+                'teks' => "{$krit['nama']} ({$labelSkor})",
+            ];
+
+            $kekuranganTeratas[] = [
+                'rasio' => $maxOpsi > 0 ? ($nilaiSkor / $maxOpsi) : 1.0,
+                'jarak_ke_ideal' => $distToPlus,
+                'teks' => "{$krit['nama']} ({$labelSkor})",
             ];
         }
 
-        usort($kelebihanTeratas, static fn (array $a, array $b): int => $b['skor_keunggulan'] <=> $a['skor_keunggulan']);
-        $topReasons = array_slice(array_column($kelebihanTeratas, 'teks'), 0, 2);
+        usort($kelebihanTeratas, static function (array $a, array $b): int {
+            $cmp = $b['skor_keunggulan'] <=> $a['skor_keunggulan'];
 
-        $vAtasFmt = FormatIndonesia::desimal((float) $teratas['v'], 4);
-        $kalimatUnggul = "{$teratas['kode']} ({$teratas['nama']}) menempati peringkat 1 dengan nilai V = {$vAtasFmt} karena paling mendekati solusi ideal, menonjol pada "
-            . implode(' dan ', $topReasons) . '.';
+            return $cmp !== 0 ? $cmp : ($b['rasio'] <=> $a['rasio']);
+        });
+
+        usort($kekuranganTeratas, static function (array $a, array $b): int {
+            $cmp = $a['rasio'] <=> $b['rasio'];
+
+            return $cmp !== 0 ? $cmp : ($b['jarak_ke_ideal'] <=> $a['jarak_ke_ideal']);
+        });
+
+        $keunggulanP1 = $kelebihanTeratas[0]['teks'] ?? '';
+        $kekuranganKandidat = $kekuranganTeratas[0] ?? null;
+        $kekuranganP1 = ($kekuranganKandidat && $kekuranganKandidat['rasio'] < 1.0)
+            ? $kekuranganKandidat['teks']
+            : 'Tidak ada kelemahan menonjol (seluruh kriteria mendapat skor maksimal)';
+
+        $vAtasFmt = FormatIndonesia::desimal((float) $teratas['v'], 2);
+        $kalimatUnggul = "Keunggulan utama: {$keunggulanP1}. Catatan terlemah: {$kekuranganP1}.";
 
         $kelemahanBawah = [];
         foreach ($kriteria as $krit) {
             $kodeK = $krit['kode'];
+            $maxOpsi = ((int) ($krit['jumlah_opsi'] ?? 5)) === 3 ? 3 : 5;
             $yBot = (float) ($matriksY[$terbawah['kode']][$kodeK] ?? 0.0);
             $distToPlus = abs((float) ($aPlus[$kodeK] ?? 0.0) - $yBot);
             $nilaiSkor = (int) ($matriksX[$terbawah['kode']][$kodeK] ?? 0);
             $labelSkor = SkalaLabelHelper::labelUntukNilai($krit['opsi_skala'], $nilaiSkor);
 
             $kelemahanBawah[] = [
+                'rasio' => $maxOpsi > 0 ? ($nilaiSkor / $maxOpsi) : 1.0,
                 'jarak_ke_ideal' => $distToPlus,
-                'teks' => "{$krit['nama']} ({$nilaiSkor}: {$labelSkor})",
+                'teks' => "{$krit['nama']} ({$labelSkor})",
             ];
         }
 
-        usort($kelemahanBawah, static fn (array $a, array $b): int => $b['jarak_ke_ideal'] <=> $a['jarak_ke_ideal']);
+        usort($kelemahanBawah, static function (array $a, array $b): int {
+            $cmp = $a['rasio'] <=> $b['rasio'];
+
+            return $cmp !== 0 ? $cmp : ($b['jarak_ke_ideal'] <=> $a['jarak_ke_ideal']);
+        });
         $weakReasons = array_slice(array_column($kelemahanBawah, 'teks'), 0, 2);
 
-        $vBawahFmt = FormatIndonesia::desimal((float) $terbawah['v'], 4);
-        $kalimatTertinggal = "{$terbawah['kode']} ({$terbawah['nama']}) berada di peringkat terakhir (V = {$vBawahFmt}) terutama karena tertinggal pada "
-            . implode(' dan ', $weakReasons) . '.';
+        $vBawahFmt = FormatIndonesia::desimal((float) $terbawah['v'], 2);
+        $kalimatTertinggal = "{$terbawah['nama']} berada di posisi terakhir (skor {$vBawahFmt}) terutama karena {$weakReasons[0]}"
+            . (isset($weakReasons[1]) ? " dan {$weakReasons[1]}." : '.');
 
         return [
             'unggul' => $kalimatUnggul,
             'tertinggal' => $kalimatTertinggal,
+            'keunggulan_p1' => $keunggulanP1,
+            'kekurangan_p1' => $kekuranganP1,
+            'skor_p1_ringkas' => $vAtasFmt,
         ];
+    }
+
+    /**
+     * Hasilkan 1 sampai 2 tag alasan singkat per alternatif dari label predikat terkuat.
+     *
+     * @param  array<string, mixed>  $hasilTopsis
+     * @param  array<int, array<string, mixed>>  $kriteria
+     * @param  array<string, array<string, mixed>>  $matriksX
+     * @return array<string, array<int, string>>
+     */
+    private function bangunTagAlasanAlternatif(array $hasilTopsis, array $kriteria, array $matriksX): array
+    {
+        $urutan = $hasilTopsis['urutan_prioritas'] ?? [];
+        $matriksY = $hasilTopsis['matriks_y'] ?? [];
+        $aPlus = $hasilTopsis['a_plus'] ?? [];
+        $aMinus = $hasilTopsis['a_minus'] ?? [];
+
+        $tagsPerAlt = [];
+        foreach ($urutan as $baris) {
+            $kodeAlt = (string) $baris['kode'];
+            $kandidat = [];
+
+            foreach ($kriteria as $krit) {
+                $kodeK = $krit['kode'];
+                $maxOpsi = ((int) ($krit['jumlah_opsi'] ?? 5)) === 3 ? 3 : 5;
+                $nilaiSkor = (int) ($matriksX[$kodeAlt][$kodeK] ?? 0);
+                $rasio = $maxOpsi > 0 ? ($nilaiSkor / $maxOpsi) : 0.0;
+                $yVal = (float) ($matriksY[$kodeAlt][$kodeK] ?? 0.0);
+                $distToPlus = abs((float) ($aPlus[$kodeK] ?? 0.0) - $yVal);
+                $distToMinus = abs($yVal - (float) ($aMinus[$kodeK] ?? 0.0));
+                $labelSkor = SkalaLabelHelper::labelUntukNilai($krit['opsi_skala'], $nilaiSkor);
+
+                $kandidat[] = [
+                    'rasio' => $rasio,
+                    'skor_unggul' => $distToMinus - $distToPlus,
+                    'bobot' => (float) ($krit['bobot'] ?? 0.0),
+                    'label' => $labelSkor,
+                ];
+            }
+
+            usort($kandidat, static function (array $a, array $b): int {
+                $cmp = $b['rasio'] <=> $a['rasio'];
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+
+                $cmpUnggul = $b['skor_unggul'] <=> $a['skor_unggul'];
+
+                return $cmpUnggul !== 0 ? $cmpUnggul : ($b['bobot'] <=> $a['bobot']);
+            });
+
+            $terpilih = [];
+            foreach ($kandidat as $item) {
+                if ($item['rasio'] < 0.6 && count($terpilih) > 0) {
+                    continue;
+                }
+                if (! in_array($item['label'], $terpilih, true)) {
+                    $terpilih[] = $item['label'];
+                }
+                if (count($terpilih) >= 2) {
+                    break;
+                }
+            }
+
+            $tagsPerAlt[$kodeAlt] = $terpilih;
+        }
+
+        return $tagsPerAlt;
     }
 
     /**
@@ -244,6 +407,7 @@ class SpkSessionAssembler
 
         $skorOk = $altOk && $kritOk && empty($validasi['cell_errors'] ?? []);
         $skorWarn = $skorOk && ! empty($validasi['column_warnings'] ?? []);
+        $hasilOk = (bool) ($validasi['dapat_hitung'] ?? false);
 
         return [
             [
@@ -262,27 +426,46 @@ class SpkSessionAssembler
             ],
             [
                 'nomor' => 3,
-                'label' => 'Bobot Kriteria',
+                'label' => 'Bobot',
                 'href' => route('sesi.bobot', $sesi),
                 'status' => ! $bobotOk ? 'belum_lengkap' : ($bobotWarn ? 'perhatian' : 'selesai'),
                 'keterangan_status' => $bobotOk ? 'Total bobot 100' : 'Perlu total 100',
             ],
             [
                 'nomor' => 4,
-                'label' => 'Input Skor',
+                'label' => 'Skor',
                 'href' => route('sesi.skor', $sesi),
                 'status' => ! $skorOk ? 'belum_lengkap' : ($skorWarn ? 'perhatian' : 'selesai'),
-                'keterangan_status' => $skorOk ? 'Seluruh sel terisi' : 'Lengkapi pilihan 1-5',
+                'keterangan_status' => $skorOk ? 'Seluruh sel terisi' : 'Lengkapi pilihan skor',
             ],
             [
                 'nomor' => 5,
-                'label' => 'Hasil & Prioritas',
+                'label' => 'Hasil',
                 'href' => route('sesi.hasil', $sesi),
-                'status' => ($validasi['dapat_hitung'] ?? false)
+                'status' => $hasilOk
                     ? (! empty($validasi['warnings'] ?? []) ? 'perhatian' : 'selesai')
                     : 'belum_lengkap',
-                'keterangan_status' => ($validasi['dapat_hitung'] ?? false) ? 'Hasil siap dilihat' : 'Belum lengkap',
+                'keterangan_status' => $hasilOk ? 'Hasil siap dilihat' : 'Belum lengkap',
             ],
         ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $steps
+     * @param  array<string, mixed>  $validasi
+     */
+    private function tentukanLangkahAktif(array $steps, array $validasi): int
+    {
+        if ($validasi['dapat_hitung'] ?? false) {
+            return 5;
+        }
+
+        foreach ($steps as $step) {
+            if (($step['status'] ?? 'belum_lengkap') === 'belum_lengkap') {
+                return (int) $step['nomor'];
+            }
+        }
+
+        return 1;
     }
 }
