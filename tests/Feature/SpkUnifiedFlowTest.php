@@ -69,13 +69,17 @@ class SpkUnifiedFlowTest extends TestCase
         $alts = $sesi->alternatif()->orderBy('urutan')->get();
         $this->assertSame(['A1', 'A2', 'A3'], $alts->pluck('kode')->all());
 
-        // 3. Halaman kriteria tanpa penomoran bercabang & membedakan chip vs form manual
+        // 3. Halaman kriteria memakai pilihan arah Opsi 1 (Benefit vs Cost jujur), tanpa penomoran bercabang, & membedakan chip vs form manual
         $this->actingAs($this->user)
             ->get("/sesi/{$sesi->id}/kriteria")
             ->assertOk()
+            ->assertSee('Makin besar makin baik (Benefit)')
+            ->assertSee('Makin besar makin buruk (Cost)')
             ->assertSee('Tambah cepat kriteria siap pakai')
             ->assertSee('Tambah kriteria sendiri')
             ->assertSee('Pratinjau skala:')
+            ->assertDontSee('Yang dicari nilai terbesar')
+            ->assertDontSee('Yang dicari beban terkecil')
             ->assertDontSee('3a.')
             ->assertDontSee('Satuan (Opsional)');
 

@@ -26,13 +26,13 @@
 
             <x-info-popup id="info-langkah-kriteria" title="Tentang Kriteria, Sifat, &amp; Makna Risiko" buttonLabel="Bantuan langkah Kriteria">
                 <p>
-                    Pada seluruh kriteria, skor tertinggi (5 atau 3) selalu bermakna paling baik, dan skor 1 selalu paling buruk.
+                    Pada arah perhitungan <strong>Opsi 1</strong>, makna angka skor mengikuti sifat masing-masing kriteria secara langsung:
                 </p>
                 <p>
-                    <strong>Yang dicari nilai terbesar (Benefit):</strong> Contoh Manfaat dan Urgensi. Kondisi paling menguntungkan mendapat skor tertinggi, paling lemah skor 1.
+                    <strong>Makin besar makin baik (Benefit):</strong> Contoh Manfaat dan Urgensi. Skor 5 (atau 3) paling baik, skor 1 paling buruk.
                 </p>
                 <p>
-                    <strong>Yang dicari beban terkecil (Cost):</strong> Contoh Biaya, Waktu, dan Risiko. Beban paling ringan (paling murah, paling cepat, atau paling aman) mendapat skor tertinggi; beban paling berat mendapat skor 1.
+                    <strong>Makin besar makin buruk (Cost):</strong> Contoh Biaya, Waktu, dan Risiko. Skor 5 (atau 3) paling buruk (paling mahal, paling lama, atau paling berisiko), sedangkan skor 1 paling baik (paling murah, paling cepat, atau paling aman).
                 </p>
                 <p>
                     <strong>Makna kriteria Risiko:</strong> Mengukur risiko terhadap sistem yang sedang berjalan bila fitur diterapkan (potensi sistem down, transaksi terganggu, data rusak/hilang, dan sulit dibatalkan), bukan sekadar tingkat kesulitan pengembangannya.
@@ -119,12 +119,12 @@
                 selected="benefit"
                 :options="[
                     'benefit' => [
-                        'title' => 'Yang dicari nilai terbesar (Benefit)',
-                        'desc' => 'Contoh: Manfaat, Urgensi. Kondisi paling menguntungkan mendapat skor 5 (tertinggi), paling lemah skor 1.',
+                        'title' => 'Makin besar makin baik (Benefit)',
+                        'desc' => 'Contoh: Manfaat, Urgensi. Skor 5 (atau 3) paling baik, skor 1 paling buruk.',
                     ],
                     'cost' => [
-                        'title' => 'Yang dicari beban terkecil (Cost)',
-                        'desc' => 'Contoh: Biaya, Waktu, Risiko. Beban paling ringan, murah, cepat, atau aman mendapat skor 5 (tertinggi); beban paling berat skor 1.',
+                        'title' => 'Makin besar makin buruk (Cost)',
+                        'desc' => 'Contoh: Biaya, Waktu, Risiko. Skor 5 (atau 3) paling buruk (paling mahal, lama, atau berisiko), skor 1 paling baik (paling murah, cepat, atau aman).',
                     ],
                 ]"
             />
@@ -194,8 +194,8 @@
                     @foreach ($kriteria as $krit)
                         @php
                             $sifatText = $krit['atribut'] === 'benefit'
-                                ? 'Yang dicari nilai terbesar (Benefit)'
-                                : 'Yang dicari beban terkecil (Cost)';
+                                ? 'Makin besar makin baik (Benefit)'
+                                : 'Makin besar makin buruk (Cost)';
                             $previewLabels = [];
                             foreach (array_reverse($krit['opsi_skala'], true) as $s => $opt) {
                                 $previewLabels[] = "{$s} {$opt['label']}";
@@ -260,8 +260,8 @@
                                         name="atribut"
                                         label="Sifat"
                                         :options="[
-                                            'benefit' => 'Yang dicari nilai terbesar (Benefit)',
-                                            'cost' => 'Yang dicari beban terkecil (Cost)',
+                                            'benefit' => 'Makin besar makin baik (Benefit)',
+                                            'cost' => 'Makin besar makin buruk (Cost)',
                                         ]"
                                         :selected="$krit['atribut']"
                                         data-atribut-select

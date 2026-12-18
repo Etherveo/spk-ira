@@ -89,7 +89,7 @@
                                 <span class="font-bold text-slate-900">{{ $krit['nama'] }}</span>
                             </div>
                             <p class="text-xs text-slate-600">
-                                {{ $krit['atribut'] === 'benefit' ? 'Yang dicari nilai terbesar (Benefit)' : 'Yang dicari beban terkecil (Cost)' }}
+                                {{ $krit['atribut'] === 'benefit' ? 'Makin besar makin baik (Benefit)' : 'Makin besar makin buruk (Cost)' }}
                             </p>
                         </div>
 

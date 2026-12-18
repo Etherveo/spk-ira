@@ -144,7 +144,7 @@
 
                             @if ($isFormatLama)
                                 <p class="text-amber-900 font-medium">
-                                    Sesi ini tersimpan dalam format pra-revisi. Periksa kembali kriteria dan arah skor bila ingin menyamakannya dengan format terbaru.
+                                    Sesi ini tersimpan dalam format arah skor lama. Sistem menjaga perhitungannya agar tidak terbalik ganda; buat sesi baru atau muat contoh bila ingin memakai format Opsi 1 terbaru.
                                 </p>
                             @endif
 

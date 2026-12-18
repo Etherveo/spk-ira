@@ -185,12 +185,12 @@ sudo chmod 664 database/database.sqlite
 ### 9. Verifikasi Cepat Setelah Setup
 
 1. Login lewat `/login`.
-2. Buka sesi contoh Ira Stationery (`/dashboard` -> klik **Lihat Hasil** pada sesi simulasi bawaan) dan pastikan urutan prioritas serta nilai preferensi `V` (ringkas 2 desimal di tabel utama; rincian 4 desimal di bagian **Lihat cara menghitung**) sesuai hitung manual TOPSIS untuk bobot `25 / 30 / 25 / 10 / 10`:
-   - `#1` **A1** (Pengingat jadwal pengambilan): **`0,8189`** (ringkas **`0,82`**)
-   - `#2` **A2** (Notifikasi stok menipis untuk admin): **`0,7088`** (ringkas **`0,71`**)
-   - `#3` **A3** (Harga grosir (rim dan karton)): **`0,5876`** (ringkas **`0,59`**)
-   - `#4` **A5** (Rating dan ulasan produk): **`0,4057`** (ringkas **`0,41`**)
-   - `#5` **A4** (Laporan penjualan otomatis): **`0,3174`** (ringkas **`0,32`**)
+2. Buka sesi contoh Ira Stationery (`/dashboard` -> klik **Lihat Hasil** pada sesi simulasi bawaan) dan pastikan urutan prioritas serta nilai preferensi `V` (ringkas 2 desimal di tabel utama; rincian 4 desimal di bagian **Lihat cara menghitung**) sesuai hitung manual TOPSIS arah Opsi 1 untuk bobot `25 / 30 / 25 / 10 / 10`:
+   - `#1` **A1** (Pengingat jadwal pengambilan): **`0,8196`** (ringkas **`0,82`**)
+   - `#2` **A2** (Notifikasi stok menipis untuk admin): **`0,7101`** (ringkas **`0,71`**)
+   - `#3` **A3** (Harga grosir (rim dan karton)): **`0,5870`** (ringkas **`0,59`**)
+   - `#4` **A5** (Rating dan ulasan produk): **`0,4063`** (ringkas **`0,41`**)
+   - `#5` **A4** (Laporan penjualan otomatis): **`0,3161`** (ringkas **`0,32`**)
 3. Bila memasang dependensi penuh (`composer install` tanpa `--no-dev`), verifikasi seluruh suite tes otomatis:
    ```sh
    php artisan test
@@ -202,7 +202,7 @@ sudo chmod 664 database/database.sqlite
 
 - **Menjalankan `php artisan db:seed` dua kali:**
   - `UserSeeder` memakai `User::updateOrCreate(['username' => ...])`. Akun dengan `username` sama akan diperbarui (`nama`, `password`, `jabatan`) tanpa membuat akun ganda; apabila `SEED_DIREKTUR_USERNAME` diubah di `.env`, akan dibuat akun baru dengan username tersebut.
-  - `WorkbookSimulasiSeeder` memanggil `ProvisionSimulasiSession::sinkronkanUntukDirektur()` yang memperbarui sesi simulasi (`is_simulasi = true`) milik akun direktur ke contoh patokan 5 alternatif (`A1`-`A5`), 5 kriteria berlabel (`C1`-`C5` arah Opsi 2), dan 25 sel skor `1..5`.
+  - `WorkbookSimulasiSeeder` memanggil `ProvisionSimulasiSession::sinkronkanUntukDirektur()` yang memperbarui sesi simulasi (`is_simulasi = true`) milik akun direktur ke contoh patokan 5 alternatif (`A1`-`A5`), 5 kriteria berlabel (`C1`-`C5` arah Opsi 1: Benefit skor 5 terbaik, Cost skor 5 terburuk & 1 terbaik), dan 25 sel skor `1..5`.
   - Sesi lain buatan pengguna tetap aman dan tidak dihapus oleh `db:seed`.
 - **Mengembalikan basis data benar-benar ke kondisi awal bersih:**
   ```sh
@@ -235,8 +235,8 @@ Seluruh pengguna memakai satu alur yang sama baik untuk menyusun kasus baru maup
    - Input kandidat alternatif satu baris di bagian atas (Enter langsung menambah sambil menjaga posisi scroll dan fokus). Minimal dibutuhkan 2 alternatif.
    - Keterangan opsional setiap alternatif dikelola melalui tombol & popup modal **Keterangan** di halaman ini saja.
 3. **Langkah 2 - Kriteria (`/sesi/{sesi}/kriteria`):**
-   - Tersedia 5 chip **Tambah cepat kriteria siap pakai** (`Manfaat`, `Urgensi`, `Biaya`, `Waktu`, `Risiko`) yang langsung menambahkan kriteria lengkap dalam satu klik, serta formulir terpisah **Tambah kriteria sendiri** untuk nama kriteria, pilihan sifat (**Yang dicari nilai terbesar (Benefit)** vs **Yang dicari beban terkecil (Cost)**), jumlah opsi (`5` atau `3` opsi), dan pola label awal dengan pratinjau skala sebaris.
-   - **Arah label Opsi 2 (konsisten):** baik Benefit maupun Cost memakai skor tertinggi (`5` atau `3`) sebagai kondisi paling baik dan `1` sebagai paling buruk (`5 Sangat Murah` s.d. `1 Sangat Mahal`, `5 Sangat Cepat` s.d. `1 Sangat Lama`, `5 Sangat Aman` s.d. `1 Sangat Berisiko`), tanpa kata `"Tidak"` pada opsi terbawah. Makna kriteria **Risiko** adalah risiko gangguan terhadap sistem yang sedang berjalan (sistem down, transaksi terganggu, data rusak/hilang, sulit dibatalkan).
+   - Tersedia 5 chip **Tambah cepat kriteria siap pakai** (`Manfaat`, `Urgensi`, `Biaya`, `Waktu`, `Risiko`) yang langsung menambahkan kriteria lengkap dalam satu klik, serta formulir terpisah **Tambah kriteria sendiri** untuk nama kriteria, pilihan sifat (**Makin besar makin baik (Benefit)** vs **Makin besar makin buruk (Cost)**), jumlah opsi (`5` atau `3` opsi), dan pola label awal dengan pratinjau skala sebaris.
+   - **Arah label Opsi 1 (sesuai kaidah TOPSIS/SAW):** pada kriteria **Benefit**, skor tertinggi (`5` atau `3`) bermakna paling baik dan `1` paling buruk; pada kriteria **Cost**, skor tertinggi (`5` atau `3`) bermakna paling buruk (`5 Sangat Mahal`, `5 Sangat Lama`, `5 Sangat Berisiko`) sedangkan skor `1` paling baik (`1 Sangat Murah`, `1 Sangat Cepat`, `1 Sangat Aman`), tanpa kata `"Tidak"` pada opsi terbawah. Makna kriteria **Risiko** adalah risiko gangguan terhadap sistem yang sedang berjalan (sistem down, transaksi terganggu, data rusak/hilang, sulit dibatalkan). Sesi arsip terdahulu dari periode Opsi 2 otomatis terdeteksi sebagai `Format lama` dan tetap aman dihitung tanpa pembalikan ganda.
 4. **Langkah 3 - Bobot (`/sesi/{sesi}/bobot`):**
    - Isi bobot kepentingan tiap kriteria (`>= 0`) dengan indikator total live menuju tepat `100` atau klik **Normalisasi Otomatis ke 100** untuk menyesuaikan dan menyimpan bobot langsung dari angka yang sedang tampil ke backend tanpa langkah simpan perantara.
 5. **Langkah 4 - Skor (`/sesi/{sesi}/skor`) & Preferensi Rentang (`/sesi/{sesi}/pengaturan-rentang`):**
@@ -253,25 +253,25 @@ Seluruh pengguna memakai satu alur yang sama baik untuk menyusun kasus baru maup
 
 ## Set 5 Kriteria Contoh Ira & Verifikasi Silang terhadap Excel
 
-Set contoh Ira Stationery memakai 5 kriteria dengan bobot `25 / 30 / 25 / 10 / 10` dan skala arah Opsi 2 (5 terbaik, 1 terburuk):
+Set contoh Ira Stationery memakai 5 kriteria dengan bobot `25 / 30 / 25 / 10 / 10` dan skala arah Opsi 1 (Benefit: 5 terbaik, 1 terburuk; Cost: 5 terburuk, 1 terbaik):
 
-| Kode | Kriteria | Sifat | Bobot | Skala Label 5 Opsi (Opsi 2) |
+| Kode | Kriteria | Sifat | Bobot | Skala Label 5 Opsi (Opsi 1) |
 |---|---|---|---|---|
 | `C1` | Manfaat | Benefit | `25` | `5` Sangat Bermanfaat s.d. `1` Kurang Bermanfaat |
 | `C2` | Urgensi | Benefit | `30` | `5` Sangat Mendesak s.d. `1` Kurang Mendesak |
-| `C3` | Biaya | Cost | `25` | `5` Sangat Murah (`<= Rp 2 jt`), `4` Murah (`> 2 - 4 jt`), `3` Sedang (`> 4 - 6 jt`), `2` Mahal (`> 6 - 8 jt`), `1` Sangat Mahal (`> Rp 8 jt`) |
-| `C4` | Waktu | Cost | `10` | `5` Sangat Cepat (`<= 1 mgg`), `4` Cepat (`> 1 - 2 mgg`), `3` Sedang (`> 2 - 3 mgg`), `2` Lama (`> 3 - 4 mgg`), `1` Sangat Lama (`> 4 mgg`) |
-| `C5` | Risiko | Cost | `10` | `5` Sangat Aman, `4` Aman, `3` Kurang Aman, `2` Cukup Berisiko, `1` Sangat Berisiko (risiko terhadap sistem berjalan) |
+| `C3` | Biaya | Cost | `25` | `5` Sangat Mahal (`> Rp 8 jt`), `4` Mahal (`> 6 - 8 jt`), `3` Cukup Mahal (`> 4 - 6 jt`), `2` Murah (`> 2 - 4 jt`), `1` Sangat Murah (`<= Rp 2 jt`) |
+| `C4` | Waktu | Cost | `10` | `5` Sangat Lama (`> 4 mgg`), `4` Lama (`> 3 - 4 mgg`), `3` Cukup Lama (`> 2 - 3 mgg`), `2` Cepat (`> 1 - 2 mgg`), `1` Sangat Cepat (`<= 1 mgg`) |
+| `C5` | Risiko | Cost | `10` | `5` Sangat Berisiko, `4` Cukup Berisiko, `3` Kurang Aman, `2` Aman, `1` Sangat Aman (risiko terhadap sistem berjalan) |
 
 **Cara memverifikasi perhitungan web dengan Excel:**
-1. Cara termudah: buka halaman `/sesi/{sesi}/hasil` lalu klik **Export Excel** untuk mengunduh berkas `.xlsx` berformula lengkap. Ubah nilai skor atau bobot di sel kuning sheet `TOPSIS_Hitung`, lalu perhatikan `SumSq`, `Pembagi`, `R`, `Y`, `A+`, `A-`, `D+`, `D-`, `V`, dan `Peringkat` ikut menghitung ulang secara otomatis.
-2. Untuk verifikasi manual dari awal: salin matriks skor bulat (kolom `C1`..`C5`, baris `A1`..`A5`) pada bagian **Tahap hitung 1: Matriks Keputusan (X)** ke Excel. Pada contoh Ira Stationery, matriks `X` arah Opsi 2 yang masuk perhitungan TOPSIS adalah:
-   - `A1` (Pengingat jadwal pengambilan): `[4, 4, 4, 4, 3]` -> `D+ = 0,0321`, `D- = 0,1451`, `V = 0,8189` (Peringkat `#1`)
-   - `A2` (Notifikasi stok menipis untuk admin): `[4, 3, 4, 4, 4]` -> `D+ = 0,0524`, `D- = 0,1276`, `V = 0,7088` (Peringkat `#2`)
-   - `A3` (Harga grosir (rim dan karton)): `[5, 3, 3, 3, 1]` -> `D+ = 0,0713`, `D- = 0,1017`, `V = 0,5876` (Peringkat `#3`)
-   - `A5` (Rating dan ulasan produk): `[3, 2, 3, 3, 3]` -> `D+ = 0,1122`, `D- = 0,0766`, `V = 0,4057` (Peringkat `#4`)
-   - `A4` (Laporan penjualan otomatis): `[3, 3, 1, 2, 4]` -> `D+ = 0,1305`, `D- = 0,0607`, `V = 0,3174` (Peringkat `#5`)
-3. Karena skor label Cost pada matriks `X` sudah mengikuti arah kualitas yang sama (skor 5 = terbaik, 1 = terburuk), di Excel hitunglah seluruh kolom memakai normalisasi vektor `r_ij = x_ij / SQRT(SUMSQ(kolom_j))`, terbobot `y_ij = (bobot_j / 100) * r_ij`, `A+ = MAX(kolom_j)`, `A- = MIN(kolom_j)` (tidak perlu dibalik lagi), jarak Euclidean `D+`/`D-`, dan `V = D- / (D+ + D-)`. Angka di Excel akan cocok persis hingga 4 desimal dengan **Tahap hitung 1..4** maupun cetakan **Cetak Laporan**.
+1. Cara termudah: buka halaman `/sesi/{sesi}/hasil` lalu klik **Export Excel** untuk mengunduh berkas `.xlsx` berformula lengkap. Ubah nilai skor atau bobot di sel kuning sheet `TOPSIS_Hitung`, lalu perhatikan `SumSq`, `Pembagi`, `R`, `Y`, `A+`, `A-`, `D+`, `D-`, `V`, dan `Peringkat` ikut menghitung ulang secara otomatis (`A+` otomatis memakai `MAX` untuk Benefit dan `MIN` untuk Cost).
+2. Untuk verifikasi manual dari awal: salin matriks skor bulat (kolom `C1`..`C5`, baris `A1`..`A5`) pada bagian **Tahap hitung 1: Matriks Keputusan (X)** ke Excel. Pada contoh Ira Stationery, matriks `X` arah Opsi 1 yang masuk perhitungan TOPSIS adalah:
+   - `A1` (Pengingat jadwal pengambilan): `[4, 4, 2, 2, 3]` -> `D+ = 0,0321`, `D- = 0,1458`, `V = 0,8196` (Peringkat `#1`)
+   - `A2` (Notifikasi stok menipis untuk admin): `[4, 3, 2, 2, 2]` -> `D+ = 0,0524`, `D- = 0,1284`, `V = 0,7101` (Peringkat `#2`)
+   - `A3` (Harga grosir (rim dan karton)): `[5, 3, 3, 3, 5]` -> `D+ = 0,0717`, `D- = 0,1019`, `V = 0,5870` (Peringkat `#3`)
+   - `A5` (Rating dan ulasan produk): `[3, 2, 3, 3, 3]` -> `D+ = 0,1125`, `D- = 0,0770`, `V = 0,4063` (Peringkat `#4`)
+   - `A4` (Laporan penjualan otomatis): `[3, 3, 5, 4, 2]` -> `D+ = 0,1313`, `D- = 0,0607`, `V = 0,3161` (Peringkat `#5`)
+3. Di Excel, hitunglah normalisasi vektor `r_ij = x_ij / SQRT(SUMSQ(kolom_j))` dan terbobot `y_ij = (bobot_j / 100) * r_ij` pada semua kolom. Untuk kolom **Benefit** (`C1`, `C2`), ambil `A+ = MAX(kolom_j)` dan `A- = MIN(kolom_j)`; untuk kolom **Cost** (`C3`, `C4`, `C5`), ambil `A+ = MIN(kolom_j)` dan `A- = MAX(kolom_j)`. Lalu hitung jarak Euclidean `D+`/`D-` dan `V = D- / (D+ + D-)`. Untuk pembanding **SAW**, kolom Benefit dinormalisasi memakai `x_ij / MAX(kolom_j)` sedangkan kolom Cost memakai `MIN(kolom_j) / x_ij`. Angka di Excel akan cocok persis hingga 4 desimal dengan **Tahap hitung 1..4**, **Export Excel**, maupun **Export PDF**.
 
 ---
 

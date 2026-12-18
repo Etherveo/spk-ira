@@ -42,7 +42,7 @@
         @method('PUT')
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <x-card title="Rentang Kriteria Biaya (Rupiah)" subtitle="Yang dicari beban terkecil (Cost): biaya paling murah mendapat skor tertinggi (5 atau 3), paling mahal skor 1.">
+            <x-card title="Rentang Kriteria Biaya (Rupiah)" subtitle="Makin besar makin buruk (Cost): biaya termurah mendapat skor 1 (terbaik), biaya termahal mendapat skor 5 atau 3 (terburuk).">
                 <div class="space-y-4">
                     <div class="space-y-3">
                         <h3 class="text-sm font-bold text-slate-900">Batas untuk Skala 5 Opsi</h3>
@@ -53,7 +53,7 @@
                                 type="number"
                                 step="1000"
                                 min="1"
-                                label="Batas 1: Sangat Murah <= (Rp)"
+                                label="Batas 1: 1 Sangat Murah <= (Rp)"
                                 :value="old('biaya.opsi_5.0', (string) ($rentang['biaya']['opsi_5'][0] ?? 2000000))"
                                 :required="true"
                             />
@@ -63,7 +63,7 @@
                                 type="number"
                                 step="1000"
                                 min="1"
-                                label="Batas 2: Murah <= (Rp)"
+                                label="Batas 2: 2 Murah <= (Rp)"
                                 :value="old('biaya.opsi_5.1', (string) ($rentang['biaya']['opsi_5'][1] ?? 4000000))"
                                 :required="true"
                             />
@@ -73,7 +73,7 @@
                                 type="number"
                                 step="1000"
                                 min="1"
-                                label="Batas 3: Sedang <= (Rp)"
+                                label="Batas 3: 3 Cukup Mahal <= (Rp)"
                                 :value="old('biaya.opsi_5.2', (string) ($rentang['biaya']['opsi_5'][2] ?? 6000000))"
                                 :required="true"
                             />
@@ -83,7 +83,7 @@
                                 type="number"
                                 step="1000"
                                 min="1"
-                                label="Batas 4: Mahal <= (Rp), di atasnya Sangat Mahal"
+                                label="Batas 4: 4 Mahal <= (Rp), di atasnya 5 Sangat Mahal"
                                 :value="old('biaya.opsi_5.3', (string) ($rentang['biaya']['opsi_5'][3] ?? 8000000))"
                                 :required="true"
                             />
@@ -109,7 +109,7 @@
                                 type="number"
                                 step="1000"
                                 min="1"
-                                label="Batas 1: Murah <= (Rp)"
+                                label="Batas 1: 1 Murah <= (Rp)"
                                 :value="old('biaya.opsi_3.0', (string) ($rentang['biaya']['opsi_3'][0] ?? 3000000))"
                                 :required="true"
                             />
@@ -119,7 +119,7 @@
                                 type="number"
                                 step="1000"
                                 min="1"
-                                label="Batas 2: Sedang <= (Rp), di atasnya Mahal"
+                                label="Batas 2: 2 Cukup Mahal <= (Rp), di atasnya 3 Mahal"
                                 :value="old('biaya.opsi_3.1', (string) ($rentang['biaya']['opsi_3'][1] ?? 6000000))"
                                 :required="true"
                             />
@@ -138,7 +138,7 @@
                 </div>
             </x-card>
 
-            <x-card title="Rentang Kriteria Waktu (Minggu)" subtitle="Yang dicari beban terkecil (Cost): waktu paling cepat mendapat skor tertinggi (5 atau 3), paling lama skor 1.">
+            <x-card title="Rentang Kriteria Waktu (Minggu)" subtitle="Makin besar makin buruk (Cost): waktu tercepat mendapat skor 1 (terbaik), waktu terlama mendapat skor 5 atau 3 (terburuk).">
                 <div class="space-y-4">
                     <div class="space-y-3">
                         <h3 class="text-sm font-bold text-slate-900">Batas untuk Skala 5 Opsi</h3>
@@ -149,7 +149,7 @@
                                 type="number"
                                 step="0.5"
                                 min="0.5"
-                                label="Batas 1: Sangat Cepat <= (minggu)"
+                                label="Batas 1: 1 Sangat Cepat <= (minggu)"
                                 :value="old('waktu.opsi_5.0', (string) ($rentang['waktu']['opsi_5'][0] ?? 1))"
                                 :required="true"
                             />
@@ -159,7 +159,7 @@
                                 type="number"
                                 step="0.5"
                                 min="0.5"
-                                label="Batas 2: Cepat <= (minggu)"
+                                label="Batas 2: 2 Cepat <= (minggu)"
                                 :value="old('waktu.opsi_5.1', (string) ($rentang['waktu']['opsi_5'][1] ?? 2))"
                                 :required="true"
                             />
@@ -169,7 +169,7 @@
                                 type="number"
                                 step="0.5"
                                 min="0.5"
-                                label="Batas 3: Sedang <= (minggu)"
+                                label="Batas 3: 3 Cukup Lama <= (minggu)"
                                 :value="old('waktu.opsi_5.2', (string) ($rentang['waktu']['opsi_5'][2] ?? 3))"
                                 :required="true"
                             />
@@ -179,7 +179,7 @@
                                 type="number"
                                 step="0.5"
                                 min="0.5"
-                                label="Batas 4: Lama <= (minggu), di atasnya Sangat Lama"
+                                label="Batas 4: 4 Lama <= (minggu), di atasnya 5 Sangat Lama"
                                 :value="old('waktu.opsi_5.3', (string) ($rentang['waktu']['opsi_5'][3] ?? 4))"
                                 :required="true"
                             />
@@ -205,7 +205,7 @@
                                 type="number"
                                 step="0.5"
                                 min="0.5"
-                                label="Batas 1: Cepat <= (minggu)"
+                                label="Batas 1: 1 Cepat <= (minggu)"
                                 :value="old('waktu.opsi_3.0', (string) ($rentang['waktu']['opsi_3'][0] ?? 2))"
                                 :required="true"
                             />
@@ -215,7 +215,7 @@
                                 type="number"
                                 step="0.5"
                                 min="0.5"
-                                label="Batas 2: Sedang <= (minggu), di atasnya Lama"
+                                label="Batas 2: 2 Cukup Lama <= (minggu), di atasnya 3 Lama"
                                 :value="old('waktu.opsi_3.1', (string) ($rentang['waktu']['opsi_3'][1] ?? 4))"
                                 :required="true"
                             />

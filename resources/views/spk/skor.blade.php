@@ -34,7 +34,13 @@
 
                 <x-info-popup id="info-langkah-skor" title="Panduan Memilih Label Skor" buttonLabel="Bantuan langkah Skor">
                     <p>
-                        Pada seluruh kriteria, pilihan label bernilai tertinggi berarti kondisi terbaik (paling bermanfaat, paling mendesak, paling murah, paling cepat, atau paling aman), sedangkan nilai terendah berarti paling lemah atau paling memberatkan.
+                        Perhatikan sifat masing-masing kriteria saat memilih skor:
+                    </p>
+                    <p>
+                        <strong>Benefit (Makin besar makin baik):</strong> Skor tertinggi (5 atau 3) berarti kondisi paling menguntungkan.
+                    </p>
+                    <p>
+                        <strong>Cost (Makin besar makin buruk):</strong> Skor tertinggi (5 atau 3) berarti paling mahal, lama, atau berisiko, sedangkan skor <strong>1</strong> berarti paling murah, cepat, atau aman.
                     </p>
                     @foreach ($kriteria as $krit)
                         <div class="border-t border-slate-200 pt-2.5 space-y-1">
@@ -62,7 +68,7 @@
     </div>
 
     <p class="text-sm text-slate-700">
-        Pilih label penilaian tiap alternatif pada setiap kriteria, lalu simpan.
+        Pilih label penilaian tiap alternatif pada setiap kriteria, lalu simpan (Benefit: 5 terbaik; Cost: 1 terbaik, 5 terburuk).
     </p>
 
     @if (! $siapSkor)

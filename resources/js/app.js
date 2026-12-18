@@ -708,7 +708,7 @@ const initUiInteractions = () => {
         field.addEventListener(evtName, () => syncSiblingFields(field));
     });
 
-    // 13. Form Kriteria: pilihan tipe (Benefit/Cost), jumlah opsi (3/5), preset pendek, edit label & pratinjau Opsi 2
+    // 13. Form Kriteria: pilihan tipe (Benefit/Cost), jumlah opsi (3/5), preset pendek, edit label & pratinjau Opsi 1
     document.querySelectorAll('[data-kriteria-preset-form]').forEach((form) => {
         const attrSelect = form.querySelector('[data-atribut-select]');
         const attrRadios = Array.from(form.querySelectorAll('input[name="atribut"]'));

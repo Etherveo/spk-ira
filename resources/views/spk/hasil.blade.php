@@ -386,7 +386,11 @@
                 <div>
                     <h3 class="text-sm font-bold text-slate-900 mb-1">Tahap hitung 3: Matriks Terbobot (Y) &amp; Solusi Ideal (A+, A-)</h3>
                     <p class="text-xs text-slate-600 mb-2">
-                        Matriks R dikalikan bobot masing-masing. Karena seluruh label penilaian memakai arah terbaik pada skor tertinggi, kondisi ideal terbaik (A+) selalu mengambil nilai terbesar dan kondisi terburuk (A-) mengambil nilai terkecil.
+                        @if ($konteks['is_format_lama_opsi2'] ?? false)
+                            Matriks R dikalikan bobot masing-masing. Karena sesi ini tersimpan dalam format arsip lama (Opsi 2), solusi ideal terbaik (A+) mengambil nilai terbesar dan terburuk (A-) mengambil nilai terkecil agar tidak terbalik ganda.
+                        @else
+                            Matriks R dikalikan bobot masing-masing. Untuk kriteria <strong>Benefit</strong> (makin besar makin baik), solusi ideal terbaik (A+) mengambil nilai terbesar dan A- terkecil. Untuk kriteria <strong>Cost</strong> (makin besar makin buruk), solusi ideal terbaik (A+) mengambil nilai terkecil dan A- terbesar.
+                        @endif
                     </p>
                     <x-table caption="Matriks Terbobot Y dan Solusi Ideal" :scrollHint="true" :stickyFirstCol="true">
                         <thead>
@@ -395,7 +399,7 @@
                                 @foreach ($kriteria as $krit)
                                     <th scope="col" class="px-3 py-2 font-bold text-right min-w-[120px]">
                                         <div>{{ $krit['nama'] }}</div>
-                                        <div class="text-[11px] font-mono font-normal text-slate-600">{{ $krit['kode'] }} · w={{ FormatIndonesia::angka($krit['bobot']) }}</div>
+                                        <div class="text-[11px] font-mono font-normal text-slate-600">{{ $krit['kode'] }} · {{ ucfirst($krit['atribut']) }} · w={{ FormatIndonesia::angka($krit['bobot']) }}</div>
                                     </th>
                                 @endforeach
                             </tr>
@@ -668,10 +672,10 @@
                         @endif
                         <x-info-popup id="info-analisis-saw" title="Apa Itu Pembanding Metode SAW?" buttonLabel="Penjelasan Pembanding Metode SAW">
                             <p>
-                                <strong>Bahasa awamnya:</strong> SAW bekerja seperti menghitung nilai rapor rata-rata berbobot biasa: skor dikalikan bobot lalu dijumlahkan, tanpa mengukur jarak ke titik terbaik/terburuk seperti TOPSIS.
+                                <strong>Bahasa awamnya:</strong> SAW bekerja seperti menghitung nilai rapor rata-rata berbobot: pada kriteria Benefit tiap skor dibagi nilai tertinggi (<code>nilai / max</code>), sedangkan pada kriteria Cost nilai terendah dibagi skornya (<code>min / nilai</code>), lalu dikalikan bobot dan dijumlahkan tanpa mengukur jarak ke solusi ideal seperti TOPSIS.
                             </p>
                             <p>
-                                <strong>Cara membaca hasilnya:</strong> Jika dua metode berbeda ini sepakat memilih pemenang yang sama (saat ini pemenang TOPSIS adalah <strong>{{ $pemenangNama }}</strong>), pilihan utama Anda makin meyakinkan. Jika ada peringkat yang bertukar, itu wajar karena TOPSIS lebih tegas menghukum alternatif yang memiliki satu skor sangat rendah.
+                                <strong>Cara membaca hasilnya:</strong> Jika dua metode berbeda ini sepakat memilih pemenang yang sama (saat ini pemenang TOPSIS adalah <strong>{{ $pemenangNama }}</strong>), pilihan utama Anda makin meyakinkan. Jika ada peringkat yang bertukar, itu wajar karena TOPSIS menilai jarak sekaligus ke kondisi terbaik dan terburuk sehingga lebih tegas menghukum alternatif yang lemah di salah satu kriteria.
                             </p>
                         </x-info-popup>
                     </div>

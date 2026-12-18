@@ -42,13 +42,13 @@
             </div>
         </x-card>
 
-        <x-card title="Arah Penilaian Skor (Semua Kriteria Searah)">
+        <x-card title="Arah Penilaian Skor (Benefit vs Cost)">
             <p class="text-sm text-slate-700 leading-relaxed">
-                Semua kriteria memakai arah yang seragam: <strong>skor tertinggi (5 atau 3) selalu bermakna paling baik</strong> dan <strong>skor 1 paling buruk</strong>.
+                Aplikasi memakai arah <strong>Opsi 1</strong> sesuai kaidah TOPSIS dan SAW: sifat kriteria menentukan arti skor tertinggi dan terendah.
             </p>
             <ul class="mt-2.5 text-sm text-slate-700 space-y-1.5 list-disc pl-5">
-                <li><strong>Yang dicari nilai terbesar (Benefit):</strong> Manfaat &amp; Urgensi. Kondisi paling menguntungkan mendapat skor 5, paling lemah skor 1.</li>
-                <li><strong>Yang dicari beban terkecil (Cost):</strong> Biaya, Waktu, &amp; Risiko. Beban paling ringan (paling murah, paling cepat, atau paling aman) mendapat skor 5; beban paling berat mendapat skor 1.</li>
+                <li><strong>Makin besar makin baik (Benefit):</strong> Manfaat &amp; Urgensi. Skor <strong>5</strong> (atau 3) paling menguntungkan; skor 1 paling lemah.</li>
+                <li><strong>Makin besar makin buruk (Cost):</strong> Biaya, Waktu, &amp; Risiko. Skor <strong>5</strong> (atau 3) berarti paling mahal, paling lama, atau paling berisiko; skor <strong>1</strong> paling murah, paling cepat, atau paling aman.</li>
             </ul>
         </x-card>
     </div>
