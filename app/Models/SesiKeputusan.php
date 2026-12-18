@@ -36,8 +36,8 @@ class SesiKeputusan extends Model
     }
 
     /**
-     * Deteksi sesi pra-revisi Opsi 2 (misal sesi 6 kriteria lama, tipe otomatis_estimasi,
-     * aturan khusus admin, atau pedoman cost terbalik Opsi 1 di DB).
+     * Deteksi sesi format lama: baik arsip pra-revisi (6 kriteria / estimasi / aturan admin)
+     * maupun sesi tersimpan dari periode Opsi 2 (cost berlabel skor tertinggi = paling baik).
      */
     public function isFormatLama(): bool
     {
@@ -56,12 +56,44 @@ class SesiKeputusan extends Model
             if (! empty($k->aturan_khusus) || $k->tipe_input === 'otomatis_estimasi') {
                 return true;
             }
+        }
 
-            if ($k->atribut === 'cost' && is_array($k->pedoman_skor)) {
-                $labelTop = mb_strtolower(trim((string) ($k->pedoman_skor['5']['label'] ?? ($k->pedoman_skor[5]['label'] ?? ''))));
-                if (str_contains($labelTop, 'mahal') || str_contains($labelTop, 'lama') || str_contains($labelTop, 'berisiko') || str_contains($labelTop, 'berat')) {
-                    return true;
-                }
+        return $this->isFormatLamaOpsi2();
+    }
+
+    /**
+     * Deteksi khusus sesi yang dibuat di periode Opsi 2 (skor cost terbalik: 5 = Sangat Murah/Cepat/Aman/Ringan)
+     * tanpa metadata `_arah = opsi_1`, agar perhitungannya tidak terbalik ganda secara diam-diam.
+     */
+    public function isFormatLamaOpsi2(): bool
+    {
+        $this->loadMissing('kriteria');
+
+        foreach ($this->kriteria as $k) {
+            if ($k->atribut !== 'cost' || ! is_array($k->pedoman_skor)) {
+                continue;
+            }
+
+            if (($k->pedoman_skor['_arah'] ?? null) === 'opsi_1') {
+                continue;
+            }
+
+            $maxKey = ((int) ($k->jumlah_opsi ?? 5)) === 3 ? '3' : '5';
+            $labelTop = mb_strtolower(trim((string) ($k->pedoman_skor[$maxKey]['label'] ?? ($k->pedoman_skor[(int) $maxKey]['label'] ?? ''))));
+            $labelLow = mb_strtolower(trim((string) ($k->pedoman_skor['1']['label'] ?? ($k->pedoman_skor[1]['label'] ?? ''))));
+
+            $topPositif = str_contains($labelTop, 'murah')
+                || str_contains($labelTop, 'cepat')
+                || $labelTop === 'sangat aman'
+                || $labelTop === 'aman'
+                || str_contains($labelTop, 'ringan');
+            $lowNegatif = str_contains($labelLow, 'mahal')
+                || str_contains($labelLow, 'lama')
+                || str_contains($labelLow, 'berisiko')
+                || str_contains($labelLow, 'berat');
+
+            if ($topPositif || $lowNegatif) {
+                return true;
             }
         }
 

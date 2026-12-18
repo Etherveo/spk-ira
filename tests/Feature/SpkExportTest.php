@@ -82,9 +82,15 @@ class SpkExportTest extends TestCase
                 $this->assertStringContainsString($fn, $sheet1);
             }
 
+            // Pastikan Sheet 1 mencantumkan arah 'benefit' (C1/C2) dan 'cost' (C3/C4/C5)
+            $this->assertStringContainsString('>benefit<', $sheet1);
+            $this->assertStringContainsString('>cost<', $sheet1);
+            $this->assertStringContainsString('Catatan Arah Hitung (Opsi 1)', $sheet1);
+
             // Pastikan Sheet 2 mereferensikan Sheet 1 via formula
             $this->assertStringContainsString("'TOPSIS_Hitung'!", $sheet2);
             $this->assertStringContainsString('Sangat Bermanfaat', $sheet2);
+            $this->assertStringContainsString('Cost (Makin Besar Makin Buruk)', $sheet2);
 
             // Verifikasi cached values V di kolom E pada Bagian 5 sama persis dengan hasil engine web
             $konteks = app(SpkSessionAssembler::class)->bangunKonteks($sesi);
@@ -133,18 +139,18 @@ class SpkExportTest extends TestCase
         }
     }
 
-    public function test_export_excel_sesi_format_lama_menjaga_arah_cost_di_rumus(): void
+    public function test_export_excel_sesi_arsip_opsi_2_menjaga_arah_benefit_agar_tidak_terbalik_ganda(): void
     {
         $sesi = SesiKeputusan::create([
             'user_id' => $this->user->id,
-            'nama' => 'Sesi Arsip Format Lama',
-            'tujuan' => 'Uji export format lama',
+            'nama' => 'Sesi Arsip Opsi 2',
+            'tujuan' => 'Uji export arsip Opsi 2',
             'is_simulasi' => false,
-            'aktif' => true,
+            'is_aktif' => true,
         ]);
 
-        $a1 = Alternatif::create(['sesi_keputusan_id' => $sesi->id, 'kode' => 'A1', 'nama' => 'Opsi Murah', 'urutan' => 1]);
-        $a2 = Alternatif::create(['sesi_keputusan_id' => $sesi->id, 'kode' => 'A2', 'nama' => 'Opsi Mahal', 'urutan' => 2]);
+        $a1 = Alternatif::create(['sesi_keputusan_id' => $sesi->id, 'kode' => 'A1', 'nama' => 'Opsi Murah Opsi 2', 'urutan' => 1]);
+        $a2 = Alternatif::create(['sesi_keputusan_id' => $sesi->id, 'kode' => 'A2', 'nama' => 'Opsi Mahal Opsi 2', 'urutan' => 2]);
 
         $c1 = Kriteria::create([
             'sesi_keputusan_id' => $sesi->id,
@@ -170,20 +176,20 @@ class SpkExportTest extends TestCase
             'tipe_input' => 'skor',
             'bobot' => 50,
             'urutan' => 2,
-            // Format lama: skor 5 = Sangat Mahal (makin besar makin mahal)
+            // Format arsip periode Opsi 2 (tanpa _arah => opsi_1): skor 5 = Sangat Murah
             'pedoman_skor' => [
-                '5' => ['label' => 'Sangat Mahal'],
-                '4' => ['label' => 'Mahal'],
+                '5' => ['label' => 'Sangat Murah'],
+                '4' => ['label' => 'Murah'],
                 '3' => ['label' => 'Sedang'],
-                '2' => ['label' => 'Murah'],
-                '1' => ['label' => 'Sangat Murah'],
+                '2' => ['label' => 'Mahal'],
+                '1' => ['label' => 'Sangat Mahal'],
             ],
         ]);
 
         NilaiSkor::create(['alternatif_id' => $a1->id, 'kriteria_id' => $c1->id, 'nilai' => 4]);
-        NilaiSkor::create(['alternatif_id' => $a1->id, 'kriteria_id' => $c2->id, 'nilai' => 1]);
-        NilaiSkor::create(['alternatif_id' => $a2->id, 'kriteria_id' => $c1->id, 'nilai' => 2]);
-        NilaiSkor::create(['alternatif_id' => $a2->id, 'kriteria_id' => $c2->id, 'nilai' => 5]);
+        NilaiSkor::create(['alternatif_id' => $a1->id, 'kriteria_id' => $c2->id, 'nilai' => 5]);
+        NilaiSkor::create(['alternatif_id' => $a2->id, 'kriteria_id' => $c1->id, 'nilai' => 3]);
+        NilaiSkor::create(['alternatif_id' => $a2->id, 'kriteria_id' => $c2->id, 'nilai' => 1]);
 
         $resp = $this->actingAs($this->user)
             ->get(route('sesi.hasil.exportExcel', $sesi));
@@ -198,7 +204,8 @@ class SpkExportTest extends TestCase
             $sheet1 = $zip->getFromName('xl/worksheets/sheet1.xml');
             $zip->close();
 
-            $this->assertStringContainsString('>cost<', (string) $sheet1);
+            $this->assertStringContainsString('Catatan Format Lama (Opsi 2)', (string) $sheet1);
+            $this->assertStringNotContainsString('>cost<', (string) $sheet1);
         } finally {
             @unlink($tmpFile);
         }

@@ -134,9 +134,10 @@ class TopsisExcelExporter
                 self::STYLE_NORMAL
             ),
         ];
-        $catatanArah = $isFormatLama
-            ? 'Catatan Format Lama: kriteria Cost memakai skala lama sehingga Arah Hitung mengikuti atribut asli.'
-            : 'Catatan Opsi 2: seluruh skor sudah searah (skor tertinggi = kondisi terbaik), sehingga Arah Hitung memakai benefit agar Cost tidak terbalik ganda.';
+        $isFormatLamaOpsi2 = (bool) ($konteks['is_format_lama_opsi2'] ?? false);
+        $catatanArah = $isFormatLamaOpsi2
+            ? 'Catatan Format Lama (Opsi 2): kriteria Cost pada sesi ini tersimpan dalam format skor lama (skor tinggi = beban ringan), sehingga Arah Hitung menjaga benefit agar tidak terbalik ganda.'
+            : 'Catatan Arah Hitung (Opsi 1): Benefit memakai A+ = MAX dan A- = MIN (skor 5 paling baik); Cost memakai A+ = MIN dan A- = MAX (skor 5 paling buruk, skor 1 paling baik).';
         $rows[$r++] = [
             1 => $this->textCell($catatanArah, self::STYLE_NORMAL),
         ];
@@ -511,7 +512,7 @@ class TopsisExcelExporter
             $rows[$r++] = [
                 1 => $this->textCell((string) $krit['kode'], self::STYLE_TEXT),
                 2 => $this->textCell((string) $krit['nama'], self::STYLE_TEXT),
-                3 => $this->textCell($krit['atribut'] === 'benefit' ? 'Benefit (Nilai Terbesar)' : 'Cost (Beban Terkecil)', self::STYLE_TEXT),
+                3 => $this->textCell($krit['atribut'] === 'benefit' ? 'Benefit (Makin Besar Makin Baik)' : 'Cost (Makin Besar Makin Buruk)', self::STYLE_TEXT),
                 4 => $this->numCell((float) $krit['bobot'], self::STYLE_GENERAL_NUM),
                 5 => $this->textCell(implode(' | ', $opsiParts), self::STYLE_TEXT),
             ];

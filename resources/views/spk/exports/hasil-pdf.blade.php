@@ -117,6 +117,7 @@
     $penjelasan = $konteks['penjelasan_hasil'] ?? null;
     $selisihTipis = $konteks['selisih_tipis'] ?? [];
     $isFormatLama = (bool) ($konteks['is_format_lama'] ?? false);
+    $isFormatLamaOpsi2 = (bool) ($konteks['is_format_lama_opsi2'] ?? false);
 @endphp
 
     <h1>Laporan Hasil Prioritas TOPSIS</h1>
@@ -128,10 +129,12 @@
         <strong>Ringkasan Data:</strong> {{ count($alternatif) }} alternatif dan {{ count($kriteria) }} kriteria
         &middot; <strong>Dicetak pada:</strong> {{ $tanggalCetak->format('d/m/Y H:i') }}<br>
         <strong>Arah Penilaian:</strong>
-        @if ($isFormatLama)
-            Format pra-revisi (kriteria Cost memakai arah lama).
+        @if ($isFormatLamaOpsi2)
+            Format skor lama (Opsi 2): skor tinggi pada kriteria Cost bermakna beban ringan.
+        @elseif ($isFormatLama)
+            Format pra-revisi (mengikuti atribut asli Benefit/Cost).
         @else
-            Skor tertinggi pada seluruh kriteria menandakan kondisi paling baik.
+            Opsi 1: Benefit makin besar makin baik (skor 5 terbaik); Cost makin besar makin buruk (skor 5 terburuk, skor 1 terbaik).
         @endif
     </div>
 
@@ -181,7 +184,7 @@
                 <tr>
                     <td><strong>{{ $krit['kode'] }}</strong></td>
                     <td>{{ $krit['nama'] }}</td>
-                    <td>{{ $krit['atribut'] === 'benefit' ? 'Benefit (Nilai Terbesar)' : 'Cost (Beban Terkecil)' }}</td>
+                    <td>{{ $krit['atribut'] === 'benefit' ? 'Benefit (Makin Besar Makin Baik)' : 'Cost (Makin Besar Makin Buruk)' }}</td>
                     <td class="num">{{ FormatIndonesia::angka((float) $krit['bobot']) }}</td>
                     <td>{{ implode(' / ', $opsiParts) }}</td>
                 </tr>

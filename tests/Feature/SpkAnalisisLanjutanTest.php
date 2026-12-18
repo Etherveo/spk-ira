@@ -52,7 +52,7 @@ class SpkAnalisisLanjutanTest extends TestCase
             ->assertSee('skenario geseran bobot yang dihitung ulang otomatis dari bobot saat ini')
             ->assertSee('Lihat rincian')
             ->assertSee('30')
-            ->assertSee('sama pada 5 dari 5 alternatif')
+            ->assertSee('sama pada 3 dari 5 alternatif')
             ->assertSee('Tanpa Pengingat jadwal pengambilan');
 
         // Rute analisis langsung juga tetap merender tab Analisis dengan fokus aktif

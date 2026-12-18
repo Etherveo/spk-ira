@@ -69,16 +69,13 @@ class SpkUnifiedFlowTest extends TestCase
         $alts = $sesi->alternatif()->orderBy('urutan')->get();
         $this->assertSame(['A1', 'A2', 'A3'], $alts->pluck('kode')->all());
 
-        // 3. Halaman kriteria memakai pilihan satu arah Opsi 2, tanpa penomoran bercabang, & membedakan chip vs form manual
+        // 3. Halaman kriteria tanpa penomoran bercabang & membedakan chip vs form manual
         $this->actingAs($this->user)
             ->get("/sesi/{$sesi->id}/kriteria")
             ->assertOk()
-            ->assertSee('Yang dicari nilai terbesar (Benefit)')
-            ->assertSee('Yang dicari beban terkecil (Cost)')
             ->assertSee('Tambah cepat kriteria siap pakai')
             ->assertSee('Tambah kriteria sendiri')
             ->assertSee('Pratinjau skala:')
-            ->assertDontSee('Makin besar makin buruk')
             ->assertDontSee('3a.')
             ->assertDontSee('Satuan (Opsional)');
 
@@ -185,22 +182,22 @@ class SpkUnifiedFlowTest extends TestCase
             ->assertRedirect("/sesi/{$sesi->id}/skor")
             ->assertSessionHasErrors(["skor.{$a1->id}.{$k1->id}"]);
 
-        // Uji anti-pembalikan-ganda: A2 paling murah (Biaya skor 5 = Sangat Murah), A3 paling mahal (Biaya skor 1 = Sangat Mahal)
+        // Uji arah Cost Opsi 1: A2 paling murah (Biaya skor 1 = Sangat Murah), A3 paling mahal (Biaya skor 5 = Sangat Mahal)
         $this->actingAs($this->user)
             ->put("/sesi/{$sesi->id}/skor", [
                 'skor' => [
-                    $a1->id => [$k1->id => 5, $k2->id => 4, $k3->id => 3],
-                    $a2->id => [$k1->id => 5, $k2->id => 5, $k3->id => 3],
-                    $a3->id => [$k1->id => 3, $k2->id => 1, $k3->id => 3],
+                    $a1->id => [$k1->id => 5, $k2->id => 2, $k3->id => 3],
+                    $a2->id => [$k1->id => 5, $k2->id => 1, $k3->id => 3],
+                    $a3->id => [$k1->id => 3, $k2->id => 5, $k3->id => 3],
                 ],
             ])
             ->assertRedirect("/sesi/{$sesi->id}/skor");
 
         $skorA2C2 = NilaiSkor::where('alternatif_id', $a2->id)->where('kriteria_id', $k2->id)->firstOrFail();
-        $this->assertEquals(5.0, $skorA2C2->nilai);
+        $this->assertEquals(1.0, $skorA2C2->nilai);
         $this->assertNull($skorA2C2->basis_angka);
 
-        // 6. Hasil: A2 (Kurir B, Biaya 5 = Sangat Murah) harus mengungguli A1 dan A3; tidak ada banner/biaya/anggaran lama
+        // 6. Hasil: A2 (Kurir B, Biaya 1 = Sangat Murah) harus mengungguli A1 dan A3; tidak ada banner/biaya/anggaran lama
         $hasilRes = $this->actingAs($this->user)->get("/sesi/{$sesi->id}/hasil")->assertOk();
         $hasilRes->assertSee('Kembangkan dulu: Kurir B')
             ->assertSee('tidak berpengaruh pada peringkat')
@@ -254,13 +251,13 @@ class SpkUnifiedFlowTest extends TestCase
         $hasilRes->assertSee('Prioritas Pengembangan Fitur Website Ira Stationery')
             ->assertSee('Kembangkan dulu: Pengingat jadwal pengambilan')
             ->assertSee('0,82')
-            ->assertSee('0,8189')
-            ->assertSee('0,7088')
-            ->assertSee('0,5876')
-            ->assertSee('0,4057')
-            ->assertSee('0,3174')
+            ->assertSee('0,8196')
+            ->assertSee('0,7101')
+            ->assertSee('0,5870')
+            ->assertSee('0,4063')
+            ->assertSee('0,3161')
             ->assertSee('0,0321')
-            ->assertSee('0,1451')
+            ->assertSee('0,1458')
             ->assertDontSee('Jumlah pengguna terdampak')
             ->assertDontSee('Biaya Kumulatif')
             ->assertDontSee('(((');
@@ -277,13 +274,13 @@ class SpkUnifiedFlowTest extends TestCase
         $k1 = $sesi->kriteria()->create(['kode' => 'C1', 'nama' => 'Manfaat', 'atribut' => 'benefit', 'jumlah_opsi' => 5, 'tipe_input' => 'skor', 'bobot' => 52, 'urutan' => 1]);
         $k2 = $sesi->kriteria()->create(['kode' => 'C2', 'nama' => 'Biaya', 'atribut' => 'cost', 'jumlah_opsi' => 5, 'tipe_input' => 'skor', 'bobot' => 48, 'urutan' => 2]);
 
-        // Opsi Alpha (5, 4) vs Opsi Beta (4, 5) pada bobot 52/48 menghasilkan selisih tipis < 0,05
+        // Opsi Alpha (5, 2) vs Opsi Beta (4, 1) pada bobot 52/48 menghasilkan selisih tipis < 0,05 (~0,0316)
         NilaiSkor::create(['alternatif_id' => $a1->id, 'kriteria_id' => $k1->id, 'nilai' => 5]);
-        NilaiSkor::create(['alternatif_id' => $a1->id, 'kriteria_id' => $k2->id, 'nilai' => 4]);
+        NilaiSkor::create(['alternatif_id' => $a1->id, 'kriteria_id' => $k2->id, 'nilai' => 2]);
         NilaiSkor::create(['alternatif_id' => $a2->id, 'kriteria_id' => $k1->id, 'nilai' => 4]);
-        NilaiSkor::create(['alternatif_id' => $a2->id, 'kriteria_id' => $k2->id, 'nilai' => 5]);
+        NilaiSkor::create(['alternatif_id' => $a2->id, 'kriteria_id' => $k2->id, 'nilai' => 1]);
         NilaiSkor::create(['alternatif_id' => $a3->id, 'kriteria_id' => $k1->id, 'nilai' => 2]);
-        NilaiSkor::create(['alternatif_id' => $a3->id, 'kriteria_id' => $k2->id, 'nilai' => 2]);
+        NilaiSkor::create(['alternatif_id' => $a3->id, 'kriteria_id' => $k2->id, 'nilai' => 5]);
 
         $this->actingAs($this->user)
             ->get("/sesi/{$sesi->id}/hasil")
@@ -482,23 +479,46 @@ class SpkUnifiedFlowTest extends TestCase
         $this->assertEquals(5.0, (float) NilaiSkor::where('alternatif_id', $a1->id)->where('kriteria_id', $k1->id)->value('nilai'));
 
         // Lanjut dengan seluruh skor lengkap -> langsung menyimpan ke DB dan redirect ke /hasil
+        // A1 Benefit 5 & Cost 1 (Sangat Murah) unggul dari A2 Benefit 3 & Cost 4 (Mahal)
         $this->actingAs($this->user)
             ->put("/sesi/{$sesi->id}/skor", [
                 'aksi' => 'lanjut',
                 'skor' => [
-                    $a1->id => [$k1->id => 5, $k2->id => 4],
-                    $a2->id => [$k1->id => 3, $k2->id => 2],
+                    $a1->id => [$k1->id => 5, $k2->id => 1],
+                    $a2->id => [$k1->id => 3, $k2->id => 4],
                 ],
             ])
             ->assertRedirect("/sesi/{$sesi->id}/hasil")
             ->assertSessionHas('status');
 
-        $this->assertEquals(2.0, (float) NilaiSkor::where('alternatif_id', $a2->id)->where('kriteria_id', $k2->id)->value('nilai'));
+        $this->assertEquals(4.0, (float) NilaiSkor::where('alternatif_id', $a2->id)->where('kriteria_id', $k2->id)->value('nilai'));
 
         $this->actingAs($this->user)
             ->get("/sesi/{$sesi->id}/hasil")
             ->assertOk()
             ->assertSee('Kembangkan dulu: Fitur A');
+    }
+
+    public function test_opsi_1_tag_alasan_dan_keunggulan_catatan_cost_mengutamakan_skor_rendah(): void
+    {
+        $sesi = app(\App\Services\ProvisionSimulasiSession::class)->buatContohIra($this->user);
+        $konteks = app(\App\Services\SpkSessionAssembler::class)->bangunKonteks($sesi);
+
+        // Di contoh Ira Opsi 1, A3 punya C5 Risiko = 5 (Sangat Berisiko): tidak boleh pernah tampil sebagai tag keunggulan
+        $tagsA3 = $konteks['tag_alasan']['A3'] ?? [];
+        $this->assertNotContains('Sangat Berisiko', $tagsA3);
+        $this->assertContains('Sangat Bermanfaat', $tagsA3);
+
+        // A2 punya C3 Biaya = 2 (Murah) dan C5 Risiko = 2 (Aman): tag alasan harus berisi label baik
+        $tagsA2 = $konteks['tag_alasan']['A2'] ?? [];
+        $this->assertTrue(in_array('Murah', $tagsA2, true) || in_array('Aman', $tagsA2, true));
+
+        // Keunggulan dan Catatan P1 tidak boleh berasal dari kriteria yang sama
+        $penjelasan = $konteks['penjelasan_hasil'];
+        $this->assertNotNull($penjelasan);
+        $namaUnggul = trim(explode('(', $penjelasan['keunggulan_p1'])[0]);
+        $namaCatatan = trim(explode('(', $penjelasan['kekurangan_p1'])[0]);
+        $this->assertNotSame($namaUnggul, $namaCatatan);
     }
 
     public function test_popup_success_menyembunyikan_tombol_tutup_sedangkan_warning_tetap_memakai_tutup_dan_disclosure_batal(): void

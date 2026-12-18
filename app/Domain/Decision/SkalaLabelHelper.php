@@ -7,9 +7,9 @@ use App\Support\FormatIndonesia;
 class SkalaLabelHelper
 {
     /**
-     * Daftar preset skala berlabel arah Opsi 2 untuk 5 opsi dan 3 opsi:
-     * Baik Benefit ("Yang dicari nilai terbesar") maupun Cost ("Yang dicari beban terkecil")
-     * memakai arah konsisten: skor tertinggi (5 atau 3) = paling baik, skor terendah (1) = paling buruk.
+     * Daftar preset skala berlabel arah Opsi 1 untuk 5 opsi dan 3 opsi:
+     * - Benefit ("Makin besar makin baik"): skor tertinggi (5 atau 3) = paling baik, skor 1 = paling buruk.
+     * - Cost ("Makin besar makin buruk"): skor terendah (1) = paling baik, skor tertinggi (5 atau 3) = paling buruk.
      *
      * @return array<string, array{
      *     atribut: string,
@@ -62,7 +62,7 @@ class SkalaLabelHelper
             'benefit_umum' => [
                 'atribut' => 'benefit',
                 'nama' => 'Umum (Baik)',
-                'keterangan' => 'Skala umum untuk kriteria yang mencari nilai terbesar (skor tertinggi paling baik).',
+                'keterangan' => 'Makin besar makin baik: skor tertinggi (5 atau 3) paling baik, skor 1 paling buruk.',
                 'satuan_default' => null,
                 'opsi' => [
                     5 => ['skor' => 5, 'label' => 'Sangat Baik', 'deskripsi' => 'Kondisi paling unggul untuk kriteria ini.', 'min' => null, 'max' => null, 'rentang_teks' => null],
@@ -80,73 +80,73 @@ class SkalaLabelHelper
             'biaya' => [
                 'atribut' => 'cost',
                 'nama' => 'Biaya',
-                'keterangan' => 'Yang dicari biaya terkecil: biaya paling murah mendapat skor tertinggi (5 atau 3), biaya paling mahal skor 1.',
+                'keterangan' => 'Makin besar makin buruk (Cost): biaya termahal mendapat skor 5 (atau 3), biaya termurah mendapat skor 1.',
                 'satuan_default' => null,
                 'opsi' => [
-                    5 => ['skor' => 5, 'label' => 'Sangat Murah', 'deskripsi' => 'Biaya paling ringan dibanding pilihan lain.', 'min' => 0.0, 'max' => 2000000.0, 'rentang_teks' => '<= Rp 2.000.000'],
-                    4 => ['skor' => 4, 'label' => 'Murah', 'deskripsi' => 'Biaya masih relatif terjangkau.', 'min' => 2000000.0, 'max' => 4000000.0, 'rentang_teks' => '> Rp 2.000.000 - Rp 4.000.000'],
-                    3 => ['skor' => 3, 'label' => 'Sedang', 'deskripsi' => 'Biaya berada pada tingkat menengah.', 'min' => 4000000.0, 'max' => 6000000.0, 'rentang_teks' => '> Rp 4.000.000 - Rp 6.000.000'],
-                    2 => ['skor' => 2, 'label' => 'Mahal', 'deskripsi' => 'Biaya cukup tinggi.', 'min' => 6000000.0, 'max' => 8000000.0, 'rentang_teks' => '> Rp 6.000.000 - Rp 8.000.000'],
-                    1 => ['skor' => 1, 'label' => 'Sangat Mahal', 'deskripsi' => 'Biaya paling besar dan paling memberatkan.', 'min' => 8000000.0, 'max' => null, 'rentang_teks' => '> Rp 8.000.000'],
+                    5 => ['skor' => 5, 'label' => 'Sangat Mahal', 'deskripsi' => 'Biaya paling besar dan paling memberatkan.', 'min' => 8000000.0, 'max' => null, 'rentang_teks' => '> Rp 8.000.000'],
+                    4 => ['skor' => 4, 'label' => 'Mahal', 'deskripsi' => 'Biaya tinggi dan perlu dipertimbangkan matang.', 'min' => 6000000.0, 'max' => 8000000.0, 'rentang_teks' => '> Rp 6.000.000 - Rp 8.000.000'],
+                    3 => ['skor' => 3, 'label' => 'Cukup Mahal', 'deskripsi' => 'Biaya berada pada tingkat menengah.', 'min' => 4000000.0, 'max' => 6000000.0, 'rentang_teks' => '> Rp 4.000.000 - Rp 6.000.000'],
+                    2 => ['skor' => 2, 'label' => 'Murah', 'deskripsi' => 'Biaya masih relatif terjangkau.', 'min' => 2000000.0, 'max' => 4000000.0, 'rentang_teks' => '> Rp 2.000.000 - Rp 4.000.000'],
+                    1 => ['skor' => 1, 'label' => 'Sangat Murah', 'deskripsi' => 'Biaya paling ringan dibanding pilihan lain.', 'min' => 0.0, 'max' => 2000000.0, 'rentang_teks' => '<= Rp 2.000.000'],
                 ],
                 'opsi_3' => [
-                    3 => ['skor' => 3, 'label' => 'Murah', 'deskripsi' => 'Biaya ringan dan paling hemat.', 'min' => 0.0, 'max' => 3000000.0, 'rentang_teks' => '<= Rp 3.000.000'],
-                    2 => ['skor' => 2, 'label' => 'Sedang', 'deskripsi' => 'Biaya menengah.', 'min' => 3000000.0, 'max' => 6000000.0, 'rentang_teks' => '> Rp 3.000.000 - Rp 6.000.000'],
-                    1 => ['skor' => 1, 'label' => 'Mahal', 'deskripsi' => 'Biaya tinggi dan memberatkan.', 'min' => 6000000.0, 'max' => null, 'rentang_teks' => '> Rp 6.000.000'],
+                    3 => ['skor' => 3, 'label' => 'Mahal', 'deskripsi' => 'Biaya tinggi dan memberatkan.', 'min' => 6000000.0, 'max' => null, 'rentang_teks' => '> Rp 6.000.000'],
+                    2 => ['skor' => 2, 'label' => 'Cukup Mahal', 'deskripsi' => 'Biaya menengah.', 'min' => 3000000.0, 'max' => 6000000.0, 'rentang_teks' => '> Rp 3.000.000 - Rp 6.000.000'],
+                    1 => ['skor' => 1, 'label' => 'Murah', 'deskripsi' => 'Biaya ringan dan paling hemat.', 'min' => 0.0, 'max' => 3000000.0, 'rentang_teks' => '<= Rp 3.000.000'],
                 ],
             ],
             'waktu' => [
                 'atribut' => 'cost',
                 'nama' => 'Waktu',
-                'keterangan' => 'Yang dicari durasi tercepat: waktu paling cepat mendapat skor tertinggi (5 atau 3), paling lama skor 1.',
+                'keterangan' => 'Makin besar makin buruk (Cost): waktu paling lama mendapat skor 5 (atau 3), paling cepat mendapat skor 1.',
                 'satuan_default' => null,
                 'opsi' => [
-                    5 => ['skor' => 5, 'label' => 'Sangat Cepat', 'deskripsi' => 'Selesai paling cepat dengan durasi terpendek.', 'min' => 0.0, 'max' => 1.0, 'rentang_teks' => '<= 1 minggu'],
-                    4 => ['skor' => 4, 'label' => 'Cepat', 'deskripsi' => 'Durasi singkat dan mudah dijadwalkan.', 'min' => 1.0, 'max' => 2.0, 'rentang_teks' => '> 1 - 2 minggu'],
-                    3 => ['skor' => 3, 'label' => 'Sedang', 'deskripsi' => 'Durasi pengerjaan menengah.', 'min' => 2.0, 'max' => 3.0, 'rentang_teks' => '> 2 - 3 minggu'],
-                    2 => ['skor' => 2, 'label' => 'Lama', 'deskripsi' => 'Memerlukan waktu pengerjaan cukup panjang.', 'min' => 3.0, 'max' => 4.0, 'rentang_teks' => '> 3 - 4 minggu'],
-                    1 => ['skor' => 1, 'label' => 'Sangat Lama', 'deskripsi' => 'Durasi paling lama dibanding pilihan lain.', 'min' => 4.0, 'max' => null, 'rentang_teks' => '> 4 minggu'],
+                    5 => ['skor' => 5, 'label' => 'Sangat Lama', 'deskripsi' => 'Durasi paling lama dibanding pilihan lain.', 'min' => 4.0, 'max' => null, 'rentang_teks' => '> 4 minggu'],
+                    4 => ['skor' => 4, 'label' => 'Lama', 'deskripsi' => 'Memerlukan waktu pengerjaan cukup panjang.', 'min' => 3.0, 'max' => 4.0, 'rentang_teks' => '> 3 - 4 minggu'],
+                    3 => ['skor' => 3, 'label' => 'Cukup Lama', 'deskripsi' => 'Durasi pengerjaan menengah.', 'min' => 2.0, 'max' => 3.0, 'rentang_teks' => '> 2 - 3 minggu'],
+                    2 => ['skor' => 2, 'label' => 'Cepat', 'deskripsi' => 'Durasi singkat dan mudah dijadwalkan.', 'min' => 1.0, 'max' => 2.0, 'rentang_teks' => '> 1 - 2 minggu'],
+                    1 => ['skor' => 1, 'label' => 'Sangat Cepat', 'deskripsi' => 'Selesai paling cepat dengan durasi terpendek.', 'min' => 0.0, 'max' => 1.0, 'rentang_teks' => '<= 1 minggu'],
                 ],
                 'opsi_3' => [
-                    3 => ['skor' => 3, 'label' => 'Cepat', 'deskripsi' => 'Pengerjaan singkat.', 'min' => 0.0, 'max' => 2.0, 'rentang_teks' => '<= 2 minggu'],
-                    2 => ['skor' => 2, 'label' => 'Sedang', 'deskripsi' => 'Pengerjaan menengah.', 'min' => 2.0, 'max' => 4.0, 'rentang_teks' => '> 2 - 4 minggu'],
-                    1 => ['skor' => 1, 'label' => 'Lama', 'deskripsi' => 'Pengerjaan paling lama.', 'min' => 4.0, 'max' => null, 'rentang_teks' => '> 4 minggu'],
+                    3 => ['skor' => 3, 'label' => 'Lama', 'deskripsi' => 'Pengerjaan paling lama.', 'min' => 4.0, 'max' => null, 'rentang_teks' => '> 4 minggu'],
+                    2 => ['skor' => 2, 'label' => 'Cukup Lama', 'deskripsi' => 'Pengerjaan menengah.', 'min' => 2.0, 'max' => 4.0, 'rentang_teks' => '> 2 - 4 minggu'],
+                    1 => ['skor' => 1, 'label' => 'Cepat', 'deskripsi' => 'Pengerjaan singkat.', 'min' => 0.0, 'max' => 2.0, 'rentang_teks' => '<= 2 minggu'],
                 ],
             ],
             'risiko' => [
                 'atribut' => 'cost',
                 'nama' => 'Risiko',
-                'keterangan' => 'Risiko gangguan terhadap sistem yang sedang berjalan (down, transaksi terganggu, data rusak/hilang, sulit dibatalkan). Makin aman sistem mendapat skor tertinggi (5 atau 3), makin berisiko skor 1.',
+                'keterangan' => 'Makin besar makin buruk (Cost): risiko gangguan terhadap sistem yang sedang berjalan (down, transaksi terganggu, data rusak/hilang, sulit dibatalkan). Makin berisiko mendapat skor 5 (atau 3), makin aman mendapat skor 1.',
                 'satuan_default' => null,
                 'opsi' => [
-                    5 => ['skor' => 5, 'label' => 'Sangat Aman', 'deskripsi' => 'Berjalan terpisah dari transaksi inti dan data utama; sangat mudah dimatikan bila terjadi kendala.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    4 => ['skor' => 4, 'label' => 'Aman', 'deskripsi' => 'Hanya membaca data atau mengirim notifikasi internal; dampak ke transaksi hampir nihil dan mudah dibatalkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    5 => ['skor' => 5, 'label' => 'Sangat Berisiko', 'deskripsi' => 'Mengubah logika harga, pembayaran, atau data transaksi inti; kesalahan berpotensi mengganggu transaksi, merusak data, dan sulit dibatalkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    4 => ['skor' => 4, 'label' => 'Cukup Berisiko', 'deskripsi' => 'Menyentuh alur operasional penting atau data transaksi; kesalahan dapat mengganggu sebagian layanan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
                     3 => ['skor' => 3, 'label' => 'Kurang Aman', 'deskripsi' => 'Berinteraksi dengan layanan eksternal atau konten pengguna; gangguan masih terlokalisasi dan dapat dipulihkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    2 => ['skor' => 2, 'label' => 'Cukup Berisiko', 'deskripsi' => 'Menyentuh alur operasional penting atau data transaksi; kesalahan dapat mengganggu sebagian layanan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    1 => ['skor' => 1, 'label' => 'Sangat Berisiko', 'deskripsi' => 'Mengubah logika harga, pembayaran, atau data transaksi inti; kesalahan berpotensi mengganggu transaksi, merusak data, dan sulit dibatalkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    2 => ['skor' => 2, 'label' => 'Aman', 'deskripsi' => 'Hanya membaca data atau mengirim notifikasi internal; dampak ke transaksi hampir nihil dan mudah dibatalkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    1 => ['skor' => 1, 'label' => 'Sangat Aman', 'deskripsi' => 'Berjalan terpisah dari transaksi inti dan data utama; sangat mudah dimatikan bila terjadi kendala.', 'min' => null, 'max' => null, 'rentang_teks' => null],
                 ],
                 'opsi_3' => [
-                    3 => ['skor' => 3, 'label' => 'Aman', 'deskripsi' => 'Tidak mengganggu transaksi inti atau data utama dan mudah dibatalkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    3 => ['skor' => 3, 'label' => 'Sangat Berisiko', 'deskripsi' => 'Menyentuh transaksi inti atau berisiko membuat sistem down/data rusak bila keliru.', 'min' => null, 'max' => null, 'rentang_teks' => null],
                     2 => ['skor' => 2, 'label' => 'Kurang Aman', 'deskripsi' => 'Berinteraksi dengan layanan tambahan atau konten pengguna yang masih terkendali.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    1 => ['skor' => 1, 'label' => 'Sangat Berisiko', 'deskripsi' => 'Menyentuh transaksi inti atau berisiko membuat sistem down/data rusak bila keliru.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    1 => ['skor' => 1, 'label' => 'Aman', 'deskripsi' => 'Tidak mengganggu transaksi inti atau data utama dan mudah dibatalkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
                 ],
             ],
             'cost_umum' => [
                 'atribut' => 'cost',
-                'nama' => 'Umum (Ringan)',
-                'keterangan' => 'Skala umum untuk kriteria yang mencari beban terkecil (skor tertinggi berarti paling ringan/aman).',
+                'nama' => 'Umum (Beban)',
+                'keterangan' => 'Makin besar makin buruk (Cost): beban terberat mendapat skor 5 (atau 3), beban paling ringan mendapat skor 1.',
                 'satuan_default' => null,
                 'opsi' => [
-                    5 => ['skor' => 5, 'label' => 'Sangat Ringan', 'deskripsi' => 'Beban paling ringan atau dampak buruk paling kecil.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    4 => ['skor' => 4, 'label' => 'Ringan', 'deskripsi' => 'Beban rendah dan mudah dikendalikan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    3 => ['skor' => 3, 'label' => 'Sedang', 'deskripsi' => 'Beban menengah dan masih dapat ditoleransi.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    2 => ['skor' => 2, 'label' => 'Berat', 'deskripsi' => 'Beban tinggi dan kurang diinginkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    1 => ['skor' => 1, 'label' => 'Sangat Berat', 'deskripsi' => 'Beban tertinggi dan paling dihindari.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    5 => ['skor' => 5, 'label' => 'Sangat Berat', 'deskripsi' => 'Beban tertinggi dan paling dihindari.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    4 => ['skor' => 4, 'label' => 'Berat', 'deskripsi' => 'Beban tinggi dan kurang diinginkan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    3 => ['skor' => 3, 'label' => 'Cukup Berat', 'deskripsi' => 'Beban menengah dan masih dapat ditoleransi.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    2 => ['skor' => 2, 'label' => 'Ringan', 'deskripsi' => 'Beban rendah dan mudah dikendalikan.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    1 => ['skor' => 1, 'label' => 'Sangat Ringan', 'deskripsi' => 'Beban paling ringan atau dampak buruk paling kecil.', 'min' => null, 'max' => null, 'rentang_teks' => null],
                 ],
                 'opsi_3' => [
-                    3 => ['skor' => 3, 'label' => 'Ringan', 'deskripsi' => 'Beban rendah dan mudah ditangani.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    2 => ['skor' => 2, 'label' => 'Sedang', 'deskripsi' => 'Beban menengah.', 'min' => null, 'max' => null, 'rentang_teks' => null],
-                    1 => ['skor' => 1, 'label' => 'Berat', 'deskripsi' => 'Beban tinggi dan paling dihindari.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    3 => ['skor' => 3, 'label' => 'Berat', 'deskripsi' => 'Beban tinggi dan paling dihindari.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    2 => ['skor' => 2, 'label' => 'Cukup Berat', 'deskripsi' => 'Beban menengah.', 'min' => null, 'max' => null, 'rentang_teks' => null],
+                    1 => ['skor' => 1, 'label' => 'Ringan', 'deskripsi' => 'Beban rendah dan mudah ditangani.', 'min' => null, 'max' => null, 'rentang_teks' => null],
                 ],
             ],
         ];
@@ -251,13 +251,16 @@ class SkalaLabelHelper
 
     /**
      * Bangun peta rentang numerik tiap skor (5..1 atau 3..1) berdasarkan pengaturan rentang sesi.
+     * Pada arah Opsi 1 (default): skor 1 mendapat rentang paling murah/cepat dan skor 5/3 mendapat paling mahal/lama.
+     * Bila $arahOpsi2Lama = true (arsip sesi Opsi 2), rentang mengikuti urutan lama (skor 5 = termurah).
      *
      * @return array<int, array{min: float|null, max: float|null, rentang_teks: string|null}>
      */
     public static function rentangUntukPreset(
         string $presetKey,
         int $jumlahOpsi = 5,
-        ?array $pengaturanRentang = null
+        ?array $pengaturanRentang = null,
+        bool $arahOpsi2Lama = false
     ): array {
         if (! in_array($presetKey, ['biaya', 'waktu'], true)) {
             return [];
@@ -272,22 +275,38 @@ class SkalaLabelHelper
 
         if ($opsiCount === 3) {
             [$t1, $t2] = $batas;
+            if ($arahOpsi2Lama) {
+                return [
+                    3 => ['min' => 0.0, 'max' => $t1, 'rentang_teks' => '<= ' . $fmt($t1)],
+                    2 => ['min' => $t1, 'max' => $t2, 'rentang_teks' => '> ' . $fmt($t1) . ' - ' . $fmt($t2)],
+                    1 => ['min' => $t2, 'max' => null, 'rentang_teks' => '> ' . $fmt($t2)],
+                ];
+            }
 
             return [
-                3 => ['min' => 0.0, 'max' => $t1, 'rentang_teks' => '<= ' . $fmt($t1)],
+                3 => ['min' => $t2, 'max' => null, 'rentang_teks' => '> ' . $fmt($t2)],
                 2 => ['min' => $t1, 'max' => $t2, 'rentang_teks' => '> ' . $fmt($t1) . ' - ' . $fmt($t2)],
-                1 => ['min' => $t2, 'max' => null, 'rentang_teks' => '> ' . $fmt($t2)],
+                1 => ['min' => 0.0, 'max' => $t1, 'rentang_teks' => '<= ' . $fmt($t1)],
             ];
         }
 
         [$t1, $t2, $t3, $t4] = $batas;
+        if ($arahOpsi2Lama) {
+            return [
+                5 => ['min' => 0.0, 'max' => $t1, 'rentang_teks' => '<= ' . $fmt($t1)],
+                4 => ['min' => $t1, 'max' => $t2, 'rentang_teks' => '> ' . $fmt($t1) . ' - ' . $fmt($t2)],
+                3 => ['min' => $t2, 'max' => $t3, 'rentang_teks' => '> ' . $fmt($t2) . ' - ' . $fmt($t3)],
+                2 => ['min' => $t3, 'max' => $t4, 'rentang_teks' => '> ' . $fmt($t3) . ' - ' . $fmt($t4)],
+                1 => ['min' => $t4, 'max' => null, 'rentang_teks' => '> ' . $fmt($t4)],
+            ];
+        }
 
         return [
-            5 => ['min' => 0.0, 'max' => $t1, 'rentang_teks' => '<= ' . $fmt($t1)],
-            4 => ['min' => $t1, 'max' => $t2, 'rentang_teks' => '> ' . $fmt($t1) . ' - ' . $fmt($t2)],
+            5 => ['min' => $t4, 'max' => null, 'rentang_teks' => '> ' . $fmt($t4)],
+            4 => ['min' => $t3, 'max' => $t4, 'rentang_teks' => '> ' . $fmt($t3) . ' - ' . $fmt($t4)],
             3 => ['min' => $t2, 'max' => $t3, 'rentang_teks' => '> ' . $fmt($t2) . ' - ' . $fmt($t3)],
-            2 => ['min' => $t3, 'max' => $t4, 'rentang_teks' => '> ' . $fmt($t3) . ' - ' . $fmt($t4)],
-            1 => ['min' => $t4, 'max' => null, 'rentang_teks' => '> ' . $fmt($t4)],
+            2 => ['min' => $t1, 'max' => $t2, 'rentang_teks' => '> ' . $fmt($t1) . ' - ' . $fmt($t2)],
+            1 => ['min' => 0.0, 'max' => $t1, 'rentang_teks' => '<= ' . $fmt($t1)],
         ];
     }
 
@@ -302,7 +321,7 @@ class SkalaLabelHelper
         int $jumlahOpsi = 5,
         ?array $pengaturanRentang = null,
         ?string $namaKriteria = null,
-        bool $arahLamaCostTerbalik = false
+        bool $arahOpsi2Lama = false
     ): array {
         $opsiCount = $jumlahOpsi === 3 ? 3 : 5;
         $presets = self::presets();
@@ -313,12 +332,12 @@ class SkalaLabelHelper
             : $presets[$presetKey]['opsi'];
 
         $rentangSesi = in_array($presetKey, ['biaya', 'waktu'], true)
-            ? self::rentangUntukPreset($presetKey, $opsiCount, $pengaturanRentang)
+            ? self::rentangUntukPreset($presetKey, $opsiCount, $pengaturanRentang, $arahOpsi2Lama)
             : [];
 
         $skorRange = $opsiCount === 3 ? [3, 2, 1] : [5, 4, 3, 2, 1];
-        $fallbackFor = static function (int $skor) use ($defaultOpsi, $opsiCount, $arahLamaCostTerbalik, $atribut): array {
-            $lookup = ($arahLamaCostTerbalik && strtolower($atribut) === 'cost')
+        $fallbackFor = static function (int $skor) use ($defaultOpsi, $opsiCount, $arahOpsi2Lama, $atribut): array {
+            $lookup = ($arahOpsi2Lama && strtolower($atribut) === 'cost')
                 ? ($opsiCount + 1 - $skor)
                 : $skor;
             $item = $defaultOpsi[$lookup];
@@ -331,7 +350,7 @@ class SkalaLabelHelper
             $hasil = [];
             foreach ($skorRange as $skor) {
                 $item = $fallbackFor($skor);
-                if (isset($rentangSesi[$skor]) && ! $arahLamaCostTerbalik) {
+                if (isset($rentangSesi[$skor])) {
                     $item['min'] = $rentangSesi[$skor]['min'];
                     $item['max'] = $rentangSesi[$skor]['max'];
                     $item['rentang_teks'] = $rentangSesi[$skor]['rentang_teks'];
@@ -350,13 +369,13 @@ class SkalaLabelHelper
             if (is_array($raw)) {
                 $label = trim((string) ($raw['label'] ?? ''));
                 $deskripsi = trim((string) ($raw['deskripsi'] ?? ''));
-                $min = (isset($rentangSesi[$skor]) && ! $arahLamaCostTerbalik)
+                $min = isset($rentangSesi[$skor])
                     ? $rentangSesi[$skor]['min']
                     : (isset($raw['min']) && $raw['min'] !== '' && is_numeric($raw['min']) ? (float) $raw['min'] : null);
-                $max = (isset($rentangSesi[$skor]) && ! $arahLamaCostTerbalik)
+                $max = isset($rentangSesi[$skor])
                     ? $rentangSesi[$skor]['max']
                     : (isset($raw['max']) && $raw['max'] !== '' && is_numeric($raw['max']) ? (float) $raw['max'] : null);
-                $rentangTeks = (isset($rentangSesi[$skor]) && ! $arahLamaCostTerbalik)
+                $rentangTeks = isset($rentangSesi[$skor])
                     ? $rentangSesi[$skor]['rentang_teks']
                     : (isset($raw['rentang_teks']) && trim((string) $raw['rentang_teks']) !== ''
                         ? trim((string) $raw['rentang_teks'])
@@ -375,13 +394,13 @@ class SkalaLabelHelper
                     'skor' => $skor,
                     'label' => trim($raw),
                     'deskripsi' => $fallback['deskripsi'],
-                    'min' => (! $arahLamaCostTerbalik ? ($rentangSesi[$skor]['min'] ?? null) : null),
-                    'max' => (! $arahLamaCostTerbalik ? ($rentangSesi[$skor]['max'] ?? null) : null),
-                    'rentang_teks' => (! $arahLamaCostTerbalik ? ($rentangSesi[$skor]['rentang_teks'] ?? null) : null),
+                    'min' => $rentangSesi[$skor]['min'] ?? null,
+                    'max' => $rentangSesi[$skor]['max'] ?? null,
+                    'rentang_teks' => $rentangSesi[$skor]['rentang_teks'] ?? null,
                 ];
             } else {
                 $item = $fallback;
-                if (isset($rentangSesi[$skor]) && ! $arahLamaCostTerbalik) {
+                if (isset($rentangSesi[$skor])) {
                     $item['min'] = $rentangSesi[$skor]['min'];
                     $item['max'] = $rentangSesi[$skor]['max'];
                     $item['rentang_teks'] = $rentangSesi[$skor]['rentang_teks'];
@@ -395,7 +414,7 @@ class SkalaLabelHelper
 
     /**
      * Bangun struktur JSON pedoman_skor yang disimpan ke kolom `kriteria.pedoman_skor`.
-     * Menyimpan kunci Skor `1..jumlah_opsi` dan metadata `_preset`.
+     * Menyimpan kunci Skor `1..jumlah_opsi`, metadata `_preset`, dan `_arah => opsi_1`.
      *
      * @param  array<int|string, string|null>  $labelInput
      * @param  array<int|string, string|null>  $deskripsiInput
@@ -420,10 +439,11 @@ class SkalaLabelHelper
             ? $presets[$chosenKey]['opsi_3']
             : $presets[$chosenKey]['opsi'];
 
-        $rentangSesi = self::rentangUntukPreset($chosenKey, $opsiCount, $pengaturanRentang);
+        $rentangSesi = self::rentangUntukPreset($chosenKey, $opsiCount, $pengaturanRentang, false);
 
         $pedoman = [
             '_preset' => $chosenKey,
+            '_arah' => 'opsi_1',
         ];
 
         $skorRange = $opsiCount === 3 ? range(1, 3) : range(1, 5);

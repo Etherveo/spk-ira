@@ -62,11 +62,11 @@ class ContohIraTopsisTest extends TestCase
         $this->assertSame(['A1', 'A2', 'A3', 'A5', 'A4'], $urutan);
     }
 
-    public function test_assembler_contoh_ira_tidak_membalik_cost_ganda_dan_cocok_persis_dengan_fixture(): void
+    public function test_assembler_contoh_ira_memakai_arah_cost_sungguhan_dan_cocok_persis_dengan_fixture(): void
     {
         $user = User::create([
-            'nama' => 'Penguji Opsi 2',
-            'username' => 'penguji_opsi2',
+            'nama' => 'Penguji Opsi 1',
+            'username' => 'penguji_opsi1',
             'password' => bcrypt('Sandi1234'),
             'jabatan' => 'Pengguna',
         ]);
@@ -75,7 +75,11 @@ class ContohIraTopsisTest extends TestCase
         $konteks = app(SpkSessionAssembler::class)->bangunKonteks($sesi);
 
         $this->assertFalse($konteks['is_format_lama']);
+        $this->assertFalse($konteks['is_format_lama_opsi2']);
         $this->assertTrue($konteks['validasi']['dapat_hitung']);
+
+        $atributHitung = array_column($konteks['kriteria_hitung'], 'atribut');
+        $this->assertSame(['benefit', 'benefit', 'cost', 'cost', 'cost'], $atributHitung);
 
         $hasil = $konteks['hasil_topsis'];
         $expected = $this->fixture['topsis'];
@@ -88,14 +92,22 @@ class ContohIraTopsisTest extends TestCase
 
         $this->assertSame(['A1', 'A2', 'A3', 'A5', 'A4'], array_column($hasil['urutan_prioritas'], 'kode'));
 
-        // Verifikasi label template Risiko terbaru tersimpan di contoh Ira hasil seeder tanpa mengubah V
+        // Verifikasi seluruh label Opsi 1 tersimpan di contoh Ira hasil seeder
+        $kritBiaya = collect($konteks['kriteria'])->firstWhere('kode', 'C3');
+        $this->assertSame('Sangat Mahal', $kritBiaya['opsi_skala'][5]['label']);
+        $this->assertSame('Sangat Murah', $kritBiaya['opsi_skala'][1]['label']);
+
+        $kritWaktu = collect($konteks['kriteria'])->firstWhere('kode', 'C4');
+        $this->assertSame('Sangat Lama', $kritWaktu['opsi_skala'][5]['label']);
+        $this->assertSame('Sangat Cepat', $kritWaktu['opsi_skala'][1]['label']);
+
         $kritRisiko = collect($konteks['kriteria'])->firstWhere('kode', 'C5');
         $this->assertNotNull($kritRisiko);
-        $this->assertSame('Sangat Aman', $kritRisiko['opsi_skala'][5]['label']);
-        $this->assertSame('Aman', $kritRisiko['opsi_skala'][4]['label']);
+        $this->assertSame('Sangat Berisiko', $kritRisiko['opsi_skala'][5]['label']);
+        $this->assertSame('Cukup Berisiko', $kritRisiko['opsi_skala'][4]['label']);
         $this->assertSame('Kurang Aman', $kritRisiko['opsi_skala'][3]['label']);
-        $this->assertSame('Cukup Berisiko', $kritRisiko['opsi_skala'][2]['label']);
-        $this->assertSame('Sangat Berisiko', $kritRisiko['opsi_skala'][1]['label']);
+        $this->assertSame('Aman', $kritRisiko['opsi_skala'][2]['label']);
+        $this->assertSame('Sangat Aman', $kritRisiko['opsi_skala'][1]['label']);
     }
 
     public function test_oat_rank_reversal_dan_saw_contoh_ira_lima_kriteria(): void

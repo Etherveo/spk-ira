@@ -14,12 +14,12 @@ class ProvisionSimulasiSession
 {
     public const NAMA_CONTOH_IRA = 'Prioritas Pengembangan Fitur Website Ira Stationery';
 
-    public const DESKRIPSI_CONTOH_IRA = 'Contoh patokan 5 alternatif dan 5 kriteria skala berlabel arah Opsi 2 (bobot 25, 30, 25, 10, 10).';
+    public const DESKRIPSI_CONTOH_IRA = 'Contoh patokan 5 alternatif dan 5 kriteria skala berlabel arah Opsi 1 (bobot 25, 30, 25, 10, 10; Benefit 5 terbaik, Cost 1 terbaik dan 5 terburuk).';
 
     public const TUJUAN_CONTOH_IRA = 'Menentukan urutan prioritas pengembangan fitur website Ira Stationery Gorontalo.';
 
     /**
-     * Buat sesi contoh Ira Stationery 5 kriteria arah Opsi 2.
+     * Buat sesi contoh Ira Stationery 5 kriteria arah Opsi 1.
      */
     public function buatContohIra(User $user): SesiKeputusan
     {
@@ -228,17 +228,15 @@ class ProvisionSimulasiSession
             ]));
         }
 
-        // Matriks nilai 5x5 arah Opsi 2 (5 = paling baik, 1 = paling buruk pada semua kriteria):
-        // C3 (Biaya) diturunkan dari rupiah lama lewat rentang: A1 Rp 3,3jt -> 4 (Murah), A2 Rp 3,5jt -> 4 (Murah),
-        // A3 Rp 6,0jt -> 3 (Sedang), A4 Rp 8,5jt -> 1 (Sangat Mahal), A5 Rp 5,0jt -> 3 (Sedang).
-        // C4 (Waktu) diturunkan dari minggu lama lewat rentang: A1 2 mgg -> 4 (Cepat), A2 2 mgg -> 4 (Cepat),
-        // A3 3 mgg -> 3 (Sedang), A4 4 mgg -> 2 (Lama), A5 3 mgg -> 3 (Sedang).
-        // C5 (Risiko sistem berjalan): A2 & A4 = 4 (Aman), A1 & A5 = 3 (Kurang Aman), A3 = 1 (Sangat Berisiko).
+        // Matriks nilai 5x5 arah Opsi 1 (Benefit: 5 terbaik, 1 terburuk; Cost: 1 terbaik, 5 terburuk):
+        // C3 (Biaya): A1 Rp 3,3jt -> 2 (Murah), A2 Rp 3,5jt -> 2 (Murah), A3 Rp 6,0jt -> 3 (Cukup Mahal), A4 Rp 8,5jt -> 5 (Sangat Mahal), A5 Rp 5,0jt -> 3 (Cukup Mahal).
+        // C4 (Waktu): A1 2 mgg -> 2 (Cepat), A2 2 mgg -> 2 (Cepat), A3 3 mgg -> 3 (Cukup Lama), A4 4 mgg -> 4 (Lama), A5 3 mgg -> 3 (Cukup Lama).
+        // C5 (Risiko sistem berjalan): A2 & A4 = 2 (Aman), A1 & A5 = 3 (Kurang Aman), A3 = 5 (Sangat Berisiko).
         $matriks = [
-            'A1' => ['C1' => 4, 'C2' => 4, 'C3' => 4, 'C4' => 4, 'C5' => 3],
-            'A2' => ['C1' => 4, 'C2' => 3, 'C3' => 4, 'C4' => 4, 'C5' => 4],
-            'A3' => ['C1' => 5, 'C2' => 3, 'C3' => 3, 'C4' => 3, 'C5' => 1],
-            'A4' => ['C1' => 3, 'C2' => 3, 'C3' => 1, 'C4' => 2, 'C5' => 4],
+            'A1' => ['C1' => 4, 'C2' => 4, 'C3' => 2, 'C4' => 2, 'C5' => 3],
+            'A2' => ['C1' => 4, 'C2' => 3, 'C3' => 2, 'C4' => 2, 'C5' => 2],
+            'A3' => ['C1' => 5, 'C2' => 3, 'C3' => 3, 'C4' => 3, 'C5' => 5],
+            'A4' => ['C1' => 3, 'C2' => 3, 'C3' => 5, 'C4' => 4, 'C5' => 2],
             'A5' => ['C1' => 3, 'C2' => 2, 'C3' => 3, 'C4' => 3, 'C5' => 3],
         ];
 

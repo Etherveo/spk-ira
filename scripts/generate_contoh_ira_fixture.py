@@ -38,22 +38,21 @@ ALTERNATIF = [
     },
 ]
 
-# Pada arah Opsi 2, semua kolom sudah bernilai 5 = paling baik dan 1 = paling buruk.
-# atribut_konsep mencatat sifat konseptual (benefit/cost), sedangkan atribut hitung efektif adalah benefit
-# agar tidak terjadi pembalikan cost ganda saat dihitung di TOPSIS maupun Excel.
+# Pada arah Opsi 1, benefit memakai atribut 'benefit' (skor 5 terbaik)
+# sedangkan cost memakai atribut 'cost' (skor 5 terburuk, skor 1 terbaik) di TOPSIS, SAW, maupun Excel.
 KRITERIA = [
     {"kode": "C1", "nama": "Manfaat", "atribut": "benefit", "atribut_konsep": "benefit", "jumlah_opsi": 5, "bobot": 25.0, "urutan": 1},
     {"kode": "C2", "nama": "Urgensi", "atribut": "benefit", "atribut_konsep": "benefit", "jumlah_opsi": 5, "bobot": 30.0, "urutan": 2},
-    {"kode": "C3", "nama": "Biaya", "atribut": "benefit", "atribut_konsep": "cost", "jumlah_opsi": 5, "bobot": 25.0, "urutan": 3},
-    {"kode": "C4", "nama": "Waktu", "atribut": "benefit", "atribut_konsep": "cost", "jumlah_opsi": 5, "bobot": 10.0, "urutan": 4},
-    {"kode": "C5", "nama": "Risiko", "atribut": "benefit", "atribut_konsep": "cost", "jumlah_opsi": 5, "bobot": 10.0, "urutan": 5},
+    {"kode": "C3", "nama": "Biaya", "atribut": "cost", "atribut_konsep": "cost", "jumlah_opsi": 5, "bobot": 25.0, "urutan": 3},
+    {"kode": "C4", "nama": "Waktu", "atribut": "cost", "atribut_konsep": "cost", "jumlah_opsi": 5, "bobot": 10.0, "urutan": 4},
+    {"kode": "C5", "nama": "Risiko", "atribut": "cost", "atribut_konsep": "cost", "jumlah_opsi": 5, "bobot": 10.0, "urutan": 5},
 ]
 
 MATRIKS_X = {
-    "A1": {"C1": 4, "C2": 4, "C3": 4, "C4": 4, "C5": 3},
-    "A2": {"C1": 4, "C2": 3, "C3": 4, "C4": 4, "C5": 4},
-    "A3": {"C1": 5, "C2": 3, "C3": 3, "C4": 3, "C5": 1},
-    "A4": {"C1": 3, "C2": 3, "C3": 1, "C4": 2, "C5": 4},
+    "A1": {"C1": 4, "C2": 4, "C3": 2, "C4": 2, "C5": 3},
+    "A2": {"C1": 4, "C2": 3, "C3": 2, "C4": 2, "C5": 2},
+    "A3": {"C1": 5, "C2": 3, "C3": 3, "C4": 3, "C5": 5},
+    "A4": {"C1": 3, "C2": 3, "C3": 5, "C4": 4, "C5": 2},
     "A5": {"C1": 3, "C2": 2, "C3": 3, "C4": 3, "C5": 3},
 }
 
@@ -228,7 +227,7 @@ def main():
     saw = hitung_saw(ALTERNATIF, KRITERIA, MATRIKS_X, base_res)
 
     payload = {
-        "sumber": "Contoh Ira Stationery 5 Kriteria (Arah Opsi 2: Skor 5 Terbaik di Benefit & Cost, Bobot 25/30/25/10/10)",
+        "sumber": "Contoh Ira Stationery 5 Kriteria (Arah Opsi 1: Benefit 5 Terbaik, Cost 5 Terburuk & 1 Terbaik, Bobot 25/30/25/10/10)",
         "alternatif": ALTERNATIF,
         "kriteria": KRITERIA,
         "matriks_x": MATRIKS_X,
